@@ -133,6 +133,9 @@
   @keyframes artBob { 50% { transform: translateY(-6px); } }
   #bookText { font: bold clamp(17px, 4.4vw, 22px) / 1.6 "Malgun Gothic", sans-serif; color: #3b2a1e; text-align: center; margin: 12px 0 0; word-break: keep-all; }
   #bookNum { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font: bold 13px sans-serif; color: #9c8b75; }
+  .cardItem { position: relative; }
+  .cardDel { position: absolute; top: 4px; right: 4px; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 2px solid #e63946; display: flex; align-items: center; justify-content: center; font-size: 17px; box-shadow: 0 2px 0 rgba(0,0,0,0.2); cursor: pointer; }
+  .cardDel:hover { background: #ffe3e3; }
   #playWrap { position: relative; width: min(600px, 90vw, calc((96vh - 190px) * 1.5)); aspect-ratio: 3 / 2; touch-action: none; margin: 0 auto; }
   #playWrap canvas { width: 100%; height: 100%; display: block; border-radius: 18px; border: 3px solid #3a3a3a; cursor: pointer; touch-action: none; }
   #grillWrap canvas { width: 100%; height: 100%; display: block; border-radius: 18px; border: 3px solid #3a3a3a; cursor: pointer; }
@@ -337,7 +340,7 @@
   <div class="tools" id="cardTabs"><button class="btn on" data-f="all">모든 카드</button><button class="btn" data-f="me">나에게 온 카드</button><button class="btn" data-f="mine">내가 보낸 카드</button></div>
   <div id="cardList"></div>
   <div id="cardOne" style="display:none"><div id="cardWrap2"><canvas id="cardBig" width="1200" height="800"></canvas></div>
-    <div class="tools"><button class="btn" id="oneBack">◀ 목록으로</button><button class="btn main bigShare" id="oneShare">📤 공유하기</button><button class="btn" id="oneSave">🖼️ 그림 저장</button><button class="btn" id="oneDel">🗑️ 카드 떼기</button></div></div>
+    <div class="tools"><button class="btn" id="oneBack">◀ 목록으로</button><button class="btn main bigShare" id="oneShare">📤 공유하기</button><button class="btn" id="oneSave">🖼️ 그림 저장</button><button class="btn" id="oneDel">🗑️ 삭제</button></div></div>
   <div id="cardsMsg" class="msg"></div>
   <div class="tools"><button class="btn" id="cardsClose">닫기</button></div>
 </div></div>
@@ -5899,7 +5902,7 @@ function filteredCards() {
 function renderCardList() {
   cardListEl.innerHTML = '';
   const list = filteredCards();
-  cardsMsg.textContent = !xReady ? '카드를 불러오는 중이에요…' : list.length ? '' : (cardFilter === 'me' ? `아직 ${tori.name}에게 온 카드가 없어요.` : '아직 걸린 카드가 없어요. 첫 카드를 만들어 봐요!');
+  cardsMsg.textContent = !xReady ? '카드를 불러오는 중이에요…' : list.length ? (list.some(canDelCard) ? '🗑️ 버튼을 누르면 내가 건 카드를 삭제할 수 있어요.' : '') : (cardFilter === 'me' ? `아직 ${tori.name}에게 온 카드가 없어요.` : '아직 걸린 카드가 없어요. 첫 카드를 만들어 봐요!');
   for (const c of list.slice(0, 60)) {
     const bt = document.createElement('button'); bt.className = 'cardItem';
     const cv = document.createElement('canvas'); cv.width = 300; cv.height = 200;
@@ -5907,6 +5910,11 @@ function renderCardList() {
     const lb = document.createElement('span'); lb.textContent = (c.to ? `To. ${c.to} · ` : '') + `From. ${c.from}`;
     bt.append(cv, lb);
     bt.onclick = () => showOneCard(c);
+    if (canDelCard(c)) {
+      const del = document.createElement('span'); del.className = 'cardDel'; del.textContent = '🗑️'; del.title = '카드 삭제'; del.setAttribute('role', 'button');
+      del.onclick = e => { e.stopPropagation(); deleteCard(c); };
+      bt.appendChild(del);
+    }
     cardListEl.appendChild(bt);
   }
 }
@@ -5915,7 +5923,7 @@ function showOneCard(c) {
   cardListEl.style.display = 'none'; document.getElementById('cardTabs').style.display = 'none';
   document.getElementById('cardOne').style.display = '';
   startEnvelope(c);
-  document.getElementById('oneDel').style.display = xdb && (c.uid === myId || amOwner) ? '' : (!xdb && c.uid === 'local' ? '' : 'none');
+  document.getElementById('oneDel').style.display = canDelCard(c) ? '' : 'none';
   shareLabel(document.getElementById('oneSave'));
   prepBlob(c, 'c' + c.id);
   cardsMsg.textContent = isTouch ? '📤 버튼을 누르면 카카오톡 같은 곳으로 카드를 보낼 수 있어요.' : '';
@@ -5934,8 +5942,12 @@ document.querySelectorAll('#cardTabs button').forEach(bt => bt.onclick = () => {
 });
 document.getElementById('oneBack').onclick = backToList;
 document.getElementById('oneSave').onclick = () => openCard && saveCardImage(openCard, cardsMsg, 'c' + openCard.id);
-document.getElementById('oneDel').onclick = async () => {
-  const c = openCard; if (!c) return;
+function canDelCard(c) { return xdb ? !!myId && (c.uid === myId || amOwner) : c.uid === 'local'; }
+document.getElementById('oneDel').onclick = () => openCard && deleteCard(openCard);
+async function deleteCard(c) {
+  if (!c || !canDelCard(c)) return;
+  const who = c.uid === (myId || 'local') ? '내가 쓴 카드를' : `${c.from}의 카드를`;
+  if (!confirm(`${who} 트리에서 삭제할까요?\n(삭제하면 되돌릴 수 없어요)`)) return;
   try {
     if (xdb) {
       const ref = xdb.doc('cards/' + c.uid); const snap = await ref.get();
@@ -5945,10 +5957,11 @@ document.getElementById('oneDel').onclick = async () => {
       let list = []; try { list = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]') || []; } catch (er) {}
       localStorage.setItem(LOCAL_KEY, JSON.stringify(list.filter(k => k.id !== c.id))); loadLocalCards();
     }
-    cardsMsg.textContent = '카드를 트리에서 뗐어요.';
+    allCards = allCards.filter(k => !(k.uid === c.uid && k.id === c.id));
     backToList();
-  } catch (er) { cardsMsg.textContent = '카드를 뗄 수 없었어요.'; }
-};
+    cardsMsg.textContent = '🗑️ 카드를 트리에서 삭제했어요.';
+  } catch (er) { cardsMsg.textContent = '카드를 삭제할 수 없었어요. 잠시 뒤 다시 해 보세요.'; }
+}
 document.getElementById('cardsClose').onclick = () => { closeAllUI(); afterWanted(); };
 
 // ----- 카드 링크 보내기: 친구가 링크를 누르면 바로 봉투가 열려요 -----
