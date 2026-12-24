@@ -23,7 +23,7 @@
     if (zoomed()) return;
     if (e.touches.length > 1) { e.preventDefault(); return; }
     // 게임 그림판(캔버스)에서는 브라우저가 아무것도 못 하게: 확대·돋보기·길게 누르기 메뉴 모두 막아요
-    if (e.target && e.target.tagName === 'CANVAS') e.preventDefault();
+    if (e.target && e.target.tagName === 'CANVAS' && !e.target.closest('button, .dressItem, .cardItem, [onclick], label')) e.preventDefault();
   }, { passive: false });
   document.addEventListener('touchmove', e => { if (!zoomed() && (e.touches.length > 1 || (e.scale && e.scale !== 1))) e.preventDefault(); }, { passive: false });
   let lastEnd = 0;
@@ -159,7 +159,8 @@
   @media (max-width: 520px) { #dressMsg { display: none; } .dressPanel h2 { margin-bottom: 6px; } .dressPanel { padding: 12px 10px; } .dressItem { font-size: 11px; } .dressPanel .tools .btn { padding: 8px 10px; font-size: 13px; } }
   #dressGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .dressItem { border: 3px solid #e6d3b0; border-radius: 12px; background: #fff; padding: 0 0 4px; cursor: pointer; font: bold 12px "Malgun Gothic", sans-serif; color: #6b4a2b; overflow: hidden; }
-  .dressItem canvas { width: 100%; height: auto; display: block; }
+  .dressItem canvas { width: 100%; height: auto; display: block; pointer-events: none; }
+  button canvas { pointer-events: none; }
   .dressItem.sel { border-color: #f2a541; outline: 3px solid #f2a541; background: #fff3e0; }
   #mallowPad { display: none; justify-content: center; gap: 10px; margin: 10px auto 0; width: 100%; max-width: 600px; box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
   #mallowPad button { flex: 1 1 0; min-width: 0; max-width: 170px; height: 64px; border-radius: 18px; font: bold 18px "Malgun Gothic", sans-serif; border: 3px solid #c9a46a; background: #fff3d6; box-shadow: 0 4px 0 #a88350; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; -webkit-touch-callout: none; color: #3b2a1e; }
