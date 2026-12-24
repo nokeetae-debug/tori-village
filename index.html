@@ -305,7 +305,7 @@
     <li><b>카카오톡</b>을 골라 친구에게 보내요 💌</li>
   </ol>
   <div id="shareMsg" class="msg"></div>
-  <div class="tools"><button class="btn main" id="shareKakao">💬 카카오톡으로 보내기</button><button class="btn" id="shareFile">📁 파일로 저장</button><button class="btn" id="shareClose">닫기</button></div>
+  <div class="tools"><button class="btn main" id="shareOut" style="display:none">🌐 다른 브라우저로 열기</button><button class="btn main" id="shareKakao">💬 카카오톡으로 보내기</button><button class="btn" id="shareFile">📁 파일로 저장</button><button class="btn" id="shareClose">닫기</button></div>
 </div></div>
 <div id="toast"></div>
 
@@ -3705,10 +3705,10 @@ document.getElementById('cardPost').onclick = async e => {
 };
 let shareBlob = null, shareName = '', shareUrl = '', shareBack = null, shareFileObj = null;
 async function showShare(blob, name, c, noteEl, blocked) {
-  if (!blocked && !shareBlocked) try {
+  if (!blocked && !IN_APP) try {
     const file = new File([blob], name, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: '토리 마을 크리스마스 카드' });
+      await navigator.share({ files: [file] });
       noteEl.textContent = '📤 카드를 보냈어요!'; return;
     }
   } catch (er) { if (er && er.name === 'AbortError') { noteEl.textContent = '보내기를 취소했어요.'; return; } }
@@ -3718,12 +3718,24 @@ async function showShare(blob, name, c, noteEl, blocked) {
   const img = document.getElementById('shareImg');
   img.src = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(shareUrl = URL.createObjectURL(blob)); fr.readAsDataURL(blob); });
   shareFileObj = blob instanceof File ? blob : new File([blob], name, { type: 'image/png' });
-  document.getElementById('shareMsg').textContent = '';
-  document.getElementById('shareKakao').style.display = navigator.share && !shareBlocked ? '' : 'none';
+  const sm = document.getElementById('shareMsg');
+  sm.textContent = IN_APP ? '카카오톡 안에서 열린 화면이라 바로 보내기가 안 돼요. 아래 "🌐 다른 브라우저로 열기"를 눌러 주세요!'
+    : lastShareErr ? `바로 보내기가 안 됐어요 (${lastShareErr}). 💬 버튼을 다시 누르거나 그림을 꾹 눌러 주세요.` : '';
+  document.getElementById('shareKakao').style.display = navigator.share && !IN_APP ? '' : 'none';
+  document.getElementById('shareOut').style.display = IN_APP ? '' : 'none';
   document.getElementById('shareFile').style.display = xDownloads || !window.claude ? '' : 'none';
   shareBack = document.querySelector('.overlay.show') ? document.querySelector('.overlay.show').id : null;
   openUI('shareUI');
 }
+// 카카오톡 같은 앱 안의 브라우저에서는 공유 창이 없어요
+const IN_APP = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+function openOutside() {
+  const url = location.href.split('#')[0];
+  if (/KAKAOTALK/i.test(navigator.userAgent)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+  else prompt('이 주소를 복사해서 사파리나 크롬에 붙여 넣어 주세요', url);
+}
+document.getElementById('shareOut').onclick = openOutside;
+if (IN_APP) setTimeout(() => toast('📱 카카오톡 안에서 열렸어요. 카드를 카톡으로 보내려면 오른쪽 아래 ⋯ → 다른 브라우저로 열기를 눌러 주세요.'), 2500);
 document.getElementById('shareKakao').onclick = () => {
   const m = document.getElementById('shareMsg');
   shareNow(shareFileObj, m, () => { m.textContent = '😢 이 화면에서는 바로 보내기가 막혀 있어요. 카드 그림을 꾹 눌러 "공유"를 골라 주세요.'; });
@@ -3750,23 +3762,25 @@ function prepBlob(c, key) {
   pr.then(b => { if (b) try { fileCache.set(key, new File([b], cardFileName(c), { type: 'image/png' })); } catch (e) {} });
 }
 // 공유 창은 누른 그 순간에 바로 불러야 열려요 (기다리면 막혀요)
-let shareBlocked = false;
-try { shareBlocked = localStorage.getItem('tori-share-blocked') === '1'; } catch (e) {}
-function markBlocked() { shareBlocked = true; try { localStorage.setItem('tori-share-blocked', '1'); } catch (e) {} }
+let shareBlocked = false, lastShareErr = '';
+function markBlocked(er) { lastShareErr = er ? (er.name || String(er)) : ''; }
 function shareNow(file, noteEl, onFail) {
-  if (!file || !navigator.share || shareBlocked) { onFail(); return; }
+  if (!file || !navigator.share) { onFail(); return; }
+  // 그림만 보내야 카카오톡이 사진으로 받아요 (글을 같이 넣으면 글만 가는 경우가 있어요)
+  const data = { files: [file] };
+  if (navigator.canShare && !navigator.canShare(data)) { markBlocked({ name: 'canShare=false' }); onFail(); return; }
   let p;
-  try { p = navigator.share({ files: [file], title: '토리 마을 크리스마스 카드', text: '토리 마을에서 크리스마스 카드가 왔어요 🎄' }); }
-  catch (er) { markBlocked(); onFail(); return; }
+  try { p = navigator.share(data); }
+  catch (er) { markBlocked(er); onFail(); return; }
   p.then(() => { noteEl.textContent = '💬 카드를 보냈어요!'; })
-   .catch(er => { if (er && er.name === 'AbortError') noteEl.textContent = '보내기를 취소했어요.'; else { markBlocked(); onFail(); } });
+   .catch(er => { if (er && er.name === 'AbortError') noteEl.textContent = '보내기를 취소했어요.'; else { markBlocked(er); onFail(); } });
 }
 const canShareHere = () => isTouch || !!(xDownloads || !window.claude);
-function shareLabel(btn) { btn.textContent = !isTouch ? '🖼️ 그림으로 저장' : shareBlocked ? '📤 카카오톡으로 보낼 그림 열기' : '📤 카카오톡으로 보내기'; btn.style.display = canShareHere() ? '' : 'none'; }
+function shareLabel(btn) { btn.textContent = !isTouch ? '🖼️ 그림으로 저장' : '📤 카카오톡으로 보내기'; btn.style.display = canShareHere() ? '' : 'none'; }
 let draftKey = 'draft';
 // 휴대폰·아이패드: 공유 창(카카오톡 등)으로, 컴퓨터: 그림 파일로 저장
 async function saveCardImage(c, noteEl, key) {
-  if (isTouch && key && fileCache.get(key) && navigator.share && !shareBlocked) {
+  if (isTouch && key && fileCache.get(key) && navigator.share && !IN_APP) {
     const f = fileCache.get(key);
     shareNow(f, noteEl, () => showShare(f, f.name, c, noteEl, true));
     return;
