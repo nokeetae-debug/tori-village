@@ -1625,6 +1625,7 @@ function render() {
   if (scene === 'lib') return renderLib();
   if (scene === 'fire') return renderFire();
   if (scene.startsWith('apt')) return renderApt();
+  if (scene === 'hosp') return renderHosp();
   const vw = innerWidth, vh = innerHeight;
   const cam = {
     x: Math.max(0, Math.min(WORLD.w - vw, tori.x - vw / 2)),
@@ -3101,8 +3102,8 @@ function exitHome() {
   if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y - 30; }
   goalEl.textContent = savedGoal;
 }
-function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : []; }
-function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : blockedForTori; }
+function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : []; }
+function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : blockedForTori; }
 
 function homeLabel(text, x, y) {
   ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3295,7 +3296,7 @@ function updateFriendsUI() {
   const h = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; friendsPanel.appendChild(e); return e; };
   h('b', '지금 마을에 있는 친구');
   h('div', `⭐ ${tori.name} (나)`);
-  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층' };
+  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원' };
   for (const o of here) h('div', `🙂 ${o.name} · ${where[o.scene] || '마을'}`);
   if (!room) h('div', '지금은 친구와 연결할 수 없어요. 인터넷 연결을 확인하거나 잠시 후 다시 들어와 봐요.', 'dim');
   else if (!here.length) h('div', '아직 아무도 없어요. 친구를 초대해 봐요!', 'dim');
@@ -3331,7 +3332,7 @@ function syncPeers(peers) {
       o = { x: s.x, y: s.y, walkT: 0, idleT: Math.random() * 5, blink: 0, blinkT: 2, hop: 0, say: null, sayT: 0, sayAt: 0, sled: null };
       others.set(pe.peer, o);
     }
-    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5'].includes(s.sc) ? s.sc : 'village';
+    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp'].includes(s.sc) ? s.sc : 'village';
     if (sc !== o.scene) { o.x = s.x; o.y = s.y; }   // 다른 곳으로 들어가면 바로 그 자리로
     o.scene = sc;
     o.tx = Math.max(0, Math.min(WORLD.w, s.x)); o.ty = Math.max(0, Math.min(WORLD.h, s.y));
@@ -4157,7 +4158,7 @@ playStartBtn.onclick = () => {
   else if (play.key === 'tkd1') setupFightSolo();
   else if (play.key === 'mallow') startMallow();
   else if (play.key === 'fire') startFireGame();
-  else if (APT[play.key]) { play.a = APT[play.key].init(); play.phase = 'go'; playStartBtn.style.display = 'none'; }
+  else if (APT[play.key]) { play.a = APT[play.key].init(); play.phase = 'go'; playStartBtn.style.display = 'none'; if (APT[play.key].tip) playMsg.textContent = APT[play.key].tip; }
   else joinLobby();
 };
 function joinLobby() {
@@ -5855,7 +5856,7 @@ function aptPlayDraw() {
   const a = play.a;
   const sh = play.shake > 0 ? (Math.random() - 0.5) * 8 : 0;
   pg.save(); pg.translate(sh, 0);
-  if (!a) aptIntroDraw(play.key); else APT[play.key].draw(a);
+  if (!a) { if (APT[play.key].introDraw) APT[play.key].introDraw(); else aptIntroDraw(play.key); } else APT[play.key].draw(a);
   pg.restore();
   if (a && play.phase === 'over') aptOverDraw();
 }
@@ -5872,6 +5873,240 @@ addEventListener('keydown', e => {
     else if (play.phase !== 'go' && performance.now() - (play.t0 || 0) > 400 && playStartBtn.style.display !== 'none') playStartBtn.click();
   } else if (play.phase === 'go' && play.key === 'apt3' && /^Digit[1-5]$/.test(e.code)) APT.apt3.tap(play.a, 100 + (+e.code.slice(5) - 1) * 100, 300);
 });
+
+// ================= 병원 안 + 병원놀이 =================
+const hospBuilding = buildings.find(b => b.name === '병원');
+doors.push({ kind: 'door', name: '병원', x: hospBuilding.x, y: hospBuilding.y + 22, label: '🚪 Space 들어가기', promptH: 75, action: () => enterHosp() });
+PLAY_GAMES.hosp = { name: '병원놀이', icon: '🩺', need: 1, inside: true, place: '병원', where: '진료 침대' };
+const HBED = { x: 700, y: 500 }, HDESK = { x1: 90, x2: 300, y1: 440, y2: 480 };
+const hospDoc = { kind: 'npc', name: '의사 선생님', x: 560, y: 440, t: 3, roof: '#ffffff', body: '#eaf6ff', blink: 0, blinkT: 2, talking: false, promptH: 125, range: 85,
+  lines: () => {
+    let best = 0; try { best = Number(localStorage.getItem('tori-best-hosp')) || 0; } catch (e) {}
+    return ['안녕! 나는 토리 병원 의사 선생님이에요 🩺', '아플 땐 참지 말고 꼭 어른께 말해요. 손도 깨끗이 씻고요!',
+      '진료 침대에서 병원놀이를 해 볼래요? 아픈 친구에게 맞는 도구를 골라 주면 돼요.', best ? `지금까지 최고 기록은 친구 ${best}명 치료! 대단해요.` : '꼬마 의사 선생님, 잘 부탁해요!'];
+  } };
+const hospNurse = { kind: 'npc', name: '간호사 선생님', x: 195, y: 425, t: 2, roof: '#ff8fab', body: '#fff0f3', blink: 0, blinkT: 2, talking: false, promptH: 125, range: 80,
+  lines: ['어서 오세요, 토리 병원이에요 💗', '접수는 여기서 해요. 이름을 말해 주세요~', '기다리는 동안 키도 재 보고 시력 검사판도 읽어 봐요!'] };
+const hospTargets = [
+  hospDoc, hospNurse,
+  { kind: 'furn', name: '진료 침대', x: HBED.x, y: HBED.y - 40, range: 70, promptH: 120, label: '🩺 Space 병원놀이', action: () => openPlay('hosp'),
+    dist: () => rectDist(HBED.x - 100, HBED.y - 50, HBED.x + 100, HBED.y + 20),
+    hit: (x, y) => x > HBED.x - 110 && x < HBED.x + 110 && y > HBED.y - 150 && y < HBED.y + 20 },
+  { kind: 'furn', name: '키재기', x: 395, y: 370, range: 55, promptH: 70, label: '📏 Space 키 재기',
+    action: () => { const cm = 95 + Math.floor(Math.random() * 30); tori.say = `토리 키는 ${cm}cm! 쑥쑥 컸다!`; tori.sayT = 2.5; tori.hop = 1; } },
+  { kind: 'furn', name: '시력 검사판', x: 490, y: 370, range: 50, promptH: 70, label: '👀 Space 시력 검사',
+    action: () => { tori.say = ['🐰 토끼, 🌟 별, 🍎 사과! 다 보여요!', '맨 아래 작은 글씨도 보여요!', '한쪽 눈을 가리고… 다 보인다!'][Math.floor(Math.random() * 3)]; tori.sayT = 2.5; } },
+  { kind: 'door', name: '문', x: 900, y: 345, promptH: 60, label: '🚪 Space 나가기', range: 60, action: () => exitHosp(),
+    hit: (x, y) => x > 850 && x < 950 && y > 120 && y < 360 },
+];
+function blockedInHosp(x, y) {
+  if (x > HDESK.x1 - 6 && x < HDESK.x2 + 6 && y > HDESK.y1 - 30 && y < HDESK.y2 + 4) return true;
+  if (x > HBED.x - 100 && x < HBED.x + 100 && y > HBED.y - 30 && y < HBED.y + 6) return true;
+  if (x > 380 && x < 640 && y > 588 && y < 612) return true;
+  return false;
+}
+function enterHosp() {
+  scene = 'hosp';
+  tori.worldX = tori.x; tori.worldY = tori.y;
+  tori.x = 880; tori.y = 385; tori.dir = 'left';
+  const rito = npcs[0]; rito.x = 945; rito.y = 410;
+  if (tori.sled) { tori.sled.x = tori.x + 40; tori.sled.y = tori.y; }
+  savedGoal = goalEl.textContent;
+  goalEl.textContent = '🏥 진료 침대에서 병원놀이를 해 보자!';
+  tori.say = '병원 냄새가 나요~'; tori.sayT = 2;
+}
+function exitHosp() {
+  scene = 'village';
+  tori.x = hospBuilding.x; tori.y = hospBuilding.y + 40; tori.dir = 'down';
+  const rito = npcs[0]; rito.x = tori.x - 55; rito.y = tori.y + 10;
+  if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y - 30; }
+  goalEl.textContent = savedGoal;
+}
+function drawHospStaff(n, hat) {
+  drawTori({ ...n, dir: 'down', moving: false, walkT: 0, idleT: performance.now() / 1000, hop: 0, sayT: 0, fit: { c: 0, h: 0, s: 0, a: 0 } });
+  const x = n.x, y = n.y - 92;
+  if (hat === 'nurse') { ctx.beginPath(); ctx.roundRect(x - 16, y - 2, 32, 14, 4); ctx.fillStyle = '#fff'; ctx.fill(); ink(1.6); ctx.stroke(); ctx.fillStyle = '#e63946'; ctx.fillRect(x - 2, y + 1, 4, 9); ctx.fillRect(x - 5, y + 4, 10, 3); }
+  else { ctx.strokeStyle = '#555'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x - 12, y + 40); ctx.quadraticCurveTo(x, y + 66, x + 12, y + 40); ctx.stroke(); ellipse(x + 2, y + 62, 6, 6, '#9aa3ab'); }
+}
+function drawHospDesk() {
+  const d = HDESK;
+  ellipse((d.x1 + d.x2) / 2, d.y2 + 4, (d.x2 - d.x1) / 2 + 6, 8, 'rgba(0,0,0,0.15)');
+  ctx.beginPath(); ctx.roundRect(d.x1, d.y1 - 40, d.x2 - d.x1, 80, [10, 10, 0, 0]); ctx.fillStyle = '#ffffff'; ctx.fill(); ink(2.4); ctx.stroke();
+  ctx.fillStyle = '#9ad1d4'; ctx.fillRect(d.x1, d.y1 - 40, d.x2 - d.x1, 10);
+  ctx.fillStyle = '#3d5a80'; ctx.font = 'bold 17px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💗 접수', (d.x1 + d.x2) / 2, d.y1 + 8);
+  ctx.font = '22px sans-serif'; ctx.fillText('🖥️', d.x1 + 40, d.y1 - 44); ctx.fillText('🔔', d.x2 - 30, d.y1 - 44);
+}
+function drawHospBed() {
+  const x = HBED.x, y = HBED.y;
+  // 커튼
+  ctx.strokeStyle = '#9aa3ab'; ctx.lineWidth = 3; line(x - 130, 250, x + 130, 250);
+  for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(x + 70 + i * 10, 250); ctx.quadraticCurveTo(x + 76 + i * 10, y - 150, x + 70 + i * 10, y - 10); ctx.strokeStyle = '#9ad1d4'; ctx.lineWidth = 10; ctx.stroke(); }
+  ellipse(x, y + 4, 105, 12, 'rgba(0,0,0,0.18)');
+  ctx.strokeStyle = '#9aa3ab'; ctx.lineWidth = 5; line(x - 90, y - 26, x - 90, y); line(x + 90, y - 26, x + 90, y);
+  ctx.beginPath(); ctx.roundRect(x - 100, y - 46, 200, 24, 8); ctx.fillStyle = '#e0f2ff'; ctx.fill(); ink(2.4); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(x - 92, y - 60, 50, 18, 8); ctx.fillStyle = '#fff'; ctx.fill(); ink(1.8); ctx.stroke();
+  // 곰인형 환자
+  ctx.font = '36px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🧸', x + 10, y - 46);
+  ctx.font = '20px sans-serif'; ctx.fillText('🩹', x + 22, y - 64);
+}
+function drawHospChairs() {
+  for (let i = 0; i < 4; i++) {
+    const cx = 410 + i * 62;
+    ctx.beginPath(); ctx.roundRect(cx - 24, 560, 48, 40, 8); ctx.fillStyle = ['#ffd166', '#9ad1d4', '#ff8fab', '#b5e48c'][i]; ctx.fill(); ink(2); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(cx - 26, 590, 52, 14, 6); ctx.fill(); ink(2); ctx.stroke();
+  }
+}
+function renderHosp() {
+  const vw = innerWidth, vh = innerHeight;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#26343b'; ctx.fillRect(0, 0, vw, vh);
+  const s = Math.min(vw / ROOM.w, vh / ROOM.h);
+  ctx.translate((vw - ROOM.w * s) / 2, (vh - ROOM.h * s) / 2);
+  ctx.scale(s, s);
+  view = { ox: (vw - ROOM.w * s) / 2, oy: (vh - ROOM.h * s) / 2, s };
+  ctx.fillStyle = '#f4fbff'; ctx.fillRect(0, 0, ROOM.w, ROOM.floorY);
+  ctx.fillStyle = '#cfeaf2'; ctx.fillRect(0, 200, ROOM.w, ROOM.floorY - 200);
+  ctx.fillStyle = '#9ad1d4'; ctx.fillRect(0, 196, ROOM.w, 6);
+  ctx.fillStyle = '#e8eef1'; ctx.fillRect(0, ROOM.floorY, ROOM.w, ROOM.h - ROOM.floorY);
+  ctx.fillStyle = '#dbe4e8'; for (let y = ROOM.floorY; y < ROOM.h; y += 50) for (let x = (y / 50 % 2) * 50; x < ROOM.w; x += 100) ctx.fillRect(x, y, 50, 50);
+  ctx.fillStyle = '#9ad1d4'; ctx.fillRect(0, ROOM.floorY - 12, ROOM.w, 14);
+  ink(2.5); line(0, ROOM.floorY + 2, ROOM.w, ROOM.floorY + 2);
+  // 바닥 안내선
+  ctx.strokeStyle = '#ff8fab'; ctx.lineWidth = 6; ctx.setLineDash([18, 12]); line(320, 520, 590, 520); ctx.setLineDash([]);
+  // 창문 + 약 선반
+  ctx.beginPath(); ctx.roundRect(60, 60, 150, 110, 8); ctx.fillStyle = '#bfe3ff'; ctx.fill(); ink(2.5); ctx.stroke(); ink(2); line(135, 60, 135, 170); line(60, 115, 210, 115);
+  ctx.fillStyle = '#fff'; ellipse(100, 90, 18, 7, '#fff');
+  ctx.fillStyle = '#c9a46a'; ctx.fillRect(230, 120, 120, 8); ctx.fillRect(230, 170, 120, 8);
+  ctx.font = '22px sans-serif'; ctx.textAlign = 'center';
+  ['💊', '🧴', '🩹', '🌡️'].forEach((e, i) => ctx.fillText(e, 245 + i * 30, 116)); ['🧃', '💉', '🧪', '😷'].forEach((e, i) => ctx.fillText(e, 245 + i * 30, 166));
+  // 키재기
+  ctx.beginPath(); ctx.rect(378, 80, 34, 210); ctx.fillStyle = '#fff3b0'; ctx.fill(); ink(2); ctx.stroke();
+  ctx.fillStyle = INK; ctx.font = 'bold 9px sans-serif'; for (let i = 0; i < 7; i++) { ctx.fillRect(378, 100 + i * 28, 10, 2); ctx.fillText(130 - i * 10, 400, 104 + i * 28); }
+  ctx.font = '18px sans-serif'; ctx.fillText('🦒', 395, 76);
+  // 시력 검사판
+  ctx.beginPath(); ctx.rect(450, 90, 80, 120); ctx.fillStyle = '#fff'; ctx.fill(); ink(2); ctx.stroke();
+  ctx.font = '22px sans-serif'; ctx.fillText('🐰', 490, 120); ctx.font = '16px sans-serif'; ctx.fillText('⭐ 🍎', 490, 148); ctx.font = '11px sans-serif'; ctx.fillText('🐟 ☂️ 🚗', 490, 172); ctx.font = '8px sans-serif'; ctx.fillText('🌙 🎈 🐤 🌷', 490, 192);
+  // 엑스레이
+  ctx.beginPath(); ctx.rect(560, 100, 80, 90); ctx.fillStyle = '#1b2a3a'; ctx.fill(); ink(2); ctx.stroke();
+  ctx.strokeStyle = '#dfe9f3'; ctx.lineWidth = 3; line(600, 110, 600, 180); for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(600, 125 + i * 14, 22 - i * 2, 5, 0, 0, Math.PI); ctx.stroke(); }
+  // 현판
+  ctx.beginPath(); ctx.roundRect(655, 60, 240, 44, 10); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#e63946'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = '#e63946'; ctx.fillRect(675, 70, 8, 24); ctx.fillRect(667, 78, 24, 8);
+  ctx.font = 'bold 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('토리 병원', 790, 90);
+  homeLabel('🩺 진료실', HBED.x - 20, 236);
+  // 문
+  ctx.beginPath(); ctx.roundRect(860, 150, 80, ROOM.floorY - 148, [30, 30, 0, 0]);
+  ctx.fillStyle = '#bfe3ff'; ctx.fill(); ink(2.5); ctx.stroke();
+  ellipse(925, 235, 4, 4, '#555');
+  ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#3d5a80';
+  ctx.fillText('나가는 문', 900, 140);
+  const objs = [
+    { y: HDESK.y2, draw: drawHospDesk }, { y: hospNurse.y, draw: () => drawHospStaff(hospNurse, 'nurse') },
+    { y: HBED.y, draw: drawHospBed }, { y: hospDoc.y, draw: () => drawHospStaff(hospDoc, 'doc') }, { y: 604, draw: drawHospChairs },
+    { y: tori.y, draw: () => drawTori(tori) }, { y: npcs[0].y, draw: () => drawRito(npcs[0]) },
+  ];
+  if (tori.sled) objs.push({ y: tori.sled.y, draw: () => drawSled(tori.sled) });
+  pushOthers(objs);
+  objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
+  if (!talk && !uiOpen && tori.sayT <= 0) { const tg = nearestTarget(); if (tg) drawPrompt(tg); }
+}
+
+// ----- 미니게임: 병원놀이 -----
+const HTOOLS = [
+  { k: 'thermo', e: '🌡️', n: '체온계' }, { k: 'steth', e: '🩺', n: '청진기' }, { k: 'clean', e: '🧴', n: '소독약' },
+  { k: 'band', e: '🩹', n: '반창고' }, { k: 'pill', e: '💊', n: '약' }, { k: 'ice', e: '🧊', n: '얼음찜질' },
+];
+const HSICK = [
+  { say: '열이 나요… 🥵', steps: ['thermo', 'ice'], fx: { thermo: '38.5℃! 열이 높아요', ice: '시원해~' } },
+  { say: '무릎이 까졌어요 😢', steps: ['clean', 'band'], fx: { clean: '따끔! 소독 완료', band: '반창고 착!' }, spot: 'knee' },
+  { say: '배가 아파요… 🤢', steps: ['steth', 'pill'], fx: { steth: '꾸르륵~ 배에서 소리가 나요', pill: '꿀꺽! 약 먹었어요' } },
+  { say: '콜록콜록 기침이 나요 😷', steps: ['thermo', 'steth', 'pill'], fx: { thermo: '37.8℃ 감기네요', steth: '쌕쌕~ 숨소리 확인', pill: '꿀꺽! 따뜻하게 쉬어요' } },
+  { say: '머리에 혹이 났어요 🤕', steps: ['ice'], fx: { ice: '호~ 시원해요' }, spot: 'head' },
+  { say: '손가락을 베였어요 ☝️', steps: ['clean', 'band'], fx: { clean: '소독 완료!', band: '반창고 착!' }, spot: 'hand' },
+  { say: '가슴이 콩닥콩닥해요 💓', steps: ['steth'], fx: { steth: '콩닥콩닥~ 튼튼한 심장이에요!' } },
+];
+const HPATIENTS = [['토끼', '🐰'], ['곰돌이', '🐻'], ['강아지', '🐶'], ['고양이', '🐱'], ['판다', '🐼'], ['병아리', '🐥'], ['여우', '🦊'], ['코알라', '🐨'], ['돼지', '🐷'], ['개구리', '🐸']];
+const HOSP_T = 60;
+function hospNewPatient(a) {
+  const s = HSICK[Math.floor(Math.random() * HSICK.length)], p = HPATIENTS[Math.floor(Math.random() * HPATIENTS.length)];
+  a.pt = { name: p[0], e: p[1], sick: s, step: 0, patience: 1, in: 0, happy: 0, fx: null, fxT: 0, wrong: 0, hint: 0 };
+}
+APT.hosp = {
+  intro: '아픈 친구에게 필요한 도구를 차례대로 골라 치료해 줘요! 60초 동안 몇 명을 고칠까요?',
+  tip: '아픈 곳을 잘 듣고 도구를 차례대로 눌러요. 모르겠으면 반짝이는 도구가 힌트예요 ✨',
+  init: () => { const a = { t: HOSP_T, score: 0, cured: 0, used: null, usedT: 0 }; hospNewPatient(a); return a; },
+  tick(a, dt) {
+    a.t -= dt;
+    const p = a.pt;
+    p.in = Math.min(1, p.in + dt * 2.5); p.fxT = Math.max(0, p.fxT - dt); a.usedT = Math.max(0, a.usedT - dt); p.wrong = Math.max(0, p.wrong - dt);
+    if (p.happy > 0) { p.happy -= dt; if (p.happy <= 0) hospNewPatient(a); }
+    else if (p.in >= 1) {
+      p.patience -= dt * 0.06;
+      if (p.patience <= 0.45 && !p.hint) p.hint = 1;
+      if (p.patience <= 0) { p.happy = 1.2; p.left = true; tone(52, 0.2); }
+    }
+    if (a.t <= 0) aptEnd(a.cured, '명', a.cured >= 8 ? '👩‍⚕️ 최고의 꼬마 의사 선생님!' : '모두 치료 고마워요! 💗');
+  },
+  tap(a, x, y) {
+    const p = a.pt;
+    if (p.happy > 0 || p.in < 1 || y < 300) return;
+    const i = Math.floor((x - 15) / 95); if (i < 0 || i >= HTOOLS.length) return;
+    const tool = HTOOLS[i]; a.used = tool; a.usedT = 0.6;
+    if (tool.k === p.sick.steps[p.step]) {
+      p.fx = p.sick.fx[tool.k]; p.fxT = 1.2; p.step++; tone(76 + p.step * 3, 0.18);
+      if (p.step >= p.sick.steps.length) {
+        a.cured++; const bonus = Math.round(p.patience * 10); a.score += 10 + bonus;
+        p.happy = 1.4; p.fx = '다 나았어요! 고마워요 💗'; p.fxT = 1.4; tone(84); tone(88, 0.18, 0.1); tone(91, 0.18, 0.2);
+      }
+    } else { p.patience = Math.max(0, p.patience - 0.15); p.wrong = 0.5; p.hint = 1; play.shake = 0.25; tone(50, 0.18); p.fx = '그건 아니에요~'; p.fxT = 0.8; }
+  },
+  introDraw() {
+    pg.fillStyle = '#f4fbff'; pg.fillRect(0, 0, PW, PH); pg.fillStyle = '#e8eef1'; pg.fillRect(0, 290, PW, 110);
+    drawCharOn(pg, { name: '의사 선생님', roof: '#ffffff', body: '#eaf6ff', t: 3 }, 180, 330, 1.4, { dir: 'right' });
+    drawCharOn(pg, meInfo(), 420, 330, 1.4, { dir: 'left', hop: (Math.sin(performance.now() / 250) + 1) * 0.1 });
+    bigText('🩺 병원놀이', 70, 36, '#e63946');
+    pg.font = '34px sans-serif'; pg.textAlign = 'center'; pg.fillText(HTOOLS.map(h => h.e).join(' '), PW / 2, 130);
+  },
+  draw(a) {
+    const t = performance.now() / 1000, p = a.pt;
+    pg.fillStyle = '#f4fbff'; pg.fillRect(0, 0, PW, PH); pg.fillStyle = '#cfeaf2'; pg.fillRect(0, 150, PW, 140);
+    pg.fillStyle = '#e8eef1'; pg.fillRect(0, 290, PW, 110);
+    // 침대
+    pg.fillStyle = '#9aa3ab'; pg.fillRect(150, 250, 8, 40); pg.fillRect(440, 250, 8, 40);
+    pg.beginPath(); pg.roundRect(140, 232, 320, 26, 10); pg.fillStyle = '#e0f2ff'; pg.fill(); pg.strokeStyle = INK; pg.lineWidth = 2.5; pg.stroke();
+    // 의사 토리
+    drawCharOn(pg, meInfo(), 520, 290, 1.15, { dir: 'left', hop: a.usedT > 0.3 ? 0.4 : 0 });
+    // 환자
+    const px = 300 - (1 - p.in) * 400 + (p.happy > 0 && p.left ? -(1.2 - p.happy) * 300 : 0), bob = p.happy > 0 && !p.left ? Math.abs(Math.sin(t * 10)) * 14 : Math.sin(t * 2) * 2;
+    const sz = 90 + (p.wrong > 0 ? Math.sin(t * 40) * 3 : 0);
+    pg.font = `${sz}px sans-serif`; pg.textAlign = 'center'; pg.fillText(p.e, px, 225 - bob);
+    if (p.step > 0 && p.sick.steps.includes('band')) { pg.font = '26px sans-serif'; pg.fillText('🩹', px + (p.sick.spot === 'hand' ? 40 : 20), 215 - bob); }
+    if (p.happy > 0 && !p.left) { pg.font = '28px sans-serif'; pg.fillText('💗', px + 50, 120 - bob); pg.fillText('✨', px - 50, 130 - bob); }
+    // 말풍선
+    if (p.in >= 1 && !(p.happy > 0)) {
+      const txt = p.sick.say; pg.font = 'bold 18px sans-serif'; const w = pg.measureText(txt).width + 30;
+      pg.beginPath(); pg.roundRect(300 - w / 2, 58, w, 38, 18); pg.fillStyle = '#fff'; pg.fill(); pg.strokeStyle = INK; pg.lineWidth = 2; pg.stroke();
+      pg.beginPath(); pg.moveTo(290, 96); pg.lineTo(300, 110); pg.lineTo(310, 96); pg.fillStyle = '#fff'; pg.fill();
+      pg.fillStyle = '#3b2a1e'; pg.textAlign = 'center'; pg.fillText(txt, 300, 83);
+      // 진행 단계 점
+      p.sick.steps.forEach((s, i) => { pg.font = '16px sans-serif'; pg.globalAlpha = i < p.step ? 1 : 0.35; pg.fillText(i < p.step ? HTOOLS.find(h => h.k === s).e : '?', 300 - (p.sick.steps.length - 1) * 14 + i * 28, 132); pg.globalAlpha = 1; });
+      // 기다림 막대
+      pg.fillStyle = '#fff'; pg.fillRect(px - 50, 240 - 2, 100, 8); pg.fillStyle = p.patience < 0.35 ? '#ff6b6b' : '#57cc99'; pg.fillRect(px - 50, 238, 100 * p.patience, 8);
+    }
+    if (p.fxT > 0 && p.fx) bigText(p.fx, 165, 20, p.fx.includes('아니') ? '#e63946' : '#2a9d8f');
+    if (p.happy > 0 && p.left) bigText(`${p.name}가 기다리다 집에 갔어요 😢`, 165, 18, '#e76f51');
+    // 도구 버튼
+    HTOOLS.forEach((h, i) => {
+      const x = 15 + i * 95 + 47, used = a.used === h && a.usedT > 0;
+      const need = p.hint && p.happy <= 0 && p.sick.steps[p.step] === h.k && Math.floor(t * 3) % 2;
+      pg.beginPath(); pg.roundRect(x - 42, used ? 312 : 306, 84, 80, 16); pg.fillStyle = need ? '#fff3b0' : '#fff'; pg.fill(); pg.strokeStyle = need ? '#f4a261' : INK; pg.lineWidth = need ? 4 : 2.4; pg.stroke();
+      pg.font = '34px sans-serif'; pg.textAlign = 'center'; pg.fillStyle = INK; pg.fillText(h.e, x, (used ? 312 : 306) + 44);
+      pg.font = 'bold 13px sans-serif'; pg.fillText(h.n, x, (used ? 312 : 306) + 68);
+    });
+    if (a.used && a.usedT > 0) { pg.font = '40px sans-serif'; const k = 1 - a.usedT / 0.6; pg.fillText(a.used.e, 520 - k * 180, 250 - Math.sin(k * Math.PI) * 80); }
+    ppill(`⏱️ ${Math.max(0, Math.ceil(a.t))}`, 70, 24, '#fff'); ppill(`💗 치료 ${a.cured}명`, 520, 24, '#ffe3ec');
+  },
+};
 
 // ================= 소방서 안 + 불끄기 =================
 const fireBuilding = buildings.find(b => b.name === '소방서');
