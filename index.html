@@ -104,6 +104,17 @@
   .dressItem { border: 3px solid #e6d3b0; border-radius: 12px; background: #fff; padding: 0 0 4px; cursor: pointer; font: bold 12px "Malgun Gothic", sans-serif; color: #6b4a2b; overflow: hidden; }
   .dressItem canvas { width: 100%; height: auto; display: block; }
   .dressItem.sel { border-color: #f2a541; outline: 3px solid #f2a541; background: #fff3e0; }
+  #mallowPad { display: none; justify-content: center; gap: 10px; margin: 10px auto 0; width: 100%; max-width: 600px; box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #mallowPad button { flex: 1 1 0; min-width: 0; max-width: 170px; height: 64px; border-radius: 18px; font: bold 18px "Malgun Gothic", sans-serif; border: 3px solid #c9a46a; background: #fff3d6; box-shadow: 0 4px 0 #a88350; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; -webkit-touch-callout: none; color: #3b2a1e; }
+  #mallowPad #mpHold { background: #ffb26b; border-color: #e76f51; box-shadow: 0 4px 0 #c0583a; max-width: 200px; }
+  #mallowPad #mpHold small { font-size: 11px; font-weight: normal; }
+  #mallowPad button.down, #mallowPad button:active { transform: translateY(3px); box-shadow: 0 1px 0 #a88350; }
+  @media (max-width: 420px) { #mallowPad { gap: 6px; } #mallowPad button { font-size: 15px; height: 58px; } }
+  @media (max-height: 520px) {
+    #playUI.mallow .panel h2, #playUI.mallow #playMsg { display: none; }
+    #playUI.mallow #playWrap { width: min(600px, 80vw, calc((100vh - 150px) * 1.5)); }
+    #mallowPad { margin-top: 6px; } #mallowPad button { height: 50px; }
+  }
   #fightPad { display: none; justify-content: space-between; gap: 8px; margin: 10px auto 0; width: min(600px, 92vw); user-select: none; -webkit-user-select: none; touch-action: none; }
   .fpGroup { display: flex; gap: 8px; }
   #fightPad button { width: 58px; height: 58px; border-radius: 50%; font-size: 24px; border: 3px solid #c9a46a; background: #fff3d6; box-shadow: 0 4px 0 #a88350; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -152,7 +163,7 @@
   #rvText { width: 100%; box-sizing: border-box; border: 3px solid #c9a46a; border-radius: 12px; padding: 10px; font: 16px/1.5 "Malgun Gothic", sans-serif; resize: none; background: #fffdf6; }
   #rvText:focus { outline: none; border-color: #f4a261; }
   #rvCount { position: absolute; right: 10px; bottom: 8px; font-size: 12px; color: #9c8b75; }
-  #playWrap { position: relative; width: min(600px, 90vw, calc((96vh - 190px) * 1.5)); aspect-ratio: 3 / 2; touch-action: none; margin: 0 auto; }
+  #playWrap { position: relative; width: min(600px, 100%, calc((96vh - 190px) * 1.5)); aspect-ratio: 3 / 2; touch-action: none; margin: 0 auto; }
   #playWrap canvas { width: 100%; height: 100%; display: block; border-radius: 18px; border: 3px solid #3a3a3a; cursor: pointer; touch-action: none; }
   #grillWrap canvas { width: 100%; height: 100%; display: block; border-radius: 18px; border: 3px solid #3a3a3a; cursor: pointer; }
   @media (max-width: 560px) { #shopItems { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -439,6 +450,7 @@
 <div id="playUI" class="overlay"><div class="panel">
   <h2 id="playTitle">놀이터</h2>
   <div id="playWrap"><canvas id="playCv" width="600" height="400"></canvas></div>
+  <div id="mallowPad"><button id="mpFlip">🔄 돌리기</button><button id="mpHold">🔥 굽기<small>꾹 누르기</small></button><button id="mpEat">😋 먹기!</button></div>
   <div id="fightPad"><div class="fpGroup"><button data-k="L" aria-label="왼쪽">◀</button><button data-k="R" aria-label="오른쪽">▶</button></div>
     <div class="fpGroup"><button data-k="G" aria-label="막기">🛡️</button><button data-k="J" aria-label="점프">⤴️</button><button data-k="P" aria-label="지르기">👊</button><button data-k="K" aria-label="발차기">🦶</button></div></div>
   <div id="playMsg" class="msg"></div>
@@ -475,7 +487,7 @@ const INK = '#3a3a3a';
 const PAPER = '#f6f3ec';
 
 // ---------- 마을 ----------
-const WORLD = { w: 3300, h: 2000 };
+const WORLD = { w: 3820, h: 2000 };
 
 // 그림 속 마을 지도 그대로: 줄마다 가게들이 늘어서 있어요
 const ROW = { A: 560, B: 1100, C: 1650 };
@@ -581,7 +593,7 @@ for (let i = 0; i < 450; i++) {
 }
 for (let i = 0; i < 900; i++) tufts.push({ x: rand() * WORLD.w, y: rand() * WORLD.h });
 let tries = 0;
-while (trees.length < 70 && tries++ < 8000) {
+while (trees.length < 82 && tries++ < 8000) {
   const t = { x: 80 + rand() * (WORLD.w - 160), y: 80 + rand() * (WORLD.h - 160), s: 0.85 + rand() * 0.35, fruit: rand() < 0.4 };
   if (buildings.some(b => t.x > b.x - b.w / 2 - 90 && t.x < b.x + b.w / 2 + 110 && t.y > b.y - b.h - 40 && t.y < b.y + 120)) continue;
   if (Math.hypot(t.x - picnic.x, t.y - picnic.y) < 150) continue;
@@ -605,7 +617,7 @@ function hitsTree(x, y) {
   return trees.some(t => Math.hypot((t.x - x) / 1.6, t.y - y) < 18 * t.s);
 }
 function blockedForTori(x, y) {
-  return hitsTree(x, y) || hitsBuilding(x, y) || hitsPicnic(x, y) || hitsXmas(x, y) ||
+  return hitsTree(x, y) || hitsBuilding(x, y) || hitsPicnic(x, y) || hitsXmas(x, y) || hitsCamp(x, y) ||
     npcs.some(n => !n.follow && Math.hypot((n.x - x) / 1.5, n.y - y) < 14);
 }
 function hitsPicnic(x, y) {
@@ -1575,6 +1587,7 @@ function drawMinimap() {
   ctx.fillStyle = '#2f9e5b'; ctx.beginPath(); ctx.moveTo(XMAS.x * s, (XMAS.y - 320) * s); ctx.lineTo((XMAS.x + 120) * s, XMAS.y * s); ctx.lineTo((XMAS.x - 120) * s, XMAS.y * s); ctx.closePath(); ctx.fill();
   ellipse(XMAS.x * s, (XMAS.y - 320) * s, 2.5, 2.5, '#ffd166');
   ellipse(PG.x * s, (PG.y - 10) * s, 340 * s, 100 * s, '#f3dfae'); ctx.fillStyle = INK; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('놀이터', PG.x * s, (PG.y - 4) * s);
+  ellipse(CAMP.x * s, (CAMP.y + 10) * s, 300 * s, 150 * s, '#d8c08e'); ellipse(CAMP.x * s, CAMP.y * s, 3, 3, '#f77f00'); ctx.fillStyle = INK; ctx.fillText('캠핑장', CAMP.x * s, (CAMP.y + 140) * s);
   for (const o of others.values()) if (o.scene === 'village') {
     ellipse(o.x * s, o.y * s, 3.5, 3.5, '#4cc9f0'); ctx.beginPath(); ctx.arc(o.x * s, o.y * s, 3.5, 0, Math.PI * 2); ink(1.2); ctx.stroke();
   }
@@ -3355,7 +3368,7 @@ function updateOthers(dt) {
 }
 // 장면마다 친구들을 그릴 목록에 넣어요
 function pushOthers(objs) {
-  if (scene === 'village') { pushPlayground(objs); objs.push({ y: XMAS.y, draw: drawXmasTree }); objs.push({ y: 1e9, draw: drawSnow }); }
+  if (scene === 'village') { pushPlayground(objs); pushCamp(objs); objs.push({ y: XMAS.y, draw: drawXmasTree }); objs.push({ y: 1e9, draw: drawSnow }); }
   if (moveTo && !moveTo.target) objs.push({ y: -99999, draw: drawMoveMarker });
   for (const o of others.values()) {
     if (o.scene !== scene) continue;
@@ -3640,6 +3653,306 @@ signs.push({ kind: 'sign', name: '놀이터', x: PG.x - 330, y: PG.y - 70, lines
   '🎈 시소: 친구 2명이 모이면 풍선 터뜨리기 대결',
   '🪑 빙글빙글 의자: 친구 3명이 모이면 의자 뺏기 놀이'] });
 
+// ================= 캠핑장 + 마시멜로 굽기 =================
+const CAMP = { x: 3560, y: 1120 };
+const CAMP_TENTS = [{ x: CAMP.x - 165, y: CAMP.y - 70, c: '#f4a261', d: '#e76f51' }, { x: CAMP.x + 160, y: CAMP.y - 60, c: '#4cc9f0', d: '#3a86ff' }];
+const CAMP_LOGS = [{ x: CAMP.x - 115, y: CAMP.y + 70 }, { x: CAMP.x + 115, y: CAMP.y + 70 }];
+const CAMP_PINES = [[-300, -230, 1.1], [-170, -250, 0.9], [20, -260, 1.2], [200, -240, 1], [300, -170, 0.9], [-320, 160, 1], [290, 170, 1.15], [-210, 260, 0.9], [150, 270, 0.95]]
+  .map(([dx, dy, s]) => ({ x: CAMP.x + dx, y: CAMP.y + dy, s }));
+for (let i = trees.length - 1; i >= 0; i--) { const t = trees[i]; if (Math.abs(t.x - CAMP.x) < 420 && Math.abs(t.y - CAMP.y) < 360) trees.splice(i, 1); }
+function hitsCamp(x, y) {
+  if (Math.hypot((x - CAMP.x) / 1.6, y - CAMP.y) < 34) return true;
+  if (CAMP_TENTS.some(t => Math.abs(x - t.x) < 82 && y > t.y - 40 && y < t.y + 8)) return true;
+  if (CAMP_LOGS.some(l => Math.abs(x - l.x) < 50 && Math.abs(y - l.y) < 10)) return true;
+  if (CAMP_PINES.some(p => Math.hypot((x - p.x) / 2, y - p.y) < 12)) return true;
+  return false;
+}
+PLAY_GAMES.mallow = { name: '마시멜로 굽기', icon: '🍡', need: 1, inside: true, place: '캠핑장', x: CAMP.x, y: CAMP.y, where: '모닥불' };
+doors.push({ kind: 'play', name: '모닥불', x: CAMP.x, y: CAMP.y + 50, promptH: 110, label: '🍡 Space 마시멜로 굽기',
+  hit: (px, py) => Math.abs(px - CAMP.x) < 60 && py > CAMP.y - 90 && py < CAMP.y + 30, action: () => openPlay('mallow') });
+signs.push({ kind: 'sign', name: '캠핑장', x: CAMP.x - 300, y: CAMP.y + 70, lines: [
+  '🏕️ 여기는 토리 마을 캠핑장이에요!',
+  '텐트에서 쉬고, 모닥불에 둘러앉아 이야기해요.',
+  '🍡 모닥불 앞에서 마시멜로를 노릇노릇 구워 먹을 수 있어요!'] });
+paths.push([[3150, ROAD.B], [CAMP.x - 300, ROAD.B], [CAMP.x - 300, CAMP.y + 140], [CAMP.x, CAMP.y + 140]]);
+for (let i = trees.length - 1; i >= 0; i--) if (nearPath(trees[i].x, trees[i].y, 80)) trees.splice(i, 1);
+
+function drawCampGround() {
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(CAMP.x, CAMP.y + 10, 300, 150, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#d8c08e'; ctx.fill(); ctx.strokeStyle = '#c4a96f'; ctx.lineWidth = 6; ctx.stroke();
+  const r = seeded(31);
+  for (let i = 0; i < 46; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()); ellipse(CAMP.x + Math.cos(a) * 280 * d, CAMP.y + 10 + Math.sin(a) * 135 * d, 3, 1.8, r() < 0.5 ? '#c4a96f' : '#ecdcb5'); }
+  // 불빛
+  const t = performance.now() / 1000, fl = 1 + Math.sin(t * 9) * 0.04 + Math.sin(t * 23) * 0.03;
+  const gr = ctx.createRadialGradient(CAMP.x, CAMP.y - 20, 10, CAMP.x, CAMP.y - 20, 230 * fl);
+  gr.addColorStop(0, 'rgba(255,190,90,0.45)'); gr.addColorStop(1, 'rgba(255,190,90,0)');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(CAMP.x, CAMP.y - 10, 260 * fl, 170 * fl, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function drawPine(p) {
+  ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s, p.s);
+  ellipse(0, 2, 28, 7, 'rgba(0,0,0,0.15)');
+  roundRect(-6, -24, 12, 26, 3, '#7a4f2c');
+  for (const [y, w] of [[-24, 40], [-58, 32], [-88, 23]]) {
+    ctx.beginPath(); ctx.moveTo(-w, y); ctx.lineTo(0, y - 50); ctx.lineTo(w, y); ctx.closePath();
+    ctx.fillStyle = '#2f7d4a'; ctx.fill(); ink(2.2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.moveTo(-w * 0.3, y - 35); ctx.lineTo(0, y - 50); ctx.lineTo(w * 0.3, y - 35); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawTent(tn) {
+  ctx.save(); ctx.translate(tn.x, tn.y);
+  ellipse(0, 4, 95, 14, 'rgba(0,0,0,0.18)');
+  ctx.beginPath(); ctx.moveTo(-90, 0); ctx.lineTo(0, -110); ctx.lineTo(90, 0); ctx.closePath();
+  ctx.fillStyle = tn.c; ctx.fill(); ink(2.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -110); ctx.lineTo(-58, 0); ctx.lineTo(-90, 0); ctx.closePath(); ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fill();
+  // 문
+  ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(0, -70); ctx.lineTo(30, 0); ctx.closePath(); ctx.fillStyle = '#3b2a1e'; ctx.fill(); ink(2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -70); ctx.lineTo(30, 0); ctx.lineTo(44, 0); ctx.closePath(); ctx.fillStyle = tn.d; ctx.fill(); ink(1.8); ctx.stroke();
+  ctx.strokeStyle = '#555'; ctx.lineWidth = 2; line(0, -110, 0, -126); line(-90, 0, -108, 8); line(90, 0, 108, 8);
+  // 깃발
+  ctx.beginPath(); ctx.moveTo(0, -126); ctx.lineTo(18, -120); ctx.lineTo(0, -114); ctx.closePath(); ctx.fillStyle = '#ffd166'; ctx.fill(); ink(1.4); ctx.stroke();
+  ctx.restore();
+}
+function drawCampLog(l) {
+  ctx.save(); ctx.translate(l.x, l.y);
+  ellipse(0, 6, 54, 8, 'rgba(0,0,0,0.15)');
+  ctx.beginPath(); ctx.roundRect(-50, -16, 100, 20, 10); ctx.fillStyle = '#9c6644'; ctx.fill(); ink(2.2); ctx.stroke();
+  ctx.strokeStyle = '#7a4f2c'; ctx.lineWidth = 1.5; line(-30, -10, 10, -10); line(-10, -4, 30, -4);
+  ellipse(-50, -6, 8, 10, '#e5c08a'); ctx.beginPath(); ctx.ellipse(-50, -6, 8, 10, 0, 0, Math.PI * 2); ink(2); ctx.stroke();
+  ctx.restore();
+}
+// 불꽃 (마을과 게임에서 같이 써요)
+function drawFlames(g, x, y, s, power) {
+  const t = performance.now() / 1000;
+  g.save(); g.translate(x, y); g.scale(s, s);
+  const layers = [['#e63946', 1], ['#f77f00', 0.75], ['#ffd166', 0.48], ['#fff3b0', 0.25]];
+  for (const [c, k] of layers) {
+    g.beginPath(); g.moveTo(-34 * k, 0);
+    const n = 5;
+    for (let i = 0; i <= n; i++) {
+      const fx = -34 * k + (68 * k) * i / n, h = (52 + 28 * Math.sin(t * 7 + i * 1.7 + k * 3)) * k * power * (i === 0 || i === n ? 0.3 : 1);
+      g.quadraticCurveTo(fx - 6 * k, -h * 0.6, fx, -h);
+    }
+    g.lineTo(34 * k, 0); g.closePath(); g.fillStyle = c; g.fill();
+  }
+  g.restore();
+}
+function drawCampfire() {
+  const x = CAMP.x, y = CAMP.y, t = performance.now() / 1000;
+  ellipse(x, y + 4, 46, 14, 'rgba(0,0,0,0.25)');
+  ctx.save(); ctx.translate(x, y);
+  ctx.strokeStyle = '#6b3f22'; ctx.lineCap = 'round';
+  for (const [a, b] of [[-30, 26], [26, -30]]) { ctx.lineWidth = 11; line(a, -2, b, -12); ctx.strokeStyle = '#9c6644'; ctx.lineWidth = 8; line(a, -2, b, -12); ctx.strokeStyle = '#6b3f22'; }
+  ctx.restore();
+  drawFlames(ctx, x, y - 6, 0.75, 1);
+  for (let i = 0; i < 9; i++) { // 돌
+    const a = Math.PI * (0.05 + i * 0.1125);
+    ellipse(x + Math.cos(a) * 42, y + Math.sin(a) * 12 + 2, 9, 7, i % 2 ? '#9aa0a6' : '#b8bec4');
+  }
+  for (let i = 0; i < 4; i++) { // 불티
+    const k = (t * 0.6 + i / 4) % 1;
+    ellipse(x + Math.sin(t * 3 + i * 2) * 14 * k, y - 50 - k * 90, 2.2 * (1 - k), 2.2 * (1 - k), '#ffd166');
+  }
+  // 마시멜로 봉지
+  ctx.save(); ctx.translate(CAMP_LOGS[1].x + 22, CAMP_LOGS[1].y - 18);
+  ctx.beginPath(); ctx.roundRect(-14, -26, 28, 28, 5); ctx.fillStyle = '#ffd6e5'; ctx.fill(); ink(1.8); ctx.stroke();
+  ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🍡', 0, -7);
+  ctx.restore();
+}
+function drawCampLantern() {
+  const x = CAMP.x + 250, y = CAMP.y + 30, t = performance.now() / 1000;
+  ellipse(x, y + 2, 12, 4, 'rgba(0,0,0,0.15)');
+  ctx.strokeStyle = '#555'; ctx.lineWidth = 4; line(x, y, x, y - 110); line(x, y - 110, x - 22, y - 110);
+  const gr = ctx.createRadialGradient(x - 22, y - 92, 2, x - 22, y - 92, 40);
+  gr.addColorStop(0, `rgba(255,220,120,${0.55 + Math.sin(t * 3) * 0.08})`); gr.addColorStop(1, 'rgba(255,220,120,0)');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x - 22, y - 92, 40, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(x - 31, y - 104, 18, 24, 4); ctx.fillStyle = '#ffe8a3'; ctx.fill(); ink(1.8); ctx.stroke();
+}
+function pushCamp(objs) {
+  objs.push({ y: -1e8 + 1, draw: drawCampGround });
+  objs.push({ y: CAMP.y, draw: drawCampfire });
+  for (const tn of CAMP_TENTS) objs.push({ y: tn.y, draw: () => drawTent(tn) });
+  for (const l of CAMP_LOGS) objs.push({ y: l.y, draw: () => drawCampLog(l) });
+  for (const p of CAMP_PINES) objs.push({ y: p.y, draw: () => drawPine(p) });
+  objs.push({ y: CAMP.y + 30, draw: drawCampLantern });
+}
+
+// ----- 미니게임: 마시멜로 굽기 -----
+const MALLOW_N = 5;
+const mallowIn = { hold: false };
+function mallowColor(d) {
+  const stops = [[0, [255, 252, 245]], [30, [250, 232, 190]], [55, [238, 190, 105]], [75, [214, 148, 70]], [92, [150, 92, 45]], [100, [60, 38, 24]]];
+  d = Math.max(0, Math.min(100, d));
+  for (let i = 1; i < stops.length; i++) if (d <= stops[i][0]) {
+    const [a, ca] = stops[i - 1], [b, cb] = stops[i], k = (d - a) / (b - a);
+    return `rgb(${ca.map((v, j) => Math.round(v + (cb[j] - v) * k)).join(',')})`;
+  }
+  return 'rgb(60,38,24)';
+}
+function sideScore(d) { // 황금빛 62~80 이 최고
+  if (d >= 62 && d <= 80) return 50;
+  if (d < 62) return Math.max(0, Math.round(50 - (62 - d) * 1.1));
+  return Math.max(0, Math.round(50 - (d - 80) * 2.2));
+}
+function startMallow() {
+  play.phase = 'roast'; play.m = { n: 1, total: 0, perfect: 0, list: [] };
+  playStartBtn.style.display = 'none';
+  showMallowPad(true);
+  newMallow();
+  playMsg.textContent = isTouch ? '🔥 굽기를 꾹 누르면 불에 가까이! 🔄 돌리기로 뒤집고, 노릇노릇해지면 😋 먹기!' : 'Space 꾹: 불에 가까이 · R: 돌리기 · Enter: 먹기!';
+}
+function newMallow() {
+  const m = play.m;
+  m.cur = { a: 0, b: 0, up: 0, flip: 0, y: 0, fire: false, fireT: 0 }; // a: 불쪽 면, b: 위쪽 면
+  m.flare = 0; m.nextFlare = 2.5 + Math.random() * 3; m.show = 0; m.res = null;
+}
+function mallowFlip() {
+  const c = play && play.m && play.m.cur; if (!c || play.phase !== 'roast' || c.flip > 0) return;
+  c.flip = 0.35; const t = c.a; c.a = c.b; c.b = t;
+}
+function mallowEat() {
+  const m = play && play.m; if (!m || play.phase !== 'roast') return;
+  const c = m.cur, sc = c.fire ? 0 : sideScore(c.a) + sideScore(c.b);
+  let txt;
+  if (c.fire) txt = '앗! 까맣게 타 버렸어요 🔥';
+  else if (sc >= 95) txt = '✨ 완벽한 황금빛! 최고예요!';
+  else if (Math.max(c.a, c.b) > 88) txt = '조금 탔지만 맛있어요 😅';
+  else if (Math.min(c.a, c.b) < 40) txt = sc > 50 ? '한쪽이 덜 익었어요. 돌려 가며 구워요!' : '아직 하얘요! 조금 더 구워요';
+  else txt = '노릇노릇 맛있어요 😋';
+  if (sc >= 95) m.perfect++;
+  m.total += sc; m.list.push({ a: c.a, b: c.b, fire: c.fire, sc });
+  m.res = { txt, sc }; m.show = 1.8; play.phase = 'eat';
+  if (music.ac && music.on) { pluck(sc >= 95 ? 84 : 76, music.ac.currentTime + 0.01, 0.2); if (sc >= 95) pluck(88, music.ac.currentTime + 0.12, 0.2); }
+}
+function mallowTick(dt) {
+  const m = play.m, c = m.cur;
+  if (play.phase === 'eat') {
+    m.show -= dt;
+    if (m.show <= 0) {
+      if (m.n >= MALLOW_N) return mallowEnd();
+      m.n++; newMallow(); play.phase = 'roast';
+    }
+    return;
+  }
+  if (play.phase !== 'roast') return;
+  const near = mallowIn.hold && c.flip <= 0;
+  c.y += ((near ? 1 : 0) - c.y) * Math.min(1, dt * 7);
+  c.flip = Math.max(0, c.flip - dt);
+  // 불 세기: 가끔 화르르!
+  m.nextFlare -= dt;
+  if (m.nextFlare <= 0) { m.flare = 1.1; m.nextFlare = 3 + Math.random() * 4; }
+  m.flare = Math.max(0, m.flare - dt);
+  const power = 1 + (m.flare > 0 ? 0.9 : 0) + Math.sin(performance.now() / 300) * 0.08;
+  if (c.fire) { c.fireT += dt; c.b = Math.min(100, c.b + dt * 40); if (c.fireT > 1.3) mallowEat(); return; }
+  const heat = (2 + 30 * c.y * c.y) * power;
+  c.a += heat * dt; c.b += heat * 0.12 * dt;
+  if (c.a >= 100) { c.fire = true; c.a = 100; play.shake = 0.3; }
+}
+function mallowEnd() {
+  const m = play.m;
+  play.phase = 'over'; showMallowPad(false);
+  let best = 0; try { best = Number(localStorage.getItem('tori-mallow-best')) || 0; } catch (e) {}
+  m.newBest = m.total > best;
+  if (m.newBest) { try { localStorage.setItem('tori-mallow-best', String(m.total)); } catch (e) {} jingle(); }
+  m.best = Math.max(best, m.total);
+  playMsg.textContent = m.newBest ? `🏆 새 기록! ${m.total}점` : `${m.total}점! 최고 기록은 ${m.best}점이에요.`;
+  playStartBtn.style.display = ''; playStartBtn.textContent = '🔁 다시 굽기';
+  tori.say = m.perfect ? '냠냠! 완벽한 마시멜로!' : '냠냠 맛있다~'; tori.sayT = 3;
+}
+function drawMallowPiece(g, x, y, s, top, bottom, rot) {
+  g.save(); g.translate(x, y); g.scale(s, s); if (rot) g.scale(1, Math.cos(rot));
+  const w = 34, h = 30;
+  g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 10); g.fillStyle = top; g.fill();
+  g.save(); g.clip(); g.fillStyle = bottom; g.fillRect(-w / 2, 0, w, h / 2);
+  const gr = g.createLinearGradient(0, -h / 2, 0, h / 2); gr.addColorStop(0, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(0,0,0,0.08)');
+  g.fillStyle = gr; g.fillRect(-w / 2, -h / 2, w, h); g.restore();
+  g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 10); g.lineWidth = 2.4; g.strokeStyle = INK; g.stroke();
+  g.restore();
+}
+function drawMallow() {
+  const t = performance.now() / 1000;
+  // 밤하늘
+  const sky = pg.createLinearGradient(0, 0, 0, PH); sky.addColorStop(0, '#1b2a4a'); sky.addColorStop(1, '#4a3b5c');
+  pg.fillStyle = sky; pg.fillRect(0, 0, PW, PH);
+  const r = seeded(5);
+  for (let i = 0; i < 50; i++) { const a = 0.4 + 0.6 * Math.abs(Math.sin(t * (0.5 + r()) + i)); pg.fillStyle = `rgba(255,255,230,${a})`; pg.fillRect(r() * PW, r() * 200, 2, 2); }
+  pg.fillStyle = '#fff6cc'; pg.beginPath(); pg.arc(520, 60, 26, 0, Math.PI * 2); pg.fill();
+  pg.fillStyle = '#1b2a4a'; pg.beginPath(); pg.arc(532, 52, 22, 0, Math.PI * 2); pg.fill();
+  // 숲 실루엣
+  pg.fillStyle = '#1e3b2f';
+  for (let i = 0; i < 9; i++) { const x = i * 75 - 10, h = 90 + (i % 3) * 30; pg.beginPath(); pg.moveTo(x - 40, 300); pg.lineTo(x, 300 - h); pg.lineTo(x + 40, 300); pg.fill(); }
+  pg.fillStyle = '#3d2f25'; pg.fillRect(0, 300, PW, 100);
+  const m = play.m, c = m && m.cur;
+  const sh = play.shake > 0 ? (Math.random() - 0.5) * 8 : 0;
+  pg.save(); pg.translate(sh, 0);
+  // 불빛
+  const power = m ? 1 + (m.flare > 0 ? 0.9 : 0) : 1;
+  const gr = pg.createRadialGradient(240, 330, 10, 240, 330, 220); gr.addColorStop(0, 'rgba(255,170,60,0.55)'); gr.addColorStop(1, 'rgba(255,170,60,0)');
+  pg.fillStyle = gr; pg.fillRect(0, 100, PW, 300);
+  // 장작 + 불
+  pg.strokeStyle = '#5a341b'; pg.lineCap = 'round'; pg.lineWidth = 16; pg.beginPath(); pg.moveTo(180, 360); pg.lineTo(300, 340); pg.moveTo(300, 360); pg.lineTo(180, 340); pg.stroke();
+  drawFlames(pg, 240, 352, 1.5, power);
+  for (let i = 0; i < 7; i++) { const k = (t * 0.7 + i / 7) % 1; pg.fillStyle = `rgba(255,210,100,${1 - k})`; pg.beginPath(); pg.arc(240 + Math.sin(t * 2 + i * 3) * 30 * k, 320 - k * 220, 2.6 * (1 - k) + 0.5, 0, Math.PI * 2); pg.fill(); }
+  for (let i = 0; i < 7; i++) { pg.fillStyle = i % 2 ? '#8d939a' : '#adb3ba'; pg.beginPath(); pg.ellipse(160 + i * 27, 372, 16, 10, 0, 0, Math.PI * 2); pg.fill(); }
+  if (m && m.flare > 0.6) { pg.save(); pg.font = 'bold 26px sans-serif'; pg.textAlign = 'center'; pg.lineWidth = 5; pg.strokeStyle = '#fff'; pg.strokeText('화르르!', 240, 150); pg.fillStyle = '#e63946'; pg.fillText('화르르!', 240, 150); pg.restore(); }
+  // 토리 + 꼬챙이
+  drawCharOn(pg, meInfo(), 500, 370, 1.35, { dir: 'left' });
+  const cy = c ? 175 + c.y * 95 : 175, mx = 245;
+  pg.strokeStyle = '#8d6e63'; pg.lineWidth = 4; pg.beginPath(); pg.moveTo(470, 300); pg.lineTo(mx - 10, cy); pg.stroke();
+  if (c && play.phase === 'roast') {
+    drawMallowPiece(pg, mx, cy, 1.6, mallowColor(c.b), mallowColor(c.a), c.flip > 0 ? (0.35 - c.flip) / 0.35 * Math.PI : 0);
+    if (c.fire) { drawFlames(pg, mx, cy - 10, 0.5, 1); if (Math.floor(t * 4) % 2) bigText('앗, 불이 붙었어요! 🔥', 80, 22, '#e63946'); }
+    else if (c.a > 85) { pg.fillStyle = 'rgba(80,80,80,0.5)'; for (let i = 0; i < 3; i++) { const k = (t + i / 3) % 1; pg.beginPath(); pg.arc(mx + Math.sin(t * 3 + i) * 10, cy - 30 - k * 50, 6 + k * 8, 0, Math.PI * 2); pg.fill(); } }
+    // 익힘 막대 (두 면)
+    for (const [i, d, lb] of [[0, c.a, '불쪽'], [1, c.b, '위쪽']]) {
+      const x0 = 20, y0 = 60 + i * 34, w = 170;
+      pg.fillStyle = 'rgba(255,255,255,0.9)'; pg.beginPath(); pg.roundRect(x0, y0, w, 18, 9); pg.fill();
+      pg.fillStyle = '#ffe08a'; pg.fillRect(x0 + w * 0.62, y0 + 2, w * 0.18, 14);
+      pg.fillStyle = mallowColor(d); pg.beginPath(); pg.roundRect(x0 + 2, y0 + 2, Math.max(4, (w - 4) * Math.min(1, d / 100)), 14, 7); pg.fill();
+      pg.strokeStyle = INK; pg.lineWidth = 2; pg.beginPath(); pg.roundRect(x0, y0, w, 18, 9); pg.stroke();
+      pg.fillStyle = '#fff'; pg.font = 'bold 12px sans-serif'; pg.textAlign = 'left'; pg.fillText(lb, x0 + w + 8, y0 + 14);
+    }
+    pg.fillStyle = '#ffe08a'; pg.font = 'bold 11px sans-serif'; pg.textAlign = 'left'; pg.fillText('★ 노란 칸이 황금빛!', 20, 52);
+  }
+  pg.restore();
+  if (!m) { bigText('🍡 마시멜로 굽기', 60, 34, '#f4a261'); bigText('노릇노릇 황금빛으로 구워 봐요!', 105, 20, '#fff3d6'); return; }
+  ppill(`🍡 ${Math.min(m.n, MALLOW_N)} / ${MALLOW_N}`, 500, 30, '#fff3d6', 16);
+  ppill(`⭐ ${m.total}점`, 500, 64, '#ffe08a', 16);
+  if (play.phase === 'eat' && m.res) {
+    const last = m.list[m.list.length - 1];
+    drawMallowPiece(pg, 300, 200, 3, mallowColor(last.b), mallowColor(last.a), 0);
+    bigText(m.res.txt, 120, 24, m.res.sc >= 95 ? '#e76f51' : '#3b2a1e');
+    bigText(`+${m.res.sc}점`, 290, 30, '#2a9d8f');
+  }
+  if (play.phase === 'over') {
+    pg.fillStyle = 'rgba(0,0,0,0.35)'; pg.fillRect(0, 0, PW, PH);
+    bigText(m.newBest ? '🏆 새 기록!' : '냠냠, 다 먹었어요!', 90, 32, '#f4a261');
+    m.list.forEach((it, i) => drawMallowPiece(pg, 160 + i * 70, 190, 1.4, mallowColor(it.b), mallowColor(it.a), 0));
+    bigText(`${m.total}점 · 황금빛 ${m.perfect}개`, 265, 26, '#fff3d6');
+    bigText(`최고 기록 ${m.best}점`, 310, 18, '#ffe08a');
+  }
+}
+// 버튼 · 키보드
+function showMallowPad(on) { document.getElementById('mallowPad').style.display = on ? 'flex' : 'none'; document.getElementById('playUI').classList.toggle('mallow', !!on); if (!on) mallowIn.hold = false; }
+(() => {
+  const hold = document.getElementById('mpHold');
+  const down = e => { e.preventDefault(); mallowIn.hold = true; hold.classList.add('down'); };
+  const up = () => { mallowIn.hold = false; hold.classList.remove('down'); };
+  hold.addEventListener('pointerdown', down); hold.addEventListener('pointerup', up); hold.addEventListener('pointercancel', up); hold.addEventListener('pointerleave', up);
+  hold.addEventListener('contextmenu', e => e.preventDefault());
+  document.getElementById('mpFlip').addEventListener('click', mallowFlip);
+  document.getElementById('mpEat').addEventListener('click', mallowEat);
+  addEventListener('keydown', e => {
+    if (!play || play.key !== 'mallow') return;
+    if (e.code === 'Space') { e.preventDefault(); if (play.phase === 'roast') mallowIn.hold = true; else if ((play.phase === 'intro' || play.phase === 'over') && !e.repeat && performance.now() - (play.t0 || 0) > 400 && playStartBtn.style.display !== 'none') playStartBtn.click(); }
+    else if (e.code === 'KeyR' || e.code === 'ArrowUp' || e.code === 'ArrowDown') { e.preventDefault(); if (!e.repeat) mallowFlip(); }
+    else if (e.code === 'Enter' || e.code === 'KeyE') { e.preventDefault(); if (!e.repeat) document.getElementById('mpEat').click(); }
+  });
+  addEventListener('keyup', e => { if (e.code === 'Space') mallowIn.hold = false; });
+})();
+
 const sNow = () => (room && typeof room.now === 'function' ? room.now() : Date.now());
 function seeded(sd) { let a = sd >>> 0 || 7; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -3802,11 +4115,14 @@ function openPlay(key) {
   openUI('playUI');
   startMusic();
   playTitle.textContent = `${G.icon} ${G.name}`;
-  play = { key, phase: 'intro' };
+  play = { key, phase: 'intro', t0: performance.now() };
   if (key === 'trio') music.hold = true;
   if (key === 'tkd1') {
     playMsg.textContent = isTouch ? '버튼으로 ◀ ▶ 이동 · ⤴️ 점프 · 👊 지르기 · 🦶 발차기 · 🛡️ 막기' : '키보드: ← → 이동 · ↑ 점프 · J 지르기 · K 발차기 · ↓ 막기';
     playStartBtn.style.display = ''; playStartBtn.textContent = '겨루기 시작!';
+  } else if (key === 'mallow') {
+    playMsg.textContent = '마시멜로 5개를 노릇노릇 황금빛으로 구워 먹어요! 너무 가까이 오래 두면 불이 붙어요 🔥';
+    playStartBtn.style.display = ''; playStartBtn.textContent = '굽기 시작!';
   } else if (G.need === 1) {
     playMsg.textContent = '떨어지는 별사탕을 바구니로 받아요! 🪨 돌멩이는 피해요. 손가락으로 끌거나 ← → 키로 움직여요.';
     playStartBtn.style.display = ''; playStartBtn.textContent = '시작!';
@@ -3820,7 +4136,7 @@ function openPlay(key) {
 }
 function leavePlay() {
   cancelAnimationFrame(playRAF);
-  play = null; music.hold = false; showPad(false);
+  play = null; music.hold = false; showPad(false); showMallowPad(false);
   if (myG) { myG = null; sendPresence(true); }
 }
 document.getElementById('playQuit').onclick = () => { leavePlay(); closeAllUI(); };
@@ -3828,6 +4144,7 @@ playStartBtn.onclick = () => {
   if (!play) return;
   if (play.key === 'solo') startSolo();
   else if (play.key === 'tkd1') setupFightSolo();
+  else if (play.key === 'mallow') startMallow();
   else joinLobby();
 };
 function joinLobby() {
@@ -3883,6 +4200,7 @@ function playLoop(now) {
   if (play.phase === 'wait') lobbyTick();
   play.shake = Math.max(0, (play.shake || 0) - dt);
   if (play.key === 'solo') { if (play.phase === 'solo') soloTick(dt); drawSolo(); }
+  else if (play.key === 'mallow') { if (play.m) mallowTick(dt); drawMallow(); }
   else if (play.key === 'tkd1') { if (play.phase === 'fight') fightSoloTick(dt); if (play.f) drawFight(); else drawFightIntro(); }
   else if (play.phase === 'wait' || play.phase === 'intro') drawLobby();
   else if (play.key === 'tkd2') { if (play.phase === 'go') fightMultiTick(dt); drawFight(); }
