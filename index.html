@@ -3599,7 +3599,10 @@ function stepMoveTo(dt) {
   }
   if (d <= 6 || moveTo.stuck > 0.6) {
     moveTo = null;
-    if (t && nearestTarget() === t) doAction();
+    // 목표 바로 앞에서 멈췄으면 그 목표를 실행해요 (조금 모자라도 괜찮아요)
+    if (t && (nearestTarget() === t || (scene !== 'village' && Math.hypot(t.x - tori.x, t.y - tori.y) < (t.range || 50) + 40))) {
+      if (t.action) t.action(); else startTalk(t);
+    }
   }
 }
 function drawMoveMarker() {
@@ -5364,16 +5367,18 @@ const isApt = () => scene.startsWith('apt');
 const aptNpc = { kind: 'npc', x: 560, y: 430, blink: 0, blinkT: 2, talking: false, promptH: 120, range: 85, name: '', lines: [] };
 const APT_GAME_SPOT = { x: 380, y: 470 };
 const APT_CATS = [{ x: 300, y: 560, d: 1 }, { x: 700, y: 600, d: -1 }];
-function aptTargets() {
+const aptTargetCache = {};
+function aptTargets() { return aptTargetCache[aptFloor] || (aptTargetCache[aptFloor] = makeAptTargets()); }
+function makeAptTargets() {
   const F = APT_FLOORS[aptFloor], list = [aptNpc];
   list.push({ kind: 'furn', name: PLAY_GAMES[F.game].where, x: APT_GAME_SPOT.x, y: APT_GAME_SPOT.y - 30, range: 70, promptH: 110,
     label: `${PLAY_GAMES[F.game].icon} Space ${PLAY_GAMES[F.game].name}`, action: () => openPlay(F.game),
     hit: (x, y) => Math.abs(x - APT_GAME_SPOT.x) < 80 && y > APT_GAME_SPOT.y - 130 && y < APT_GAME_SPOT.y + 20 });
   if (aptFloor < 5) list.push({ kind: 'door', name: '올라가는 계단', x: 880, y: 360, range: 70, promptH: 60, label: `⬆️ Space ${aptFloor + 1}층으로 올라가기`,
-    action: () => enterApt(aptFloor + 1, 'up'), hit: (x, y) => x > 800 && x < 965 && y > 110 && y < 365 });
+    action: () => enterApt(aptFloor + 1, 'up'), hit: (x, y) => x > 800 && x < 965 && y > 0 && y < 375 });
   if (aptFloor > 1) {
     list.push({ kind: 'door', name: '내려가는 계단', x: 120, y: 360, range: 70, promptH: 60, label: `⬇️ Space ${aptFloor - 1}층으로 내려가기`,
-      action: () => enterApt(aptFloor - 1, 'down'), hit: (x, y) => x > 35 && x < 200 && y > 110 && y < 365 });
+      action: () => enterApt(aptFloor - 1, 'down'), hit: (x, y) => x > 35 && x < 200 && y > 80 && y < 375 });
     list.push({ kind: 'door', name: '비상계단', x: 262, y: 360, range: 55, promptH: 60, label: '🏃 Space 비상계단으로 밖에 나가기',
       action: () => exitApt(), hit: (x, y) => x > 222 && x < 302 && y > 150 && y < 365 });
   } else {
