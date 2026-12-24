@@ -6,7 +6,8 @@
 <title>토리의 마을</title>
 <meta property="og:title" content="토리 마을 🎄">
 <meta property="og:description" content="친구들과 함께 노는 아기자기한 크리스마스 마을. 캐릭터를 만들고 크리스마스 카드를 보내요!">
-<meta property="og:image" content="thumb.png">
+<meta property="og:image" content="https://nokeetae-debug.github.io/tori-village/thumb.png">
+<meta property="og:url" content="https://nokeetae-debug.github.io/tori-village/">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -279,6 +280,7 @@
       </div>
       <div id="cardDoneBox" style="display:none"><div class="tools" style="flex-direction:column">
         <button class="btn main" id="cardPost">🎄 트리에 걸어서 친구들과 나누기</button>
+        <button class="btn main" id="cardLink" style="display:none">💌 카톡으로 카드 링크 보내기</button>
         <button class="btn main" id="cardSave">🖼️ 그림으로 저장</button>
         <button class="btn" id="cardBack">✏️ 더 꾸미기</button><button class="btn" id="cardClose2">닫기</button>
       </div></div>
@@ -292,7 +294,7 @@
   <div class="tools" id="cardTabs"><button class="btn on" data-f="all">모든 카드</button><button class="btn" data-f="me">나에게 온 카드</button><button class="btn" data-f="mine">내가 보낸 카드</button></div>
   <div id="cardList"></div>
   <div id="cardOne" style="display:none"><div id="cardWrap2"><canvas id="cardBig" width="1200" height="800"></canvas></div>
-    <div class="tools"><button class="btn" id="oneBack">◀ 목록으로</button><button class="btn main" id="oneSave">🖼️ 그림으로 저장</button><button class="btn" id="oneDel">🗑️ 카드 떼기</button></div></div>
+    <div class="tools"><button class="btn" id="oneBack">◀ 목록으로</button><button class="btn main" id="oneLink">💌 카톡으로 링크 보내기</button><button class="btn" id="oneSave">🖼️ 그림으로 저장</button><button class="btn" id="oneDel">🗑️ 카드 떼기</button></div></div>
   <div id="cardsMsg" class="msg"></div>
   <div class="tools"><button class="btn" id="cardsClose">닫기</button></div>
 </div></div>
@@ -3394,6 +3396,7 @@ async function initXmas() {
       }
       allCards = out.sort((a, b) => b.at - a.at);
       xReady = true;
+      tryOpenWanted();
       checkNewCards();
       if (document.getElementById('cardsUI').classList.contains('show')) renderCardList();
       updateXmasInfo();
@@ -3577,6 +3580,7 @@ document.getElementById('stDel').onclick = () => editSel(s => { burst(s[1], s[2]
 function showCardStage(done) {
   document.getElementById('cardEdit').style.display = done ? 'none' : '';
   document.getElementById('cardDoneBox').style.display = done ? '' : 'none';
+  document.getElementById('cardLink').style.display = posted && xdb && lastPostedCard ? '' : 'none';
   if (done) { selSt = -1; updateStkBar(); }
 }
 function openCardMaker() {
@@ -3696,6 +3700,9 @@ document.getElementById('cardPost').onclick = async e => {
       cardNote.textContent = '🎄 트리에 걸었어요! (지금은 이 기기에서만 보여요)';
     }
     posted = true; jingle();
+    lastPostedCard = { ...c, uid: xdb ? myId : 'local' };
+    document.getElementById('cardLink').style.display = xdb ? '' : 'none';
+    if (xdb) cardNote.textContent += ' 💌 아래 버튼으로 카톡에 링크도 보낼 수 있어요!';
     document.getElementById('cardBack').textContent = '💌 새 카드 만들기';
   } catch (er) {
     btn.disabled = false;
@@ -3776,7 +3783,7 @@ function shareNow(file, noteEl, onFail) {
    .catch(er => { if (er && er.name === 'AbortError') noteEl.textContent = '보내기를 취소했어요.'; else { markBlocked(er); onFail(); } });
 }
 const canShareHere = () => isTouch || !!(xDownloads || !window.claude);
-function shareLabel(btn) { btn.textContent = !isTouch ? '🖼️ 그림으로 저장' : '📤 카카오톡으로 보내기'; btn.style.display = canShareHere() ? '' : 'none'; }
+function shareLabel(btn) { btn.textContent = !isTouch ? '🖼️ 그림으로 저장' : '🖼️ 그림으로 보내기'; btn.style.display = canShareHere() ? '' : 'none'; }
 let draftKey = 'draft';
 // 휴대폰·아이패드: 공유 창(카카오톡 등)으로, 컴퓨터: 그림 파일로 저장
 async function saveCardImage(c, noteEl, key) {
@@ -3906,6 +3913,7 @@ function showOneCard(c) {
   startEnvelope(c);
   document.getElementById('oneDel').style.display = xdb && (c.uid === myId || amOwner) ? '' : (!xdb && c.uid === 'local' ? '' : 'none');
   shareLabel(document.getElementById('oneSave'));
+  document.getElementById('oneLink').style.display = xdb && c.uid && c.uid !== 'local' && c.id ? '' : 'none';
   prepBlob(c, 'c' + c.id);
   cardsMsg.textContent = isTouch ? '📤 버튼을 누르면 카카오톡 같은 곳으로 카드를 보낼 수 있어요.' : '';
 }
@@ -3938,7 +3946,45 @@ document.getElementById('oneDel').onclick = async () => {
     backToList();
   } catch (er) { cardsMsg.textContent = '카드를 뗄 수 없었어요.'; }
 };
-document.getElementById('cardsClose').onclick = () => closeAllUI();
+document.getElementById('cardsClose').onclick = () => { closeAllUI(); afterWanted(); };
+
+// ----- 카드 링크 보내기: 친구가 링크를 누르면 바로 봉투가 열려요 -----
+let lastPostedCard = null;
+function cardUrl(c) { return location.href.split('#')[0] + '#card=' + encodeURIComponent(c.uid + '.' + c.id); }
+function copyCardLink(all, noteEl) {
+  const done = () => { noteEl.textContent = '📋 링크를 복사했어요! 카카오톡 대화방에 길게 눌러 "붙여넣기" 하면 돼요.'; };
+  const ask = () => { prompt('이 글을 복사해서 카카오톡에 붙여 넣어 주세요', all); };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(all).then(done, ask); return; } } catch (e) {}
+  ask();
+}
+function shareCardLink(c, noteEl) {
+  if (!c) return;
+  const url = cardUrl(c), text = `💌 ${c.from}의 크리스마스 카드가 도착했어요! 눌러서 봉투를 열어 보세요 🎄`;
+  if (navigator.share && !IN_APP) {
+    let p;
+    try { p = navigator.share({ title: '토리 마을 크리스마스 카드', text, url }); } catch (e) { p = Promise.reject(e); }
+    p.then(() => { noteEl.textContent = '💬 카드 링크를 보냈어요!'; })
+     .catch(er => { if (er && er.name === 'AbortError') noteEl.textContent = '보내기를 취소했어요.'; else copyCardLink(text + '\n' + url, noteEl); });
+    return;
+  }
+  copyCardLink(text + '\n' + url, noteEl);
+}
+document.getElementById('cardLink').onclick = () => shareCardLink(lastPostedCard, cardNote);
+document.getElementById('oneLink').onclick = () => shareCardLink(openCard, cardsMsg);
+
+// 주소에 #card=... 가 있으면 그 카드를 바로 열어요
+let wantCard = null, waitingStart = false;
+try { const m = location.hash.match(/^#card=([^&]+)/); if (m) wantCard = decodeURIComponent(m[1]); } catch (e) {}
+function afterWanted() { if (waitingStart) { waitingStart = false; if (myChar) startStory(); else openCharUI(startStory); } }
+function tryOpenWanted() {
+  if (!wantCard || !xReady) return;
+  const [u, i] = wantCard.split('.'), c = allCards.find(k => k.uid === u && k.id === i);
+  wantCard = null;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  if (c) { openUI('cardsUI'); showOneCard(c); cardsMsg.textContent = '💌 크리스마스 카드가 도착했어요!'; }
+  else { toast('카드를 찾지 못했어요. 트리에서 떼어졌을 수도 있어요.'); afterWanted(); }
+}
+if (wantCard) setTimeout(() => { if (wantCard) { wantCard = null; toast('카드를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); afterWanted(); } }, 12000);
 
 function startStory() { startTalk({ kind: 'story', name: '📖 이야기', lines: [
   `${josa(tori.name, '과', '와')} 리토가 길을 떠나 백화점에 가고 있어요.`,
@@ -3947,7 +3993,7 @@ function startStory() { startTalk({ kind: 'story', name: '📖 이야기', lines
   '🎄 메리 크리스마스! 마을 가운데 큰 트리에서 친구에게 카드를 보낼 수 있어요.',
 ] }); }
 // 처음 온 친구는 캐릭터부터 만들어요
-if (myChar) startStory(); else openCharUI(startStory);
+if (wantCard) { waitingStart = true; tryOpenWanted(); } else if (myChar) startStory(); else openCharUI(startStory);
 
 let last = performance.now();
 function loop(now) {
