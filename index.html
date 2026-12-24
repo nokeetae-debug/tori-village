@@ -746,7 +746,7 @@ function update(dt) {
       tori.x = Math.max(24, Math.min(SCHOOL.w - 24, tori.x));
       tori.y = Math.max(110, Math.min(SCHOOL.h - 10, tori.y));
     } else if (scene !== 'village') {
-      tori.x = Math.max(ROOM.minX, Math.min(ROOM.maxX, tori.x));
+      tori.x = Math.max(ROOM.minX, Math.min(scene === 'shall' ? HALL_W - 40 : ROOM.maxX, tori.x));
       tori.y = Math.max(ROOM.minY, Math.min(ROOM.maxY, tori.y));
     } else {
       tori.x = Math.max(24, Math.min(WORLD.w - 24, tori.x));
@@ -769,6 +769,7 @@ function update(dt) {
   updateOthers(dt);
   stepMoveTo(dt);
   schoolTick(dt);
+  hallTick(dt);
 
   // 눈썰매는 토리 뒤를 졸졸 따라와요
   if (tori.sled) {
@@ -1632,6 +1633,8 @@ function render() {
   if (scene.startsWith('apt')) return renderApt();
   if (scene === 'hosp') return renderHosp();
   if (scene === 'school') return renderSchool();
+  if (scene === 'shall') return renderHall();
+  if (scene.startsWith('cls')) return renderClass();
   const vw = innerWidth, vh = innerHeight;
   const cam = {
     x: Math.max(0, Math.min(WORLD.w - vw, tori.x - vw / 2)),
@@ -3108,8 +3111,8 @@ function exitHome() {
   if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y - 30; }
   goalEl.textContent = savedGoal;
 }
-function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : scene === 'school' ? schoolTargets : []; }
-function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : scene === 'school' ? blockedInSchool : blockedForTori; }
+function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : scene === 'school' ? schoolTargets : scene === 'shall' ? hallTargets : scene.startsWith('cls') ? clsTargets() : []; }
+function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : scene === 'school' ? blockedInSchool : scene === 'shall' ? blockedInHall : scene.startsWith('cls') ? blockedInClass : blockedForTori; }
 
 function homeLabel(text, x, y) {
   ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3302,7 +3305,7 @@ function updateFriendsUI() {
   const h = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; friendsPanel.appendChild(e); return e; };
   h('b', '지금 마을에 있는 친구');
   h('div', `⭐ ${tori.name} (나)`);
-  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원', school: '학교' };
+  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원', school: '학교', shall: '학교 복도', cls0: '영어반', cls1: '수학반', cls2: '한자반', cls3: '한글반', cls4: '과학반' };
   for (const o of here) h('div', `🙂 ${o.name} · ${where[o.scene] || '마을'}`);
   if (!room) h('div', '지금은 친구와 연결할 수 없어요. 인터넷 연결을 확인하거나 잠시 후 다시 들어와 봐요.', 'dim');
   else if (!here.length) h('div', '아직 아무도 없어요. 친구를 초대해 봐요!', 'dim');
@@ -3338,7 +3341,7 @@ function syncPeers(peers) {
       o = { x: s.x, y: s.y, walkT: 0, idleT: Math.random() * 5, blink: 0, blinkT: 2, hop: 0, say: null, sayT: 0, sayAt: 0, sled: null };
       others.set(pe.peer, o);
     }
-    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp', 'school'].includes(s.sc) ? s.sc : 'village';
+    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp', 'school', 'shall', 'cls0', 'cls1', 'cls2', 'cls3', 'cls4'].includes(s.sc) ? s.sc : 'village';
     if (sc !== o.scene) { o.x = s.x; o.y = s.y; }   // 다른 곳으로 들어가면 바로 그 자리로
     o.scene = sc;
     o.tx = Math.max(0, Math.min(WORLD.w, s.x)); o.ty = Math.max(0, Math.min(WORLD.h, s.y));
@@ -4034,8 +4037,8 @@ function blockedInSchool(x, y) {
 }
 const schoolTargets = [
   peTeacher, principal, ...schoolKids,
-  { kind: 'furn', name: '학교 현관', x: 1000, y: SBLD.y2 + 20, range: 60, promptH: 70, label: '🏫 Space 학교 현관',
-    action: () => { tori.say = '겨울방학이라 문이 잠겨 있어요. 운동장에서 놀자!'; tori.sayT = 2.5; } },
+  { kind: 'furn', name: '학교 현관', x: 1000, y: SBLD.y2 + 20, range: 60, promptH: 70, label: '🏫 Space 학교 안으로',
+    action: () => enterHall() },
   { kind: 'furn', name: '철봉', x: SBAR.x, y: SBAR.y + 18, range: 60, promptH: 110, label: '🤸 Space 철봉 매달리기', action: () => startRide('bar') },
   { kind: 'furn', name: '정글짐', x: SJUNGLE.x, y: SJUNGLE.y + 20, range: 70, promptH: 150, label: '🧗 Space 정글짐 오르기', action: () => startRide('jungle') },
   { kind: 'furn', name: '그네', x: SSWING.x, y: SSWING.y + 20, range: 70, promptH: 130, label: '🎠 Space 그네 타기', action: () => startRide('swing') },
@@ -6559,6 +6562,468 @@ APT.hosp = {
     ppill(`⏱️ ${Math.max(0, Math.ceil(a.t))}`, 70, 24, '#fff'); ppill(`💗 치료 ${a.cured}명`, 520, 24, '#ffe3ec');
   },
 };
+
+
+// ================= 학교 안: 복도 + 교실 5개 + 배우기/문제 풀기 =================
+const HALL_W = 2400;
+const CLS_DOOR_X = [420, 820, 1220, 1620, 2020];
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+function sayIt(text, lang = 'ko-KR') {
+  try {
+    if (!canSpeak()) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = lang === 'en-US' ? 0.8 : 0.95; u.pitch = 1.15;
+    const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+const CHO = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+const firstCho = w => CHO[Math.floor((w.charCodeAt(0) - 0xAC00) / 588)];
+
+// ----- 배울 내용 -----
+const EN_WORDS = [['🍎', 'apple', '사과'], ['🐱', 'cat', '고양이'], ['🐶', 'dog', '강아지'], ['🚗', 'car', '자동차'], ['☀️', 'sun', '해'], ['🌙', 'moon', '달'],
+  ['🐟', 'fish', '물고기'], ['🌳', 'tree', '나무'], ['📚', 'book', '책'], ['🥛', 'milk', '우유'], ['🐻', 'bear', '곰'], ['⭐', 'star', '별'],
+  ['🏠', 'house', '집'], ['🌸', 'flower', '꽃'], ['🎈', 'balloon', '풍선'], ['🍌', 'banana', '바나나'], ['🐰', 'rabbit', '토끼'], ['🦆', 'duck', '오리']];
+const NUM_KO = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'], NUM_SINO = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구', '십'];
+const HANJA = [['一', '한 일', '☝️'], ['二', '두 이', '✌️'], ['三', '석 삼', '🥉'], ['人', '사람 인', '🧍'], ['山', '메 산', '⛰️'], ['水', '물 수', '💧'],
+  ['火', '불 화', '🔥'], ['木', '나무 목', '🌳'], ['日', '날 일', '☀️'], ['月', '달 월', '🌙'], ['大', '큰 대', '🐘'], ['小', '작을 소', '🐜'],
+  ['口', '입 구', '👄'], ['土', '흙 토', '🟫'], ['中', '가운데 중', '🎯'], ['上', '윗 상', '⬆️'], ['下', '아래 하', '⬇️'], ['子', '아들 자', '👶']];
+const HANGUL = [['ㄱ', '기역', '기린', '🦒'], ['ㄴ', '니은', '나비', '🦋'], ['ㄷ', '디귿', '다람쥐', '🐿️'], ['ㄹ', '리을', '라면', '🍜'], ['ㅁ', '미음', '모자', '🎩'],
+  ['ㅂ', '비읍', '바나나', '🍌'], ['ㅅ', '시옷', '사과', '🍎'], ['ㅇ', '이응', '오리', '🦆'], ['ㅈ', '지읒', '자동차', '🚗'], ['ㅊ', '치읓', '치즈', '🧀'],
+  ['ㅋ', '키읔', '코끼리', '🐘'], ['ㅌ', '티읕', '토끼', '🐰'], ['ㅍ', '피읖', '포도', '🍇'], ['ㅎ', '히읗', '하마', '🦛']];
+const SCI = [
+  ['🧊', '물이 꽁꽁 얼면 무엇이 될까요?', '얼음', '수증기', '모래', '물은 아주 차가워지면 단단한 얼음이 돼요.'],
+  ['🌱', '식물이 자라려면 무엇이 필요할까요?', '햇빛과 물', '사탕', '장난감', '식물은 햇빛과 물, 공기가 있어야 쑥쑥 자라요.'],
+  ['🧲', '자석에 붙는 것은 무엇일까요?', '쇠 클립', '지우개', '종이', '쇠로 만든 클립은 자석에 착 붙어요.'],
+  ['🐔', '알을 낳는 동물은 누구일까요?', '닭', '강아지', '고양이', '닭은 알을 낳고, 강아지와 고양이는 새끼를 낳아요.'],
+  ['🌍', '우리가 사는 별의 이름은?', '지구', '달', '해', '우리는 둥근 지구에 살고 있어요.'],
+  ['🐛', '애벌레가 자라면 무엇이 될까요?', '나비', '개구리', '물고기', '애벌레는 번데기가 되었다가 나비가 돼요.'],
+  ['🐸', '올챙이가 자라면 무엇이 될까요?', '개구리', '오리', '거북이', '올챙이는 다리가 쏙쏙 나와서 개구리가 돼요.'],
+  ['♨️', '물을 펄펄 끓이면 무엇이 나올까요?', '수증기', '얼음', '돌', '물이 뜨거워지면 수증기가 되어 하늘로 날아가요.'],
+  ['🍃', '물에 둥둥 뜨는 것은 무엇일까요?', '나뭇잎', '돌멩이', '쇠못', '가벼운 나뭇잎은 물 위에 둥둥 떠요.'],
+  ['🌈', '비가 그친 뒤 하늘에 생기는 일곱 빛깔은?', '무지개', '구름', '번개', '햇빛이 작은 물방울을 지나면 무지개가 생겨요.'],
+  ['🦷', '이를 튼튼하게 지키려면?', '양치질하기', '사탕 많이 먹기', '늦게 자기', '밥을 먹고 나면 꼭 양치질해요!'],
+  ['🐋', '바다에 사는 가장 큰 동물은?', '고래', '상어', '문어', '흰긴수염고래는 세상에서 가장 큰 동물이에요.'],
+  ['🌙', '밤마다 모양이 바뀌어 보이는 것은?', '달', '해', '지구', '달은 날마다 모양이 조금씩 달라 보여요.'],
+  ['👃', '우리가 숨 쉴 때 마시는 것은?', '공기', '모래', '주스', '우리는 코로 공기를 마시고 내쉬어요.'],
+  ['🍂', '가을이 되면 나뭇잎은 어떻게 될까요?', '알록달록 물들어요', '파랗게 변해요', '하얗게 변해요', '가을이 되면 나뭇잎이 빨갛고 노랗게 물들어요.'],
+];
+function opts3(right, pool) { const o = [right]; for (const x of shuffle(pool)) { if (o.length >= 3) break; if (!o.includes(x)) o.push(x); } const s = shuffle(o); return { opts: s, ans: s.indexOf(right) }; }
+function fresh(a, list) { a.used = a.used || new Set(); let i, n = 0; do { i = Math.floor(Math.random() * list.length); n++; } while (a.used.has(i) && n < 50); a.used.add(i); return list[i]; }
+
+const CLASSES = [
+  { name: '영어반', icon: '🔤', wall: '#dcefff', trim: '#4a90d9', board: 'Hello! ABC',
+    teacher: { name: '영어 선생님', t: 6, roof: '#4a90d9', body: '#eaf4ff', lines: ['Hello! 안녕하세요! 👋', '"Apple"은 사과, "Cat"은 고양이예요.', '칠판에서 영어 낱말을 배우고, 내 자리에서 문제를 풀어 봐요! Good job!'] },
+    cards: EN_WORDS.map(([e, en, ko]) => ({ pic: e, big: en, small: ko, say: en, lang: 'en-US' })),
+    q(a) {
+      const w = fresh(a, EN_WORDS);
+      if (Math.random() < 0.5) { const o = opts3(w[1], EN_WORDS.map(x => x[1])); return { pic: w[0], prompt: '영어로 뭐라고 할까요?', ...o, say: w[1], lang: 'en-US', why: `${w[0]} ${w[2]} = ${w[1]}` }; }
+      const o = opts3(w[0] + ' ' + w[2], EN_WORDS.map(x => x[0] + ' ' + x[2]));
+      return { pic: w[1], text: true, prompt: '이 영어 낱말의 뜻은?', ...o, say: w[1], lang: 'en-US', why: `${w[1]} = ${w[2]} ${w[0]}` };
+    } },
+  { name: '수학반', icon: '➕', wall: '#fff6d6', trim: '#f4a261', board: '1 + 2 = 3',
+    teacher: { name: '수학 선생님', t: 4, roof: '#f4a261', body: '#fff3e0', lines: ['수학은 재미있는 수수께끼예요! 🔢', '사과 2개에 1개를 더하면? 하나, 둘, 셋! 3개예요.', '칠판에서 숫자를 배우고, 내 자리에서 셈하기를 해 봐요!'] },
+    cards: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => ({ pic: '🍎'.repeat(n), big: String(n), small: `${NUM_KO[n]} · ${NUM_SINO[n]}`, say: `${n}. ${NUM_KO[n]}, ${NUM_SINO[n]}` })),
+    q(a) {
+      const k = Math.random(), E = pick(['🍎', '🍓', '⭐', '🐟', '🍪', '🎈']);
+      if (k < 0.3) { const n = 2 + Math.floor(Math.random() * 8); const o = opts3(String(n), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'].filter(x => Math.abs(+x - n) <= 3)); return { pic: E.repeat(n), prompt: '모두 몇 개일까요?', ...o, say: `${NUM_KO[n]}! ${n}개예요`, why: `${E} ${n}개` }; }
+      if (k < 0.7) { const x = 1 + Math.floor(Math.random() * 5), y = 1 + Math.floor(Math.random() * 5), r = x + y; const o = opts3(String(r), [r - 1, r + 1, r + 2, r - 2].filter(v => v >= 0).map(String)); return { pic: E.repeat(x) + ' + ' + E.repeat(y), prompt: `${x} + ${y} = ?`, ...o, say: `${x} 더하기 ${y}는 ${r}`, why: `${x} + ${y} = ${r}` }; }
+      const x = 3 + Math.floor(Math.random() * 6), y = 1 + Math.floor(Math.random() * (x - 1)), r = x - y; const o = opts3(String(r), [r - 1, r + 1, r + 2].filter(v => v >= 0).map(String));
+      return { pic: E.repeat(r) + '❌'.repeat(y), prompt: `${x} - ${y} = ?`, ...o, say: `${x} 빼기 ${y}는 ${r}`, why: `${x}개에서 ${y}개를 빼면 ${r}개` };
+    } },
+  { name: '한자반(기초)', icon: '漢', wall: '#f6ead2', trim: '#9c6644', board: '山 水 火',
+    teacher: { name: '훈장님', t: 7, roof: '#5d4037', body: '#fdf3e1', lines: ['어서 오너라~ 한자 공부를 해 보자꾸나 📜', '山은 산 모양을 본떠 만든 글자란다. "메 산"이라고 읽지.', '칠판에서 한자를 배우고, 내 자리에서 문제를 풀어 보거라!'] },
+    cards: HANJA.map(([c, hun, e]) => ({ pic: c, han: true, big: hun, small: e, say: hun })),
+    q(a) {
+      const h = fresh(a, HANJA);
+      if (Math.random() < 0.6) { const o = opts3(h[1], HANJA.map(x => x[1])); return { pic: h[0], han: true, prompt: '이 한자의 뜻과 소리는?', ...o, say: h[1], why: `${h[0]} = ${h[1]} ${h[2]}` }; }
+      const o = opts3(h[0], HANJA.map(x => x[0])); return { pic: h[2], prompt: `"${h[1]}" 한자는 무엇일까요?`, ...o, han: false, optHan: true, say: h[1], why: `${h[1]} = ${h[0]}` };
+    } },
+  { name: '한글반', icon: '가', wall: '#ffe4ec', trim: '#e5989b', board: '가 나 다 라',
+    teacher: { name: '한글 선생님', t: 2, roof: '#e5989b', body: '#fff0f3', lines: ['한글은 세종대왕님이 만드셨어요 📖', 'ㄱ은 "기역", 기린의 "기"에서 나는 소리예요.', '칠판에서 자음을 배우고, 내 자리에서 낱말 문제를 풀어 봐요!'] },
+    cards: HANGUL.map(([j, nm, w, e]) => ({ pic: e, big: j, small: `${nm} · ${w}`, say: `${nm}. ${w}` })),
+    q(a) {
+      const h = fresh(a, HANGUL);
+      if (Math.random() < 0.5) { const o = opts3(h[2], HANGUL.map(x => x[2])); return { pic: h[3], prompt: '그림에 맞는 낱말은?', ...o, say: h[2], why: `${h[3]} ${h[2]}` }; }
+      const o = opts3(firstCho(h[2]), HANGUL.map(x => x[0])); return { pic: h[3], prompt: `"${h[2]}"의 첫소리는?`, ...o, say: `${h[2]}, ${h[1]}`, why: `${h[2]}의 첫소리는 ${h[0]} (${h[1]})` };
+    } },
+  { name: '과학반', icon: '🔬', wall: '#e3f6e5', trim: '#57cc99', board: '🌱 → 🌿 → 🌻',
+    teacher: { name: '과학 선생님', t: 3, roof: '#2a9d8f', body: '#ffffff', lines: ['궁금한 건 실험으로 알아봐요! 🔬', '씨앗에 물과 햇빛을 주면 싹이 나고 꽃이 피어요 🌱🌻', '칠판에서 과학 이야기를 배우고, 내 자리에서 퀴즈를 풀어 봐요!'] },
+    cards: SCI.map(s => ({ pic: s[0], big: s[2], small: s[5], say: s[5] })),
+    q(a) { const s = fresh(a, SCI); const o = opts3(s[2], [s[3], s[4]]); return { pic: s[0], prompt: s[1], ...o, say: s[5], why: s[5] }; } },
+];
+const QN = 10;
+
+// ----- 놀이판(배우기/문제) 등록 -----
+CLASSES.forEach((C, i) => {
+  PLAY_GAMES['cl' + i] = { name: `${C.name} 배우기`, icon: C.icon.length > 1 ? '📖' : C.icon, need: 1, inside: true, place: '학교', where: '칠판' };
+  PLAY_GAMES['cq' + i] = { name: `${C.name} 문제 풀기`, icon: '✏️', need: 1, inside: true, place: '학교', where: '내 자리' };
+  APT['cl' + i] = {
+    intro: '◀ ▶ 를 눌러 카드를 넘기고, 카드를 톡 누르면 읽어 줘요 🔊', introDraw: () => clsIntroDraw(i, '배우기'),
+    init: () => { const a = { i: 0, cards: C.cards, done: false, pop: 1 }; setTimeout(() => sayIt(a.cards[0].say, a.cards[0].lang), 50); return a; },
+    tick(a, dt) { a.pop = Math.max(0, a.pop - dt * 4); },
+    tap(a, x, y) {
+      const go = d => { a.i += d; a.pop = 1; if (a.i >= a.cards.length) { learnEnd(i); return; } a.i = Math.max(0, a.i); sayIt(a.cards[a.i].say, a.cards[a.i].lang); pluckUI(); };
+      if (x < 95) go(-1); else if (x > PW - 95) go(1); else sayIt(a.cards[a.i].say, a.cards[a.i].lang);
+    },
+    draw(a) { learnDraw(i, a); },
+  };
+  APT['cq' + i] = {
+    intro: `${QN}문제를 풀어 봐요! 알맞은 답을 톡 눌러요. 틀려도 괜찮아요, 정답을 알려 줄게요 😊`, introDraw: () => clsIntroDraw(i, '문제 풀기'),
+    init: () => { const a = { n: 0, ok: 0, fb: null, used: new Set() }; a.q = C.q(a); return a; },
+    tick(a, dt) {
+      if (!a.fb) return;
+      a.fb.t += dt;
+      if (a.fb.t > (a.fb.ok ? 1.3 : 3)) quizNext(i, a);
+    },
+    tap(a, x, y) {
+      if (a.fb) { if (a.fb.t > 0.6) quizNext(i, a); return; }
+      if (y > 60 && y < 190 && x > 150 && x < 450) { sayIt(a.q.say, a.q.lang); return; }
+      if (y < 262 || y > 342) return;
+      const k = Math.floor((x - 15) / 195); if (k < 0 || k > 2 || (x - 15) % 195 > 180) return;
+      const ok = k === a.q.ans; a.fb = { ok, t: 0, pick: k };
+      if (ok) { a.ok++; if (music.ac) { pluck(76, music.ac.currentTime + 0.01, 0.15); pluck(81, music.ac.currentTime + 0.1, 0.15); } }
+      else if (music.ac) pluck(52, music.ac.currentTime + 0.01, 0.2);
+      sayIt((ok ? '딩동댕! ' : '아쉬워요. ') + a.q.say, a.q.lang === 'en-US' && ok ? 'en-US' : a.q.lang === 'en-US' ? 'en-US' : 'ko-KR');
+    },
+    draw(a) { quizDraw(i, a); },
+  };
+});
+function pluckUI() { if (music.ac) pluck(72, music.ac.currentTime + 0.01, 0.1); }
+function quizNext(i, a) {
+  a.n++; a.fb = null;
+  if (a.n >= QN) { const s = a.ok; aptEnd(s, '개', s >= 9 ? '💯 최고예요! 척척박사!' : s >= 6 ? '👏 잘했어요!' : '😊 다시 하면 더 잘할 수 있어요!'); return; }
+  a.q = CLASSES[i].q(a);
+}
+function learnEnd(i) {
+  const a = play.a; a.i = a.cards.length - 1; a.score = a.cards.length; a.unit = '장'; a.line = '📖 다 배웠어요! 참 잘했어요'; a.newBest = false; a.best = a.cards.length;
+  play.phase = 'over'; playMsg.textContent = `${CLASSES[i].name} 카드 ${a.cards.length}장을 다 봤어요! 이제 "내 자리"에서 문제를 풀어 봐요 ✏️`;
+  playStartBtn.style.display = ''; playStartBtn.textContent = '🔁 처음부터'; jingle();
+}
+function wrapText(g, text, maxW) {
+  const out = []; let cur = '';
+  for (const ch of text) { if (g.measureText(cur + ch).width > maxW && cur) { const sp = cur.lastIndexOf(' '); if (sp > cur.length * 0.5) { out.push(cur.slice(0, sp)); cur = cur.slice(sp + 1) + ch; } else { out.push(cur); cur = ch; } } else cur += ch; }
+  if (cur) out.push(cur); return out;
+}
+function fitText(g, text, x, y, maxW, size, font, color) {
+  g.font = `${font || 'bold'} ${size}px ${font && font.includes('serif') ? '' : ''}sans-serif`;
+  let s = size; while (s > 14 && g.measureText(text).width > maxW) { s -= 2; g.font = `bold ${s}px sans-serif`; }
+  g.fillStyle = color || INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y);
+}
+function hanFont(s) { return `${s}px "Noto Serif KR", "Noto Serif CJK KR", "Batang", "SimSun", serif`; }
+function clsBg(i) {
+  const C = CLASSES[i];
+  pg.fillStyle = C.wall; pg.fillRect(0, 0, PW, PH);
+  pg.fillStyle = C.trim; pg.fillRect(0, PH - 18, PW, 18);
+}
+function clsIntroDraw(i, what) {
+  const C = CLASSES[i];
+  clsBg(i);
+  pg.beginPath(); pg.roundRect(170, 130, 260, 120, 10); pg.fillStyle = '#2f5d50'; pg.fill(); pg.strokeStyle = '#8a5a35'; pg.lineWidth = 8; pg.stroke();
+  pg.fillStyle = '#fff'; pg.textAlign = 'center'; pg.textBaseline = 'middle';
+  pg.font = C.name.startsWith('한자') ? hanFont(40) : 'bold 32px sans-serif'; pg.fillText(C.board, 300, 190);
+  drawCharOn(pg, { name: C.teacher.name, roof: C.teacher.roof, body: C.teacher.body, t: C.teacher.t }, 105, 345, 1.4, { dir: 'right' });
+  drawCharOn(pg, meInfo(), 495, 345, 1.4, { dir: 'left', hop: (Math.sin(performance.now() / 250) + 1) * 0.1 });
+  bigText(`${C.icon} ${C.name} ${what}`, 60, 32, C.trim === '#ffd166' ? INK : '#1d3557');
+}
+function learnDraw(i, a) {
+  const C = CLASSES[i], c = a.cards[a.i];
+  clsBg(i);
+  ppill(`${a.i + 1} / ${a.cards.length}`, PW / 2, 22, '#fff', 15);
+  const sc = 1 + a.pop * 0.06;
+  pg.save(); pg.translate(PW / 2, 175); pg.scale(sc, sc); pg.translate(-PW / 2, -175);
+  pg.beginPath(); pg.roundRect(100, 44, 400, 270, 22); pg.fillStyle = '#fff'; pg.fill(); pg.strokeStyle = C.trim; pg.lineWidth = 5; pg.stroke();
+  pg.textAlign = 'center'; pg.textBaseline = 'middle';
+  if (c.han) { pg.font = hanFont(110); pg.fillStyle = INK; pg.fillText(c.pic, PW / 2, 130); }
+  else { let s = 76; pg.font = `${s}px sans-serif`; while (pg.measureText(c.pic).width > 360 && s > 22) { s -= 4; pg.font = `${s}px sans-serif`; } pg.fillText(c.pic, PW / 2, 128); }
+  fitText(pg, c.big, PW / 2, 222, 370, i === 0 ? 46 : 38, 'bold', C.trim === '#57cc99' ? '#2a7a4f' : '#1d3557');
+  pg.font = 'bold 17px sans-serif'; const ls = wrapText(pg, c.small, 360);
+  ls.slice(0, 2).forEach((l, k) => { pg.fillStyle = '#6b4a2b'; pg.fillText(l, PW / 2, 266 + k * 22 - (ls.length > 1 ? 8 : 0)); });
+  pg.restore();
+  for (const [x, t] of [[48, '◀'], [PW - 48, a.i === a.cards.length - 1 ? '✔' : '▶']]) {
+    pg.beginPath(); pg.arc(x, 180, 32, 0, Math.PI * 2); pg.fillStyle = a.i === 0 && t === '◀' ? '#ddd' : '#ffd166'; pg.fill(); pg.strokeStyle = INK; pg.lineWidth = 2.5; pg.stroke();
+    pg.fillStyle = INK; pg.font = 'bold 26px sans-serif'; pg.textAlign = 'center'; pg.textBaseline = 'middle'; pg.fillText(t, x, 182);
+  }
+  ppill('🔊 카드를 누르면 읽어 줘요', PW / 2, 352, '#fff8e7', 14);
+}
+function quizDraw(i, a) {
+  const C = CLASSES[i], q = a.q;
+  clsBg(i);
+  ppill(`문제 ${Math.min(QN, a.n + 1)} / ${QN}`, 16, 24, '#fff', 15, 'left');
+  ppill(`⭕ ${a.ok}`, PW - 16, 24, '#d8f3dc', 15, 'right');
+  pg.beginPath(); pg.roundRect(150, 48, 300, 150, 18); pg.fillStyle = '#fff'; pg.fill(); pg.strokeStyle = C.trim; pg.lineWidth = 4; pg.stroke();
+  pg.textAlign = 'center'; pg.textBaseline = 'middle'; pg.fillStyle = INK;
+  if (q.han) { pg.font = hanFont(96); pg.fillText(q.pic, PW / 2, 124); }
+  else if (q.text) { fitText(pg, q.pic, PW / 2, 124, 270, 54, 'bold', '#1d3557'); }
+  else { let s = 66; pg.font = `${s}px sans-serif`; while (pg.measureText(q.pic).width > 280 && s > 16) { s -= 3; pg.font = `${s}px sans-serif`; } pg.fillText(q.pic, PW / 2, 124); }
+  pg.font = '14px sans-serif'; pg.fillText('🔊', 430, 66);
+  fitText(pg, q.prompt, PW / 2, 228, 560, 22, 'bold', '#3b2a1e');
+  q.opts.forEach((o, k) => {
+    const x = 15 + k * 195, fb = a.fb;
+    let bg = '#fffaf0';
+    if (fb) { if (k === q.ans) bg = '#b7f0c4'; else if (k === fb.pick) bg = '#ffc2c2'; }
+    pg.beginPath(); pg.roundRect(x, 262, 180, 80, 16); pg.fillStyle = bg; pg.fill(); pg.strokeStyle = INK; pg.lineWidth = 2.5; pg.stroke();
+    if (q.optHan) { pg.font = hanFont(48); pg.fillStyle = INK; pg.textAlign = 'center'; pg.fillText(o, x + 90, 304); }
+    else fitText(pg, o, x + 90, 303, 160, 26, 'bold', INK);
+  });
+  if (a.fb) {
+    const ok = a.fb.ok, k = Math.min(1, a.fb.t * 5);
+    pg.save(); pg.globalAlpha = 0.9; pg.font = `bold ${Math.round(110 * k)}px sans-serif`; pg.textAlign = 'center'; pg.textBaseline = 'middle';
+    pg.fillStyle = ok ? '#2a9d8f' : '#e63946'; pg.fillText(ok ? '⭕' : '❌', PW / 2, 124); pg.restore();
+    if (!ok) {
+      pg.font = 'bold 15px sans-serif'; const ls = wrapText(pg, '정답: ' + q.opts[q.ans] + ' · ' + q.why, 560);
+      pg.beginPath(); pg.roundRect(12, 348, PW - 24, 46, 10); pg.fillStyle = '#fff3b0'; pg.fill();
+      ls.slice(0, 2).forEach((l, n) => { pg.fillStyle = INK; pg.textAlign = 'center'; pg.fillText(l, PW / 2, 371 + (n - (ls.length > 1 ? 0.5 : 0)) * 19); });
+    } else bigText('딩동댕! 🎉', 372, 22, '#2a9d8f');
+  }
+}
+
+// ----- 친구 만들기 도우미 -----
+function mkPerson(name, x, y, k, lines, extra) {
+  return { kind: 'npc', name, x, y, t: k % 8, roof: KID_COLORS[k % KID_COLORS.length], body: KID_COLORS[(k * 3 + 2) % KID_COLORS.length], fit: { c: (k * 3) % 8, h: k % 3 === 0 ? (k % 7) + 1 : 0, s: k % 7, a: 0 },
+    walkT: 0, idleT: Math.random() * 5, moving: false, dir: 'down', hop: 0, blink: 0, blinkT: 2, sayT: 0, talking: false, range: 70, promptH: 120, lines, ...extra };
+}
+
+// ----- 복도 -----
+const hallKids = [
+  mkPerson('가온', 620, 430, 3, ['쉬는 시간이다! 다음 시간은 무슨 수업이지?', '복도에서는 뛰지 말고 사뿐사뿐 걸어요 🚶'], { tx: 620, ty: 430, home: 620 }),
+  mkPerson('이든', 1420, 520, 6, ['나는 과학반이 제일 좋아! 실험이 재밌거든 🔬'], { tx: 1420, ty: 520, home: 1420 }),
+  mkPerson('서아', 1850, 400, 9, ['영어로 고양이는 cat! 알고 있었어? 🐱'], { tx: 1850, ty: 400, home: 1850 }),
+  mkPerson('하람', 1000, 560, 12, ['한자 山은 진짜 산처럼 생겼어! ⛰️'], { tx: 1000, ty: 560, home: 1000 }),
+];
+const hallTargets = [
+  ...hallKids,
+  ...CLASSES.map((C, i) => ({ kind: 'door', name: C.name, x: CLS_DOOR_X[i], y: 340, range: 65, promptH: 50, label: `${C.icon} Space ${C.name} 들어가기`,
+    action: () => enterClass(i), hit: (x, y) => Math.abs(x - CLS_DOOR_X[i]) < 60 && y > 110 && y < 360 })),
+  { kind: 'door', name: '현관', x: 110, y: 380, range: 65, promptH: 60, label: '🚪 Space 운동장으로', action: () => exitHall(), hit: (x, y) => x < 200 && y > 110 && y < 420 },
+  { kind: 'furn', name: '정수기', x: 2250, y: 360, range: 55, promptH: 120, label: '🚰 Space 물 마시기', action: () => { tori.say = '꿀꺽꿀꺽~ 시원하다! 💧'; tori.sayT = 2; tori.hop = 1; } },
+  { kind: 'furn', name: '게시판', x: 1020, y: 345, range: 55, promptH: 50, label: '📌 Space 게시판 보기',
+    action: () => { tori.say = pick(['이번 주 칭찬왕: 토리! 👑', '겨울방학 특강: 영어·수학·한자·한글·과학!', '복도에서는 오른쪽으로 걸어요 ➡️']); tori.sayT = 2.6; } },
+];
+function blockedInHall(x, y) { return (x > 2215 && x < 2285 && y < 372) || (x > 2330 && y < 400); }
+function enterHall(fromClass) {
+  if (scene === 'school') { tori.schoolX = tori.x; tori.schoolY = tori.y; }
+  if (tori.ride) endRide();
+  scene = 'shall'; moveTo = null;
+  if (fromClass != null) { tori.x = CLS_DOOR_X[fromClass]; tori.y = 385; tori.dir = 'down'; }
+  else { tori.x = 160; tori.y = 420; tori.dir = 'right'; savedSchoolGoal = goalEl.textContent; }
+  const rito = npcs[0]; rito.x = tori.x - 50; rito.y = tori.y + 20;
+  if (tori.sled) { tori.sled.x = tori.x - 40; tori.sled.y = tori.y; }
+  goalEl.textContent = '🏫 학교 복도! 배우고 싶은 반에 들어가 보자';
+  if (fromClass == null) { tori.say = '와, 복도가 엄청 길다!'; tori.sayT = 2; }
+}
+let savedSchoolGoal = '';
+function exitHall() {
+  scene = 'school'; moveTo = null;
+  tori.x = 1000; tori.y = SBLD.y2 + 40; tori.dir = 'down';
+  const rito = npcs[0]; rito.x = tori.x - 50; rito.y = tori.y + 10;
+  if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y + 30; }
+  goalEl.textContent = savedSchoolGoal || '🏫 토리 초등학교! 운동장에서 친구들과 놀자';
+}
+function hallTick(dt) {
+  if (scene !== 'shall') return;
+  for (const k of hallKids) {
+    blinkTick(k, dt); k.idleT += dt;
+    if (k.talking) { k.moving = false; continue; }
+    const dx = k.tx - k.x, dy = k.ty - k.y, d = Math.hypot(dx, dy);
+    if (d < 4) { k.moving = false; if (Math.random() < dt * 0.5) { k.tx = Math.max(250, Math.min(2150, k.home + (Math.random() - 0.5) * 300)); k.ty = 390 + Math.random() * 200; } continue; }
+    if (Math.hypot(k.x - tori.x, (k.y - tori.y) * 1.5) < 30) { k.moving = false; continue; }
+    k.x += dx / d * 50 * dt; k.y += dy / d * 50 * dt; k.moving = true; k.walkT += dt * 9; k.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  }
+}
+function hallCam() {
+  const vw = innerWidth, vh = innerHeight, s = Math.min(vh / ROOM.h, vw / 820);
+  const visW = vw / s; let cx = Math.max(0, Math.min(HALL_W - visW, tori.x - visW / 2));
+  if (HALL_W < visW) cx = (HALL_W - visW) / 2;
+  return { s, ox: -cx * s, oy: (vh - ROOM.h * s) / 2, cx, visW };
+}
+function renderHall() {
+  const vw = innerWidth, vh = innerHeight, cam = hallCam();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#3b2a1e'; ctx.fillRect(0, 0, vw, vh);
+  ctx.translate(cam.ox, cam.oy); ctx.scale(cam.s, cam.s);
+  view = { ox: cam.ox, oy: cam.oy, s: cam.s };
+  // 벽
+  ctx.fillStyle = '#fdf6e3'; ctx.fillRect(0, 0, HALL_W, ROOM.floorY);
+  ctx.fillStyle = '#a8d5ba'; ctx.fillRect(0, 210, HALL_W, ROOM.floorY - 210); ctx.fillStyle = '#7fb89a'; ctx.fillRect(0, 206, HALL_W, 6);
+  // 바닥 (나무 마루)
+  ctx.fillStyle = '#e8c39e'; ctx.fillRect(0, ROOM.floorY, HALL_W, ROOM.h - ROOM.floorY);
+  ctx.strokeStyle = '#d4a979'; ctx.lineWidth = 2; for (let y = ROOM.floorY + 30; y < ROOM.h; y += 34) line(0, y, HALL_W, y);
+  for (let y = ROOM.floorY, r = 0; y < ROOM.h; y += 34, r++) for (let x = (r % 2) * 90; x < HALL_W; x += 180) line(x, y, x, y + 34);
+  ctx.fillStyle = '#8a5a35'; ctx.fillRect(0, ROOM.floorY - 10, HALL_W, 12); ink(2.5); line(0, ROOM.floorY + 2, HALL_W, ROOM.floorY + 2);
+  // 복도 가운데 줄 (오른쪽으로 걸어요)
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.setLineDash([30, 20]); line(220, 500, HALL_W - 120, 500); ctx.setLineDash([]);
+  ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; for (let x = 500; x < HALL_W - 200; x += 600) ctx.fillText('➡️', x, 470), ctx.fillText('⬅️', x + 300, 545);
+  // 현관 (왼쪽 끝)
+  ctx.beginPath(); ctx.rect(30, 80, 160, 222); ctx.fillStyle = '#cfeaff'; ctx.fill(); ink(3); ctx.stroke(); line(110, 80, 110, 302);
+  ctx.fillStyle = '#9aa3ab'; ctx.fillRect(96, 180, 6, 30); ctx.fillRect(118, 180, 6, 30);
+  ctx.fillStyle = INK; ctx.font = 'bold 18px "Malgun Gothic", sans-serif'; ctx.fillText('현관 🚪', 110, 66);
+  // 창문들, 게시판, 사물함
+  for (let i = 0; i < CLS_DOOR_X.length; i++) {
+    const mid = CLS_DOOR_X[i] + 200;
+    if (i === 1) continue;
+    if (mid > HALL_W - 250) break;
+    ctx.beginPath(); ctx.roundRect(mid - 70, 60, 140, 100, 6); ctx.fillStyle = '#bfe3ff'; ctx.fill(); ink(2.4); ctx.stroke(); line(mid, 60, mid, 160); line(mid - 70, 110, mid + 70, 110);
+    for (let k = 0; k < 4; k++) { const lx = mid - 70 + k * 36; ctx.beginPath(); ctx.rect(lx, 216, 32, 82); ctx.fillStyle = ['#ffd166', '#90caf9', '#ff8fab', '#b5e48c'][(k + i) % 4]; ctx.fill(); ink(1.8); ctx.stroke(); ctx.fillStyle = INK; ctx.fillRect(lx + 24, 250, 4, 10); }
+  }
+  // 게시판
+  const bx = 1020; ctx.beginPath(); ctx.roundRect(bx - 90, 50, 180, 150, 8); ctx.fillStyle = '#c98b4b'; ctx.fill(); ink(2.4); ctx.stroke();
+  ctx.fillStyle = '#e9d5b5'; ctx.fillRect(bx - 80, 60, 160, 130);
+  [['#fff', -50, 95, '👑 칭찬왕'], ['#ffd6e0', 30, 90, '🎨 그림'], ['#d8f3dc', -30, 155, '📅 특강'], ['#fff3b0', 45, 150, '⭐ 스티커']].forEach(([c, dx, dy, t]) => {
+    ctx.save(); ctx.translate(bx + dx, dy); ctx.rotate(dx / 600); ctx.fillStyle = c; ctx.fillRect(-34, -22, 68, 44); ink(1.2); ctx.strokeRect(-34, -22, 68, 44);
+    ctx.fillStyle = INK; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(t, 0, 4); ellipse(0, -20, 3, 3, '#e63946'); ctx.restore();
+  });
+  // 정수기, 트로피 진열장
+  ctx.beginPath(); ctx.roundRect(2220, 200, 60, 140, 8); ctx.fillStyle = '#e9f1ff'; ctx.fill(); ink(2.4); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(2228, 150, 44, 54, 10); ctx.fillStyle = '#90caf9'; ctx.fill(); ink(2); ctx.stroke(); ctx.fillStyle = '#4a90d9'; ctx.fillRect(2244, 260, 12, 8);
+  ctx.beginPath(); ctx.rect(2320, 120, 70, 200); ctx.fillStyle = '#d8b98a'; ctx.fill(); ink(2.4); ctx.stroke(); ctx.fillStyle = '#dff3ff'; ctx.fillRect(2328, 128, 54, 184);
+  ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ['🏆', '🥇', '⚽'].forEach((e, k) => ctx.fillText(e, 2355, 170 + k * 55));
+  // 교실 문
+  CLASSES.forEach((C, i) => {
+    const x = CLS_DOOR_X[i];
+    ctx.beginPath(); ctx.roundRect(x - 50, 120, 100, 182, [8, 8, 0, 0]); ctx.fillStyle = C.trim; ctx.fill(); ink(3); ctx.stroke();
+    ctx.beginPath(); ctx.rect(x - 34, 140, 68, 50); ctx.fillStyle = '#dff3ff'; ctx.fill(); ink(2); ctx.stroke();
+    ellipse(x + 34, 220, 5, 5, '#ffd166');
+    ctx.beginPath(); ctx.roundRect(x - 70, 74, 140, 36, 8); ctx.fillStyle = '#fff'; ctx.fill(); ink(2.2); ctx.stroke();
+    ctx.fillStyle = INK; ctx.font = `bold ${C.name.length > 4 ? 16 : 19}px "Malgun Gothic", sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`${C.icon} ${C.name}`, x, 99);
+    ctx.font = '24px sans-serif'; ctx.fillText(['🍎', '🔢', '📜', '📖', '🧪'][i], x, 176);
+  });
+  const objs = [{ y: tori.y, draw: () => drawTori(tori) }, { y: npcs[0].y, draw: () => drawRito(npcs[0]) }];
+  for (const k of hallKids) objs.push({ y: k.y, draw: () => drawTori(k) });
+  if (tori.sled) objs.push({ y: tori.sled.y, draw: () => drawSled(tori.sled) });
+  pushOthers(objs);
+  objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
+  if (!talk && tori.sayT <= 0) { const t = nearestTarget(); if (t) drawPrompt(t); }
+}
+
+// ----- 교실 -----
+let clsIdx = 0;
+const CDESKS = [[300, 470], [480, 470], [660, 470], [300, 580], [480, 580], [660, 580]];
+const MY_DESK = 4;
+const clsTargetCache = {};
+function clsTargets() {
+  const i = clsIdx;
+  if (clsTargetCache[i]) return clsTargetCache[i];
+  const C = CLASSES[i];
+  const teacher = { kind: 'npc', name: C.teacher.name, x: 830, y: 330 + 40, t: C.teacher.t, roof: C.teacher.roof, body: C.teacher.body, fit: { c: 0, h: 0, s: 0, a: 0 },
+    blink: 0, blinkT: 2, talking: false, walkT: 0, idleT: 0, moving: false, dir: 'left', hop: 0, sayT: 0, promptH: 125, range: 80,
+    lines: () => { let b = 0; try { b = Number(localStorage.getItem('tori-best-cq' + i)) || 0; } catch (e) {} return [...C.teacher.lines, b ? `지금까지 최고 점수는 ${QN}문제 중 ${b}개! 멋져요!` : '천천히 해도 괜찮아요. 함께 배워요! 😊']; } };
+  const kids = CDESKS.filter((_, k) => k !== MY_DESK).map(([x, y], k) => mkPerson(KID_NAMES[(i * 5 + k + 3) % KID_NAMES.length], x, y - 14, i * 5 + k + 1,
+    [pick(['같이 공부하자!', '선생님 말씀 잘 듣기! 👂', '모르면 손 들고 물어보면 돼!', '나는 벌써 다 외웠다~']), `${C.name} 진짜 재밌어!`], { dir: 'up', seated: true }));
+  clsTargetCache[i] = [teacher, ...kids,
+    { kind: 'furn', name: '칠판', x: 480, y: 340, range: 70, promptH: 60, label: `📖 Space ${C.name} 배우기`, action: () => openPlay('cl' + i),
+      hit: (x, y) => x > 280 && x < 680 && y > 40 && y < 360 },
+    { kind: 'furn', name: '내 자리', x: CDESKS[MY_DESK][0], y: CDESKS[MY_DESK][1] + 20, range: 65, promptH: 80, label: '✏️ Space 문제 풀기', action: () => openPlay('cq' + i),
+      hit: (x, y) => Math.abs(x - CDESKS[MY_DESK][0]) < 70 && y > CDESKS[MY_DESK][1] - 70 && y < CDESKS[MY_DESK][1] + 30 },
+    { kind: 'door', name: '문', x: 930, y: 345, range: 60, promptH: 60, label: '🚪 Space 복도로', action: () => exitClass(), hit: (x, y) => x > 880 && y > 120 && y < 360 },
+  ];
+  return clsTargetCache[i];
+}
+function blockedInClass(x, y) {
+  for (const [dx, dy] of CDESKS) if (Math.abs(x - dx) < 62 && y > dy - 30 && y < dy + 8) return true;
+  if (x > 720 && x < 880 && y > 330 && y < 362) return true;
+  return false;
+}
+function enterClass(i) {
+  clsIdx = i; scene = 'cls' + i; moveTo = null;
+  tori.x = 900; tori.y = 400; tori.dir = 'left';
+  const rito = npcs[0]; rito.x = 950; rito.y = 430;
+  if (tori.sled) { tori.sled.x = tori.x + 30; tori.sled.y = tori.y + 30; }
+  goalEl.textContent = `${CLASSES[i].icon} ${CLASSES[i].name}: 칠판에서 배우고, 내 자리에서 문제 풀기!`;
+  tori.say = pick(['안녕하세요!', '공부 시작!', '두근두근~']); tori.sayT = 1.6;
+}
+function exitClass() { enterHall(clsIdx); }
+function drawDesk(x, y, mine) {
+  ellipse(x, y + 4, 58, 9, 'rgba(0,0,0,0.15)');
+  ctx.fillStyle = '#9c6644'; ctx.fillRect(x - 50, y - 26, 6, 30); ctx.fillRect(x + 44, y - 26, 6, 30);
+  ctx.beginPath(); ctx.roundRect(x - 58, y - 44, 116, 22, 4); ctx.fillStyle = mine ? '#ffe08a' : '#e6b980'; ctx.fill(); ink(2.2); ctx.stroke();
+  ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(mine ? '✏️📒' : ['📕', '📗', '📘', '✏️'][(x + y) % 4], x + (mine ? 0 : 20), y - 46);
+  if (mine) { ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = '#e76f51'; ctx.fillText('내 자리', x, y - 66); }
+}
+function drawClassDeco(i) {
+  const C = CLASSES[i];
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  if (i === 0) {
+    ctx.font = 'bold 22px sans-serif'; 'ABCDEFGHIJKLM'.split('').forEach((ch, k) => { const x = 40 + k * 72; ctx.beginPath(); ctx.roundRect(x - 18, 14, 36, 34, 6); ctx.fillStyle = ['#ffd166', '#90caf9', '#ff8fab', '#b5e48c'][k % 4]; ctx.fill(); ink(1.5); ctx.stroke(); ctx.fillStyle = INK; ctx.fillText(ch, x, 39); });
+    ellipse(150, 200, 52, 52, '#90caf9'); ctx.beginPath(); ctx.arc(150, 200, 52, 0, Math.PI * 2); ink(2.4); ctx.stroke(); ctx.font = '60px sans-serif'; ctx.fillText('🌏', 150, 222);
+    ctx.fillStyle = '#8a5a35'; ctx.fillRect(146, 252, 8, 30); ctx.fillRect(126, 280, 48, 8);
+    poster(790, 120, 'Hello! 👋', '안녕!', '#fff'); poster(790, 210, 'Thank you 🙏', '고마워요', '#fff3b0');
+  } else if (i === 1) {
+    ctx.font = 'bold 20px sans-serif'; for (let k = 0; k <= 10; k++) { const x = 60 + k * 86; ctx.fillStyle = INK; ctx.fillText(k, x, 40); ctx.fillRect(x - 1, 46, 2, 10); } ctx.fillRect(40, 50, 880, 3);
+    // 주판
+    ctx.beginPath(); ctx.rect(70, 110, 150, 110); ctx.fillStyle = '#c98b4b'; ctx.fill(); ink(2.4); ctx.stroke(); ctx.fillStyle = '#fff8e7'; ctx.fillRect(80, 120, 130, 90);
+    for (let r = 0; r < 4; r++) { ctx.fillStyle = INK; ctx.fillRect(80, 135 + r * 22, 130, 2); for (let b = 0; b < 5; b++) ellipse(95 + b * 14 + (b >= 3 - r % 2 ? 40 : 0), 136 + r * 22, 7, 7, ['#e63946', '#ffd166', '#4cc9f0', '#57cc99'][r]); }
+    // 도형
+    ellipse(780, 130, 30, 30, '#ff8fab'); ctx.beginPath(); ctx.moveTo(860, 100); ctx.lineTo(895, 160); ctx.lineTo(825, 160); ctx.closePath(); ctx.fillStyle = '#90caf9'; ctx.fill(); ink(2); ctx.stroke();
+    ctx.beginPath(); ctx.rect(755, 185, 55, 55); ctx.fillStyle = '#b5e48c'; ctx.fill(); ink(2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(870, 215, 32, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ink(2.4); ctx.stroke(); ctx.lineWidth = 3; line(870, 215, 870, 192); line(870, 215, 886, 222);
+    ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = INK; ctx.fillText('동그라미 세모 네모', 825, 262);
+  } else if (i === 2) {
+    // 족자들
+    [['一', 80], ['二', 160], ['三', 240]].forEach(([c, x]) => { ctx.fillStyle = '#8a5a35'; ctx.fillRect(x - 32, 40, 64, 8); ctx.fillStyle = '#fffaf0'; ctx.fillRect(x - 26, 48, 52, 150); ink(1.5); ctx.strokeRect(x - 26, 48, 52, 150); ctx.fillStyle = '#8a5a35'; ctx.fillRect(x - 32, 196, 64, 8); ctx.fillStyle = INK; ctx.font = hanFont(44); ctx.fillText(c, x, 140); });
+    // 병풍
+    for (let k = 0; k < 4; k++) { const x = 720 + k * 50; ctx.beginPath(); ctx.rect(x, 90, 48, 200); ctx.fillStyle = k % 2 ? '#f6e7c8' : '#fbefd9'; ctx.fill(); ink(1.6); ctx.stroke(); ctx.font = '26px sans-serif'; ctx.fillText(['⛰️', '🌲', '🌸', '🐦'][k], x + 24, 190); }
+    // 붓과 벼루
+    ctx.font = '30px sans-serif'; ctx.fillText('🖌️', 160, 270);
+    ctx.beginPath(); ctx.roundRect(190, 255, 60, 26, 6); ctx.fillStyle = '#333'; ctx.fill(); ink(1.5); ctx.stroke();
+  } else if (i === 3) {
+    // 자음 표
+    ctx.beginPath(); ctx.roundRect(40, 50, 230, 200, 10); ctx.fillStyle = '#fff'; ctx.fill(); ink(2.4); ctx.stroke();
+    ctx.font = 'bold 26px "Malgun Gothic", sans-serif'; HANGUL.forEach((h, k) => { ctx.fillStyle = ['#e63946', '#f4a261', '#2a9d8f', '#4a90d9', '#9b5de5'][k % 5]; ctx.fillText(h[0], 75 + (k % 4) * 54, 95 + Math.floor(k / 4) * 48); });
+    // 모음 표
+    ctx.beginPath(); ctx.roundRect(720, 50, 210, 110, 10); ctx.fillStyle = '#fff'; ctx.fill(); ink(2.4); ctx.stroke();
+    ctx.font = 'bold 24px "Malgun Gothic", sans-serif'; 'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ'.split('').forEach((c, k) => { ctx.fillStyle = INK; ctx.fillText(c, 750 + (k % 5) * 38, 95 + Math.floor(k / 5) * 44); });
+    ctx.font = '28px sans-serif'; ctx.fillText('📚📖📗', 820, 210); ctx.fillStyle = '#8a5a35'; ctx.fillRect(740, 218, 160, 8);
+  } else if (i === 4) {
+    // 행성 모빌
+    ctx.strokeStyle = '#999'; ctx.lineWidth = 1.5; line(40, 30, 280, 30);
+    [['☀️', 60, 90, 40], ['🌍', 140, 110, 30], ['🪐', 210, 80, 30], ['🌙', 265, 120, 24]].forEach(([e, x, y, s]) => { line(x, 30, x, y - s / 2); ctx.font = `${s}px sans-serif`; ctx.fillText(e, x, y + s / 3); });
+    // 실험 선반
+    ctx.fillStyle = '#8a5a35'; ctx.fillRect(40, 200, 230, 8); ctx.font = '30px sans-serif'; ['🧪', '⚗️', '🧫', '🔬'].forEach((e, k) => ctx.fillText(e, 70 + k * 56, 196));
+    ctx.fillStyle = '#8a5a35'; ctx.fillRect(40, 268, 230, 8); ['🧲', '🔋', '🌡️', '🔭'].forEach((e, k) => ctx.fillText(e, 70 + k * 56, 264));
+    // 화분 키우기
+    ctx.font = '34px sans-serif'; ['🌱', '🌿', '🌻'].forEach((e, k) => { ctx.fillText(e, 760 + k * 60, 220); ctx.beginPath(); ctx.roundRect(740 + k * 60, 224, 40, 30, 4); ctx.fillStyle = '#c86b3c'; ctx.fill(); ink(1.6); ctx.stroke(); });
+    ctx.font = 'bold 13px sans-serif'; ctx.fillStyle = INK; ctx.fillText('씨앗 → 싹 → 꽃', 820, 280);
+    ctx.font = '40px sans-serif'; ctx.fillText('🦕', 820, 140);
+  }
+}
+function poster(x, y, a, b, bg) {
+  ctx.beginPath(); ctx.roundRect(x - 80, y - 34, 160, 70, 8); ctx.fillStyle = bg; ctx.fill(); ink(2); ctx.stroke();
+  ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.font = 'bold 18px sans-serif'; ctx.fillText(a, x, y - 4); ctx.font = '14px sans-serif'; ctx.fillText(b, x, y + 22);
+}
+function renderClass() {
+  const i = clsIdx, C = CLASSES[i], vw = innerWidth, vh = innerHeight;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#3b2a1e'; ctx.fillRect(0, 0, vw, vh);
+  const s = Math.min(vw / ROOM.w, vh / ROOM.h);
+  ctx.translate((vw - ROOM.w * s) / 2, (vh - ROOM.h * s) / 2); ctx.scale(s, s);
+  view = { ox: (vw - ROOM.w * s) / 2, oy: (vh - ROOM.h * s) / 2, s };
+  ctx.fillStyle = C.wall; ctx.fillRect(0, 0, ROOM.w, ROOM.floorY);
+  ctx.fillStyle = C.trim; ctx.fillRect(0, ROOM.floorY - 14, ROOM.w, 14);
+  ctx.fillStyle = '#e8c39e'; ctx.fillRect(0, ROOM.floorY, ROOM.w, ROOM.h - ROOM.floorY);
+  ctx.strokeStyle = '#d4a979'; ctx.lineWidth = 2; for (let y = ROOM.floorY + 34; y < ROOM.h; y += 34) line(0, y, ROOM.w, y);
+  ink(2.5); line(0, ROOM.floorY + 2, ROOM.w, ROOM.floorY + 2);
+  // 칠판
+  ctx.beginPath(); ctx.roundRect(300, 60, 360, 190, 8); ctx.fillStyle = '#2f5d50'; ctx.fill(); ctx.strokeStyle = '#8a5a35'; ctx.lineWidth = 10; ctx.stroke();
+  ctx.fillStyle = '#8a5a35'; ctx.fillRect(310, 252, 340, 8); ctx.fillStyle = '#fff'; ctx.fillRect(560, 246, 20, 6); ctx.fillStyle = '#ffd166'; ctx.fillRect(590, 246, 16, 6);
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = i === 2 ? hanFont(56) : 'bold 46px "Malgun Gothic", sans-serif'; ctx.fillText(C.board, 480, 170);
+  ctx.font = 'bold 16px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#ffd166'; ctx.fillText(`${C.icon} ${C.name}`, 480, 100);
+  ctx.font = '14px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillText('칠판을 누르면 배우기 📖', 480, 232);
+  drawClassDeco(i);
+  // 문
+  ctx.beginPath(); ctx.roundRect(890, 120, 90, 182, [8, 8, 0, 0]); ctx.fillStyle = C.trim; ctx.fill(); ink(3); ctx.stroke();
+  ctx.beginPath(); ctx.rect(904, 140, 62, 46); ctx.fillStyle = '#dff3ff'; ctx.fill(); ink(2); ctx.stroke(); ellipse(898 + 72, 220, 5, 5, '#ffd166');
+  // 교탁
+  const objs = [{ y: 362, draw: () => { ctx.beginPath(); ctx.roundRect(722, 300, 156, 62, 6); ctx.fillStyle = '#b07d4f'; ctx.fill(); ink(2.4); ctx.stroke(); ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🍎📒', 800, 298); } }];
+  CDESKS.forEach(([x, y], k) => objs.push({ y, draw: () => drawDesk(x, y, k === MY_DESK) }));
+  for (const t of clsTargets()) if (t.kind === 'npc') objs.push({ y: t.seated ? t.y - 1 : t.y, draw: () => { blinkTick(t, 1 / 60); t.idleT += 1 / 60; drawTori(t); } });
+  objs.push({ y: tori.y, draw: () => drawTori(tori) }, { y: npcs[0].y, draw: () => drawRito(npcs[0]) });
+  if (tori.sled) objs.push({ y: tori.sled.y, draw: () => drawSled(tori.sled) });
+  pushOthers(objs);
+  objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
+  if (!talk && tori.sayT <= 0) { const t = nearestTarget(); if (t) drawPrompt(t); }
+}
 
 // ================= 소방서 안 + 불끄기 =================
 const fireBuilding = buildings.find(b => b.name === '소방서');
