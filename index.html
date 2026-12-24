@@ -117,6 +117,22 @@
     #playUI.fight #fightPad .fpGroup:last-child { display: grid; grid-template-columns: 1fr 1fr; }
     #fightPad button { opacity: 0.92; }
   }
+  .bookPanel { width: min(640px, 94vw); }
+  #bookShelf { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 12px; background: #9c6644; border: 3px solid #6f4426; border-radius: 14px; box-shadow: inset 0 -8px 0 #6f4426; }
+  .bookCover { position: relative; aspect-ratio: 3 / 4; border: 3px solid #3a3a3a; border-radius: 4px 10px 10px 4px; background: var(--c); cursor: pointer; padding: 6px 4px 6px 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: inset 6px 0 0 rgba(0,0,0,0.18), 0 4px 0 rgba(0,0,0,0.25); transition: transform 0.15s; font: inherit; }
+  .bookCover:hover, .bookCover:active { transform: translateY(-4px) rotate(-2deg); }
+  .bcE { font-size: clamp(24px, 6vw, 38px); }
+  .bcT { font: bold clamp(11px, 2.6vw, 14px) "Malgun Gothic", sans-serif; color: #2b2b2b; background: rgba(255,255,255,0.85); border-radius: 8px; padding: 2px 5px; line-height: 1.25; word-break: keep-all; }
+  .bcDone { position: absolute; top: -8px; right: -8px; font-size: 20px; }
+  @media (max-width: 520px) { #bookShelf { grid-template-columns: repeat(3, 1fr); padding: 8px; gap: 8px; } }
+  #bookPage { position: relative; background: #fffdf6; border: 3px solid #3a3a3a; border-radius: 16px; padding: 16px 18px 30px; box-shadow: inset 0 0 0 8px var(--c), 0 5px 0 #c9a46a; cursor: pointer; user-select: none; min-height: min(330px, 52vh); display: flex; flex-direction: column; justify-content: center; }
+  #bookPage.flip { animation: pageIn 0.35s ease; }
+  @keyframes pageIn { from { opacity: 0; transform: translateX(18px) rotateY(12deg); } to { opacity: 1; transform: none; } }
+  #bookArt { font-size: clamp(44px, 12vw, 76px); text-align: center; line-height: 1.25; animation: artBob 2.4s ease-in-out infinite; }
+  @keyframes artBob { 50% { transform: translateY(-6px); } }
+  #bookText { font: bold clamp(17px, 4.4vw, 22px) / 1.6 "Malgun Gothic", sans-serif; color: #3b2a1e; text-align: center; margin: 12px 0 0; word-break: keep-all; }
+  #bookNum { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font: bold 13px sans-serif; color: #9c8b75; }
   #playWrap { position: relative; width: min(600px, 90vw, calc((96vh - 190px) * 1.5)); aspect-ratio: 3 / 2; touch-action: none; margin: 0 auto; }
   #playWrap canvas { width: 100%; height: 100%; display: block; border-radius: 18px; border: 3px solid #3a3a3a; cursor: pointer; touch-action: none; }
   #grillWrap canvas { width: 100%; height: 100%; display: block; border-radius: 18px; border: 3px solid #3a3a3a; cursor: pointer; }
@@ -379,6 +395,16 @@
     <button class="btn" id="dressCancel">닫기</button>
     <button class="btn main" id="dressSave">💾 저장하고 입기</button>
   </div>
+</div></div>
+<div id="bookUI" class="overlay"><div class="panel bookPanel">
+  <h2 id="bookTitle">📚 동화책 책장</h2>
+  <div id="bookShelf"></div>
+  <div id="bookReader" style="display:none">
+    <div id="bookPage"><div id="bookArt"></div><p id="bookText"></p><div id="bookNum"></div></div>
+    <div class="tools"><button class="btn" id="bookPrev">◀ 앞장</button><button class="btn" id="bookRead">🔊 읽어 주기</button><button class="btn main" id="bookNext">다음 장 ▶</button></div>
+  </div>
+  <div id="bookMsg" class="msg"></div>
+  <div class="tools"><button class="btn" id="bookBack" style="display:none">📚 책장으로</button><button class="btn" id="bookClose">닫기</button></div>
 </div></div>
 <div id="playUI" class="overlay"><div class="panel">
   <h2 id="playTitle">놀이터</h2>
@@ -1546,6 +1572,7 @@ function render() {
   if (scene === 'store') return renderStore();
   if (scene === 'home') return renderHome();
   if (scene === 'tkd') return renderTkd();
+  if (scene === 'lib') return renderLib();
   const vw = innerWidth, vh = innerHeight;
   const cam = {
     x: Math.max(0, Math.min(WORLD.w - vw, tori.x - vw / 2)),
@@ -2052,6 +2079,7 @@ function openUI(id) {
 }
 function closeAllUI() {
   uiOpen = false;
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
   document.querySelectorAll('.overlay').forEach(o => o.classList.remove('show'));
   if (document.activeElement) document.activeElement.blur();
 }
@@ -2985,8 +3013,8 @@ function exitHome() {
   if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y - 30; }
   goalEl.textContent = savedGoal;
 }
-function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : []; }
-function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : blockedForTori; }
+function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : []; }
+function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : blockedForTori; }
 
 function homeLabel(text, x, y) {
   ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3179,7 +3207,7 @@ function updateFriendsUI() {
   const h = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; friendsPanel.appendChild(e); return e; };
   h('b', '지금 마을에 있는 친구');
   h('div', `⭐ ${tori.name} (나)`);
-  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장' };
+  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관' };
   for (const o of here) h('div', `🙂 ${o.name} · ${where[o.scene] || '마을'}`);
   if (!room) h('div', '지금은 친구와 연결할 수 없어요. 인터넷 연결을 확인하거나 잠시 후 다시 들어와 봐요.', 'dim');
   else if (!here.length) h('div', '아직 아무도 없어요. 친구를 초대해 봐요!', 'dim');
@@ -3215,7 +3243,7 @@ function syncPeers(peers) {
       o = { x: s.x, y: s.y, walkT: 0, idleT: Math.random() * 5, blink: 0, blinkT: 2, hop: 0, say: null, sayT: 0, sayAt: 0, sled: null };
       others.set(pe.peer, o);
     }
-    const sc = ['village', 'art', 'store', 'home', 'tkd'].includes(s.sc) ? s.sc : 'village';
+    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib'].includes(s.sc) ? s.sc : 'village';
     if (sc !== o.scene) { o.x = s.x; o.y = s.y; }   // 다른 곳으로 들어가면 바로 그 자리로
     o.scene = sc;
     o.tx = Math.max(0, Math.min(WORLD.w, s.x)); o.ty = Math.max(0, Math.min(WORLD.h, s.y));
@@ -4474,6 +4502,323 @@ function drawFightIntro() {
   bigText(`${lv + 1}단계 상대: ${foe.name}`, 125, 24, '#e63946');
   bigText('VS', 240, 40, '#555');
 }
+
+// ================= 도서관 + 동화책 10권 =================
+const BOOKS = [
+  { t: '토끼와 거북이', c: '#7fd1ae', e: '🐢', p: [
+    ['🐇 🐢', '숲속에 깡충깡충 빠른 토끼와 엉금엉금 느린 거북이가 살았어요.'],
+    ['🐇😆 🐢', '"거북아, 넌 정말 느리구나!" 토끼가 놀렸어요.'],
+    ['🐢💪', '"그럼 저 언덕 꼭대기까지 달리기 시합을 하자!" 거북이가 말했어요.'],
+    ['🐇💨 ...🐢', '탕! 시합이 시작되자 토끼는 쌩 하고 앞서 나갔어요.'],
+    ['🌳🐇💤', '"거북이는 한참 멀었네. 한숨 자고 가야지." 토끼는 나무 아래에서 쿨쿨 잠이 들었어요.'],
+    ['🐢👣👣👣', '거북이는 쉬지 않고 한 걸음, 또 한 걸음 꾸준히 걸었어요.'],
+    ['⛰️🐢🚩', '토끼가 눈을 떴을 때, 거북이는 벌써 언덕 꼭대기에 도착해 있었어요!'],
+    ['🐢🏆 🐇😳', '느려도 포기하지 않고 꾸준히 하면 해낼 수 있어요. 끝!'],
+  ] },
+  { t: '해님 달님', c: '#ffd166', e: '🌙', p: [
+    ['🏠👩👧👦', '옛날 깊은 산골에 엄마와 오누이가 살았어요.'],
+    ['👩🌙🌲', '떡을 팔고 돌아오던 엄마는 고갯길에서 무서운 호랑이를 만났어요.'],
+    ['🐯🚪', '호랑이는 엄마인 척하며 오누이 집 문을 두드렸어요. "얘들아, 엄마 왔다. 문 열어라!"'],
+    ['👧👦👀🐾', '"엄마 손은 이렇게 털이 많지 않아요!" 오누이는 호랑이인 걸 알아챘어요.'],
+    ['🌳👧👦', '오누이는 뒷문으로 도망쳐 높은 나무 위로 올라갔어요.'],
+    ['🙏🪢✨', '"하느님, 저희를 살려 주세요!" 하늘에서 튼튼한 동아줄이 내려왔어요.'],
+    ['☁️👧👦⬆️', '오누이는 동아줄을 타고 하늘로 올라갔고, 호랑이는 썩은 줄을 잡아 떨어졌어요.'],
+    ['🌞👦 🌙👧', '오빠는 해님이 되고, 누이는 달님이 되어 세상을 밝게 비춰 주었대요. 끝!'],
+  ] },
+  { t: '금도끼 은도끼', c: '#f4a261', e: '🪓', p: [
+    ['🧑🌲🪓', '착한 나무꾼이 연못가에서 나무를 하고 있었어요.'],
+    ['🪓💦', '앗! 손이 미끄러져 쇠도끼가 퐁당 연못에 빠지고 말았어요.'],
+    ['🧑😢', '"이 도끼가 없으면 일을 할 수 없는데…" 나무꾼은 엉엉 울었어요.'],
+    ['🧚✨💧', '그때 연못에서 산신령님이 나타났어요. "이 금도끼가 네 도끼냐?"'],
+    ['🧑🙅', '"아니요, 제 도끼는 낡은 쇠도끼예요." 나무꾼은 정직하게 말했어요.'],
+    ['🧚😊🎁', '"참 정직하구나! 금도끼, 은도끼, 쇠도끼를 모두 주겠다."'],
+    ['🧑💛🤍🪓', '정직한 나무꾼은 세 도끼를 받아 행복하게 살았어요.'],
+    ['😊✨', '거짓말하지 않고 정직하게 말하는 건 정말 멋진 일이에요. 끝!'],
+  ] },
+  { t: '아기 돼지 삼형제', c: '#ff8fab', e: '🐷', p: [
+    ['🐷🐷🐷', '아기 돼지 삼형제가 각자 집을 짓기로 했어요.'],
+    ['🐷🌾🏠', '첫째는 지푸라기로 후다닥 집을 지었어요.'],
+    ['🐷🪵🏠', '둘째는 나무로 뚝딱뚝딱 집을 지었어요.'],
+    ['🐷🧱🏠', '셋째는 벽돌을 한 장 한 장 쌓아 튼튼한 집을 지었어요.'],
+    ['🐺💨🌾', '배고픈 늑대가 나타나 "후—" 불자 지푸라기 집과 나무 집이 날아갔어요!'],
+    ['🐷🐷🏃🧱🏠', '형들은 셋째의 벽돌집으로 도망쳤어요.'],
+    ['🐺😤💨🧱', '늑대가 아무리 불어도 벽돌집은 꿈쩍도 하지 않았어요.'],
+    ['🐷🐷🐷🎉', '열심히 정성껏 지은 집 덕분에 삼형제는 안전했어요. 끝!'],
+  ] },
+  { t: '개미와 베짱이', c: '#57cc99', e: '🐜', p: [
+    ['☀️🐜🐜🍞', '뜨거운 여름, 개미들은 땀을 뻘뻘 흘리며 먹이를 모았어요.'],
+    ['🦗🎻🎶', '베짱이는 나무 그늘에서 바이올린을 켜며 노래만 불렀어요.'],
+    ['🦗😄', '"개미야, 이렇게 좋은 날에 왜 일만 하니? 같이 놀자!"'],
+    ['🐜🙂', '"겨울을 준비해야 해. 너도 조금씩 모아 두렴."'],
+    ['❄️🌨️🦗🥶', '추운 겨울이 오자 베짱이는 먹을 것이 없어 덜덜 떨었어요.'],
+    ['🦗🚪🐜', '베짱이는 개미네 집 문을 똑똑 두드렸어요.'],
+    ['🐜🍞🦗', '착한 개미들은 베짱이를 따뜻한 집으로 들여 음식을 나눠 주었어요.'],
+    ['🎻🐜🦗🎶', '베짱이는 고마워서 노래를 불러 주고, 내년엔 꼭 같이 일하기로 약속했어요. 끝!'],
+  ] },
+  { t: '흥부와 놀부', c: '#c77dff', e: '🐦', p: [
+    ['🏠👨 🏚️👨', '욕심쟁이 형 놀부와 마음씨 착한 동생 흥부가 살았어요.'],
+    ['🐦🩹', '어느 날 흥부는 다리를 다친 제비를 정성껏 치료해 주었어요.'],
+    ['🐦🌱', '봄이 되자 제비가 돌아와 박씨 하나를 선물했어요.'],
+    ['🎃🎃🎃', '박씨를 심었더니 커다란 박이 주렁주렁 열렸어요.'],
+    ['🎃🪚💰✨', '슥삭슥삭 박을 타 보니 금은보화가 쏟아져 나왔어요!'],
+    ['👨😠🐦', '샘이 난 놀부는 일부러 제비 다리를 다치게 했어요.'],
+    ['🎃👺💨', '놀부의 박에서는 도깨비가 나와 놀부를 혼내 주었어요.'],
+    ['👨🤝👨💕', '잘못을 뉘우친 놀부를 흥부는 따뜻하게 안아 주었어요. 끝!'],
+  ] },
+  { t: '미운 아기 오리', c: '#4cc9f0', e: '🦢', p: [
+    ['🥚🥚🥚🥚', '엄마 오리가 품은 알에서 아기 오리들이 태어났어요.'],
+    ['🐥🐥🐥 🐤', '그런데 마지막 아기는 크고 털이 회색이라 다들 "미운 오리"라고 놀렸어요.'],
+    ['🐤😢', '미운 아기 오리는 너무 슬퍼서 집을 떠났어요.'],
+    ['❄️🐤🌾', '혼자서 춥고 긴 겨울을 꿋꿋이 버텼어요.'],
+    ['🌸🌤️', '따뜻한 봄이 왔어요.'],
+    ['💧🦢', '호수에 비친 모습을 보고 깜짝 놀랐어요. 아름다운 백조가 되어 있었거든요!'],
+    ['🦢🦢🦢', '하얀 백조들이 다가와 "우리 친구야!" 하고 반겨 주었어요.'],
+    ['🦢💖', '누구나 저마다 빛나는 모습이 있어요. 끝!'],
+  ] },
+  { t: '브레멘 음악대', c: '#9c6644', e: '🎺', p: [
+    ['🫏', '나이 든 당나귀가 "브레멘에 가서 음악가가 되어야지!" 하고 길을 떠났어요.'],
+    ['🫏🐕', '가는 길에 짖는 소리가 멋진 개를 만나 함께 가기로 했어요.'],
+    ['🫏🐕🐈', '노래 잘하는 고양이도 함께했어요.'],
+    ['🫏🐕🐈🐓', '"꼬끼오!" 목청 좋은 수탉까지 모여 음악대가 되었어요.'],
+    ['🌲🏠🪟💡', '밤이 되자 숲속 오두막에서 불빛이 보였어요. 안에는 도둑들이 있었어요!'],
+    ['🐓🐈🐕🫏', '동물들은 서로 등 위에 올라가 "히힝! 멍멍! 야옹! 꼬끼오!" 한꺼번에 노래했어요.'],
+    ['🏃💨😱', '깜짝 놀란 도둑들은 걸음아 날 살려라 도망쳤어요.'],
+    ['🏠🎶🫏🐕🐈🐓', '네 친구는 그 집에서 매일 음악을 연주하며 행복하게 살았대요. 끝!'],
+  ] },
+  { t: '토리와 리토의 눈썰매', c: '#7fb7e8', e: '🛷', p: [
+    ['🏠❄️', '토리 마을에 하얀 눈이 펑펑 내렸어요.'],
+    ['🏠🏠👋', '"토리야! 눈썰매 타러 가자!" 리토가 피자를 들고 찾아왔어요.'],
+    ['🛍️🛷', '둘은 백화점에 가서 빨간 눈썰매를 샀어요.'],
+    ['⛰️🛷💨', '언덕 위에서 "하나, 둘, 셋!" 쌩— 눈썰매가 신나게 미끄러졌어요.'],
+    ['🛷💥⛄', '쿵! 눈사람에 부딪혀 둘 다 눈투성이가 되었어요.'],
+    ['😆😆', '"하하하! 너 꼭 눈사람 같아!" 둘은 배꼽 잡고 웃었어요.'],
+    ['🍕☕', '집에 돌아와 따뜻한 코코아와 피자를 나눠 먹었어요.'],
+    ['🌙💤', '친구랑 함께라서 더 즐거운 하루였어요. 끝!'],
+  ] },
+  { t: '별이의 크리스마스 선물', c: '#e63946', e: '🎁', p: [
+    ['🎄✨', '크리스마스이브, 토리 마을 한가운데 커다란 트리가 반짝였어요.'],
+    ['⭐😟', '별이는 친구들에게 줄 선물이 하나도 없어서 걱정이었어요.'],
+    ['✂️📄🖍️', '"그래! 직접 카드를 만들자!" 별이는 색종이와 크레파스를 꺼냈어요.'],
+    ['💌💌💌', '친구마다 이름을 쓰고, 그림을 그리고, 스티커를 붙였어요.'],
+    ['🎄💌', '별이는 카드를 트리에 하나씩 걸어 두었어요.'],
+    ['😮😊', '아침이 되자 친구들이 카드를 보고 깜짝 놀랐어요. "와, 고마워 별이야!"'],
+    ['🤗🤗🤗', '친구들은 별이를 꼭 안아 주었어요.'],
+    ['🎄💖', '마음을 담은 선물이 제일 멋진 선물이에요. 메리 크리스마스! 끝!'],
+  ] },
+];
+
+const libBuilding = buildings.find(b => b.name === '도서관');
+doors.push({ kind: 'door', name: '도서관', x: libBuilding.x, y: libBuilding.y + 22, label: '🚪 Space 들어가기', promptH: 75, action: () => enterLib() });
+const LIB_TABLE = { x1: 330, x2: 610, y1: 470, y2: 525 };
+const LIB_DESK = { x1: 700, x2: 840, y1: 430, y2: 475 };
+const librarian = { kind: 'npc', name: '사서 선생님', x: 770, y: 420, t: 4, roof: '#f4a261', body: '#fff8d6', blink: 0, blinkT: 2, talking: false, promptH: 120, range: 85,
+  lines: () => {
+    const n = readBooks().length;
+    return n >= BOOKS.length ? ['우와, 동화책 10권을 모두 읽었구나! 독서왕이에요! 👑', '좋아하는 책은 또 읽어도 좋아요.']
+      : ['도서관에 온 걸 환영해요. 쉿, 조용히 읽어요~ 🤫', '책장에 재미있는 동화책이 10권 있어요.', '🔊 읽어 주기 버튼을 누르면 내가 읽어 줄게요.', `지금까지 ${n}권 읽었어요. 다 읽으면 독서왕!`];
+  } };
+const libTargets = [
+  librarian,
+  { kind: 'furn', name: '책장', x: 390, y: 372, range: 40, promptH: 70, label: '📚 Space 동화책 고르기', action: () => openBooks(),
+    dist: () => (tori.x > 40 && tori.x < 680 ? Math.max(0, tori.y - 380) : 999),
+    hit: (x, y) => x > 40 && x < 680 && y > 110 && y < 365 },
+  { kind: 'furn', name: '책상', x: (LIB_TABLE.x1 + LIB_TABLE.x2) / 2, y: LIB_TABLE.y1 - 20, range: 40, promptH: 70, label: '📖 Space 앉아서 읽기', action: () => openBooks(),
+    dist: () => rectDist(LIB_TABLE.x1, LIB_TABLE.y1 - 40, LIB_TABLE.x2, LIB_TABLE.y2 + 30),
+    hit: (x, y) => x > LIB_TABLE.x1 && x < LIB_TABLE.x2 && y > LIB_TABLE.y1 - 40 && y < LIB_TABLE.y2 + 10 },
+  { kind: 'door', name: '문', x: 900, y: 345, promptH: 60, label: '🚪 Space 나가기', range: 60, action: () => exitLib(),
+    hit: (x, y) => x > 850 && x < 950 && y > 120 && y < 360 },
+];
+function blockedInLib(x, y) {
+  if (y < 352 && x > 30 && x < 690) return true;
+  if (x > LIB_TABLE.x1 - 6 && x < LIB_TABLE.x2 + 6 && y > LIB_TABLE.y1 - 14 && y < LIB_TABLE.y2 + 4) return true;
+  if (x > LIB_DESK.x1 - 6 && x < LIB_DESK.x2 + 6 && y > LIB_DESK.y1 - 30 && y < LIB_DESK.y2 + 4) return true;
+  return false;
+}
+function enterLib() {
+  scene = 'lib';
+  tori.worldX = tori.x; tori.worldY = tori.y;
+  tori.x = 880; tori.y = 385; tori.dir = 'left';
+  const rito = npcs[0]; rito.x = 945; rito.y = 410;
+  if (tori.sled) { tori.sled.x = tori.x + 40; tori.sled.y = tori.y; }
+  savedGoal = goalEl.textContent;
+  goalEl.textContent = '📚 책장에서 동화책을 골라 읽어 보자!';
+  tori.say = '책 냄새 좋다~'; tori.sayT = 2;
+}
+function exitLib() {
+  scene = 'village';
+  tori.x = libBuilding.x; tori.y = libBuilding.y + 40; tori.dir = 'down';
+  const rito = npcs[0]; rito.x = tori.x - 55; rito.y = tori.y + 10;
+  if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y - 30; }
+  goalEl.textContent = savedGoal;
+}
+function drawBookshelf(x, w, seed) {
+  const top = 110, bot = 345, r = seeded(seed);
+  ellipse(x + w / 2, bot + 3, w / 2 + 6, 7, 'rgba(0,0,0,0.15)');
+  ctx.beginPath(); ctx.rect(x, top, w, bot - top); ctx.fillStyle = '#9c6644'; ctx.fill(); ink(2.5); ctx.stroke();
+  const rows = 4, rh = (bot - top - 16) / rows;
+  for (let k = 0; k < rows; k++) {
+    const y0 = top + 8 + k * rh;
+    ctx.fillStyle = '#6f4426'; ctx.fillRect(x + 8, y0, w - 16, rh - 6);
+    let bx = x + 10;
+    while (bx < x + w - 22) {
+      const bw = 9 + r() * 9, bh = rh - 12 - r() * 14, col = ['#e63946', '#3a86ff', '#ffd166', '#57cc99', '#c77dff', '#ff8fab', '#f4a261', '#4cc9f0'][Math.floor(r() * 8)];
+      if (r() < 0.12) { bx += 10; continue; }
+      ctx.beginPath(); ctx.rect(bx, y0 + rh - 6 - bh, bw, bh); ctx.fillStyle = col; ctx.fill(); ink(1.3); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(bx + 2, y0 + rh - bh + 2, bw - 4, 3);
+      bx += bw + 1;
+    }
+    ctx.fillStyle = '#b5835a'; ctx.fillRect(x + 4, y0 + rh - 6, w - 8, 6);
+  }
+}
+function drawLibTable() {
+  const t = LIB_TABLE;
+  for (const cx of [t.x1 + 50, t.x2 - 50]) { // 의자 (뒤)
+    ctx.beginPath(); ctx.roundRect(cx - 22, t.y1 - 58, 44, 40, 6); ctx.fillStyle = '#c98b4b'; ctx.fill(); ink(2); ctx.stroke();
+  }
+  ellipse((t.x1 + t.x2) / 2, t.y2 + 4, (t.x2 - t.x1) / 2 + 8, 9, 'rgba(0,0,0,0.15)');
+  ctx.beginPath(); ctx.roundRect(t.x1, t.y1 - 26, t.x2 - t.x1, 30, 6); ctx.fillStyle = '#d9a066'; ctx.fill(); ink(2.4); ctx.stroke();
+  ink(3); line(t.x1 + 14, t.y1 + 4, t.x1 + 14, t.y2); line(t.x2 - 14, t.y1 + 4, t.x2 - 14, t.y2);
+  // 펼친 책
+  const bx = (t.x1 + t.x2) / 2;
+  ctx.beginPath(); ctx.moveTo(bx, t.y1 - 16); ctx.lineTo(bx - 34, t.y1 - 20); ctx.lineTo(bx - 34, t.y1 - 4); ctx.lineTo(bx, t.y1); ctx.lineTo(bx + 34, t.y1 - 4); ctx.lineTo(bx + 34, t.y1 - 20); ctx.closePath();
+  ctx.fillStyle = '#fff'; ctx.fill(); ink(1.6); ctx.stroke(); line(bx, t.y1 - 16, bx, t.y1);
+  ctx.fillStyle = '#e63946'; ctx.fillRect(t.x1 + 30, t.y1 - 24, 26, 8); ctx.fillStyle = '#3a86ff'; ctx.fillRect(t.x1 + 32, t.y1 - 32, 22, 8);
+  // 스탠드
+  ctx.strokeStyle = '#555'; ctx.lineWidth = 3; line(t.x2 - 40, t.y1 - 24, t.x2 - 40, t.y1 - 60); line(t.x2 - 40, t.y1 - 60, t.x2 - 24, t.y1 - 70);
+  ctx.beginPath(); ctx.moveTo(t.x2 - 34, t.y1 - 76); ctx.lineTo(t.x2 - 12, t.y1 - 64); ctx.lineTo(t.x2 - 22, t.y1 - 56); ctx.closePath(); ctx.fillStyle = '#ffd166'; ctx.fill(); ink(1.6); ctx.stroke();
+}
+function drawLibDesk() {
+  const d = LIB_DESK;
+  ellipse((d.x1 + d.x2) / 2, d.y2 + 4, (d.x2 - d.x1) / 2 + 6, 8, 'rgba(0,0,0,0.15)');
+  ctx.beginPath(); ctx.rect(d.x1, d.y1 - 30, d.x2 - d.x1, 60); ctx.fillStyle = '#8d6e63'; ctx.fill(); ink(2.4); ctx.stroke();
+  ctx.fillStyle = '#fffaf0'; ctx.font = 'bold 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('📋 빌리는 곳', (d.x1 + d.x2) / 2, d.y1 + 6);
+  ctx.beginPath(); ctx.rect(d.x1 + 12, d.y1 - 44, 30, 14); ctx.fillStyle = '#57cc99'; ctx.fill(); ink(1.4); ctx.stroke();
+}
+function drawLibrarian() {
+  drawTori({ ...librarian, dir: 'down', moving: false, walkT: 0, idleT: performance.now() / 1000, hop: 0, sayT: 0, fit: { c: 0, h: 0, s: 0, a: 2 } });
+}
+function renderLib() {
+  const vw = innerWidth, vh = innerHeight;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#3b2a1e'; ctx.fillRect(0, 0, vw, vh);
+  const s = Math.min(vw / ROOM.w, vh / ROOM.h);
+  ctx.translate((vw - ROOM.w * s) / 2, (vh - ROOM.h * s) / 2);
+  ctx.scale(s, s);
+  view = { ox: (vw - ROOM.w * s) / 2, oy: (vh - ROOM.h * s) / 2, s };
+  ctx.fillStyle = '#f6ecd9'; ctx.fillRect(0, 0, ROOM.w, ROOM.floorY);
+  ctx.fillStyle = '#ead9bb'; for (let x = 0; x < ROOM.w; x += 44) ctx.fillRect(x, 0, 4, ROOM.floorY);
+  ctx.fillStyle = '#7b5a43'; ctx.fillRect(0, ROOM.floorY, ROOM.w, ROOM.h - ROOM.floorY);
+  ctx.fillStyle = '#86644b'; for (let y = ROOM.floorY; y < ROOM.h; y += 36) for (let x = (y / 36 % 2) * 50; x < ROOM.w; x += 100) ctx.fillRect(x, y, 50, 36);
+  ctx.fillStyle = '#5b3f2c'; ctx.fillRect(0, ROOM.floorY - 12, ROOM.w, 14);
+  ink(2.5); line(0, ROOM.floorY + 2, ROOM.w, ROOM.floorY + 2);
+  // 러그
+  ctx.beginPath(); ctx.roundRect(260, 400, 420, 200, 30); ctx.fillStyle = '#9ad1d4'; ctx.fill(); ink(2); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(280, 418, 380, 164, 22); ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]); ctx.stroke(); ctx.setLineDash([]);
+  drawBookshelf(40, 200, 3); drawBookshelf(250, 200, 9); drawBookshelf(460, 220, 17);
+  homeLabel(`📚 동화책 코너 · 읽은 책 ${readBooks().length}/${BOOKS.length}`, 350, 92);
+  // 창문 + 쉿
+  ctx.beginPath(); ctx.roundRect(715, 60, 120, 110, [55, 55, 4, 4]); ctx.fillStyle = '#bfe3ff'; ctx.fill(); ink(2.5); ctx.stroke();
+  ink(2); line(775, 60, 775, 170); line(715, 120, 835, 120);
+  ctx.beginPath(); ctx.roundRect(712, 200, 126, 40, 10); ctx.fillStyle = '#fffaf0'; ctx.fill(); ink(2); ctx.stroke();
+  ctx.fillStyle = '#6b4a2b'; ctx.font = 'bold 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🤫 조용히 읽어요', 775, 226);
+  // 화분
+  ctx.beginPath(); ctx.moveTo(40, 600); ctx.lineTo(76, 600); ctx.lineTo(70, 630); ctx.lineTo(46, 630); ctx.closePath(); ctx.fillStyle = '#e07a5f'; ctx.fill(); ink(2); ctx.stroke();
+  for (const [dx, dy] of [[-14, -22], [0, -34], [14, -24], [-6, -12], [8, -14]]) ellipse(58 + dx, 598 + dy, 9, 14, '#57cc99');
+  // 문
+  ctx.beginPath(); ctx.roundRect(860, 150, 80, ROOM.floorY - 148, [30, 30, 0, 0]);
+  ctx.fillStyle = '#b07a4a'; ctx.fill(); ink(2.5); ctx.stroke();
+  ellipse(925, 235, 4, 4, '#ffd166');
+  ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#6b4a2b';
+  ctx.fillText('나가는 문', 900, 140);
+  const objs = [
+    { y: LIB_TABLE.y2, draw: drawLibTable }, { y: librarian.y, draw: drawLibrarian }, { y: LIB_DESK.y2, draw: drawLibDesk },
+    { y: tori.y, draw: () => drawTori(tori) }, { y: npcs[0].y, draw: () => drawRito(npcs[0]) },
+  ];
+  if (tori.sled) objs.push({ y: tori.sled.y, draw: () => drawSled(tori.sled) });
+  pushOthers(objs);
+  objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
+  if (!talk && !uiOpen && tori.sayT <= 0) { const tg = nearestTarget(); if (tg) drawPrompt(tg); }
+}
+
+// ----- 책장 · 책 읽기 -----
+function readBooks() { try { const v = JSON.parse(localStorage.getItem('tori-read') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+let book = null;   // { i, page, auto }
+const bookEl = id => document.getElementById(id);
+function openBooks() {
+  openUI('bookUI');
+  stopReading();
+  book = null;
+  bookEl('bookTitle').textContent = '📚 동화책 책장';
+  bookEl('bookShelf').style.display = ''; bookEl('bookReader').style.display = 'none'; bookEl('bookBack').style.display = 'none';
+  const read = readBooks();
+  bookEl('bookMsg').textContent = read.length >= BOOKS.length ? '👑 10권을 모두 읽었어요! 독서왕!' : `읽고 싶은 책을 골라요. 읽은 책 ${read.length}/${BOOKS.length}권`;
+  const el = bookEl('bookShelf'); el.innerHTML = '';
+  BOOKS.forEach((b, i) => {
+    const bt = document.createElement('button');
+    bt.className = 'bookCover'; bt.style.setProperty('--c', b.c);
+    bt.innerHTML = `<span class="bcE"></span><span class="bcT"></span>${read.includes(i) ? '<span class="bcDone">✅</span>' : ''}`;
+    bt.querySelector('.bcE').textContent = b.e; bt.querySelector('.bcT').textContent = b.t;
+    bt.onclick = () => openBook(i);
+    el.appendChild(bt);
+  });
+}
+function openBook(i) {
+  book = { i, page: 0, auto: false };
+  bookEl('bookShelf').style.display = 'none'; bookEl('bookReader').style.display = ''; bookEl('bookBack').style.display = '';
+  bookEl('bookTitle').textContent = `${BOOKS[i].e} ${BOOKS[i].t}`;
+  bookEl('bookMsg').textContent = '';
+  showPage();
+}
+function showPage() {
+  const b = BOOKS[book.i], n = b.p.length, [art, text] = b.p[book.page];
+  const pg2 = bookEl('bookPage');
+  pg2.style.setProperty('--c', b.c);
+  bookEl('bookArt').textContent = art;
+  bookEl('bookText').textContent = text;
+  bookEl('bookNum').textContent = `${book.page + 1} / ${n}`;
+  bookEl('bookPrev').disabled = book.page === 0;
+  bookEl('bookNext').textContent = book.page === n - 1 ? '📚 다 읽었어요!' : '다음 장 ▶';
+  pg2.classList.remove('flip'); void pg2.offsetWidth; pg2.classList.add('flip');
+  if (book.page === n - 1) markRead(book.i);
+  if (book.auto) speakPage();
+}
+function markRead(i) {
+  const r = readBooks();
+  if (r.includes(i)) return;
+  r.push(i);
+  try { localStorage.setItem('tori-read', JSON.stringify(r)); } catch (e) {}
+  jingle();
+  toast(r.length >= BOOKS.length ? '👑 동화책 10권을 모두 읽었어요! 독서왕이에요!' : `📖 "${BOOKS[i].t}" 다 읽었어요! (${r.length}/${BOOKS.length})`);
+}
+function canSpeak() { return 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function'; }
+function speakPage() {
+  if (!canSpeak() || !book) return;
+  speechSynthesis.cancel();
+  const b = BOOKS[book.i], u = new SpeechSynthesisUtterance((book.page === 0 ? b.t + '. ' : '') + b.p[book.page][1]);
+  u.lang = 'ko-KR'; u.rate = 0.9; u.pitch = 1.15;
+  const ko = speechSynthesis.getVoices().find(v => /ko/i.test(v.lang)); if (ko) u.voice = ko;
+  const at = book.page, bi = book.i;
+  u.onend = () => { if (book && book.auto && book.i === bi && book.page === at) { if (at < b.p.length - 1) setTimeout(() => { if (book && book.auto && book.page === at) { book.page++; showPage(); } }, 700); else { book.auto = false; updateReadBtn(); } } };
+  speechSynthesis.speak(u);
+}
+function stopReading() { if (book) book.auto = false; if (canSpeak()) speechSynthesis.cancel(); updateReadBtn(); }
+function updateReadBtn() { const bt = bookEl('bookRead'); if (!bt) return; bt.textContent = book && book.auto ? '⏸️ 그만 읽기' : '🔊 읽어 주기'; bt.style.display = canSpeak() ? '' : 'none'; }
+bookEl('bookPrev').onclick = () => { if (book && book.page > 0) { if (canSpeak()) speechSynthesis.cancel(); book.page--; showPage(); } };
+bookEl('bookNext').onclick = () => {
+  if (!book) return;
+  if (canSpeak()) speechSynthesis.cancel();
+  if (book.page < BOOKS[book.i].p.length - 1) { book.page++; showPage(); }
+  else { stopReading(); openBooks(); }
+};
+bookEl('bookRead').onclick = () => { if (!book) return; if (book.auto) stopReading(); else { book.auto = true; updateReadBtn(); speakPage(); } };
+bookEl('bookBack').onclick = () => { stopReading(); openBooks(); };
+bookEl('bookClose').onclick = () => { stopReading(); book = null; closeAllUI(); };
+bookEl('bookPage').addEventListener('click', e => {
+  if (!book) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  if (e.clientX - r.left < r.width * 0.3) bookEl('bookPrev').click(); else if (e.clientX - r.left > r.width * 0.7 && book.page < BOOKS[book.i].p.length - 1) bookEl('bookNext').click();
+});
+updateReadBtn();
 
 
 const ENV_SPOTS = [[-80, -70], [70, -62], [-40, -100], [30, -150], [-60, -165], [55, -185], [-20, -230], [25, -255], [-95, -50], [95, -48], [0, -195], [-35, -275]];
