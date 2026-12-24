@@ -1657,6 +1657,12 @@ function scheduleMusic() {
   const ac = music.ac;
   if (music.nextTime < ac.currentTime) music.nextTime = ac.currentTime + 0.05; // 탭이 쉬었다 돌아오면
   while (music.nextTime < ac.currentTime + 0.4) {
+    if (music.book) { // 동화책을 읽는 동안엔 그 책의 음악
+      const bm = music.book, e = 60 / bm.bpm / 2, k = music.bstep % bm.mel.length;
+      playBookStep(bm, k, music.nextTime, e);
+      music.nextTime += e; music.bstep = k + 1;
+      continue;
+    }
     const song = SONGS[music.song], eighth = 60 / song.bpm / 2;
     if (!music.hold) playStep(song, music.step, music.nextTime, eighth);
     music.nextTime += eighth;
@@ -1665,6 +1671,35 @@ function scheduleMusic() {
       music.nextTime += eighth * 2;   // 곡 사이 잠깐 쉬기
     }
   }
+}
+
+// 동화책마다 어울리는 짧은 음악 (8분음표 단위, 0은 쉼표, 베이스는 4칸마다)
+const BOOK_MUSIC = [
+  { bpm: 120, inst: 'pluck', mel: [72,0,76,0,79,77,76,74, 72,0,74,76,74,0,72,0, 72,0,76,0,79,81,79,77, 76,74,72,74,72,0,0,0], bass: [48,55,48,55,53,48,55,48] }, // 토끼와 거북이: 깡충깡충
+  { bpm: 76, inst: 'key', mel: [69,0,72,0,74,72,69,0, 67,0,69,0,64,0,0,0, 69,0,72,74,76,0,74,72, 69,0,67,0,69,0,0,0], bass: [45,45,40,40,45,43,40,45] },        // 해님 달님: 신비로운 밤
+  { bpm: 88, inst: 'bell', mel: [84,88,91,88,84,88,91,96, 89,86,84,81,84,0,0,0, 81,84,88,84,79,84,86,88, 84,0,79,0,84,0,0,0], bass: [48,53,48,55,45,53,55,48] },    // 금도끼 은도끼: 반짝 마법
+  { bpm: 132, inst: 'pluck', mel: [67,67,72,0,67,67,72,0, 74,72,71,69,67,0,0,0, 65,65,69,0,65,65,69,0, 71,69,67,65,64,0,72,0], bass: [48,55,48,55,53,48,55,48] }, // 아기 돼지: 통통
+  { bpm: 100, inst: 'key', mel: [69,71,72,74,76,0,74,72, 71,0,69,0,71,72,69,0, 72,74,76,77,79,0,77,76, 74,72,71,72,69,0,0,0], bass: [45,52,47,45,48,53,52,45] },  // 개미와 베짱이: 바이올린
+  { bpm: 92, inst: 'pluck', mel: [74,76,79,0,81,79,76,74, 72,74,76,0,74,0,0,0, 79,81,84,0,81,79,76,0, 74,76,74,72,74,0,0,0], bass: [50,55,50,57,55,50,57,50] }, // 흥부와 놀부: 덩실덩실
+  { bpm: 84, inst: 'key', mel: [76,0,74,72,0,0,74,76, 79,0,77,76,74,0,0,0, 72,0,76,79,84,0,83,81, 79,0,76,74,72,0,0,0], bass: [48,53,55,48,53,55,48,48] },      // 미운 아기 오리: 잔잔하게
+  { bpm: 126, inst: 'pluck', mel: [72,72,76,76,79,79,76,0, 77,77,74,74,71,71,67,0, 72,72,76,76,79,79,84,0, 83,79,77,74,72,0,0,0], bass: [48,55,43,48,48,53,43,48] }, // 브레멘 음악대: 행진
+  { bpm: 140, inst: 'pluck', bells: true, mel: [76,76,76,0,76,76,76,0, 76,79,72,74,76,0,0,0, 77,77,77,77,77,76,76,76, 76,74,74,76,74,0,79,0], bass: [48,48,48,48,53,48,55,48] }, // 눈썰매: 짤랑짤랑
+  { bpm: 88, inst: 'bell', bells: true, mel: [79,0,81,79,76,0,72,0, 74,76,77,76,74,0,0,0, 76,0,77,76,74,0,71,0, 72,74,76,74,72,0,0,0], bass: [48,53,55,48,48,53,55,48] }, // 크리스마스 선물: 따뜻하게
+];
+function playBookStep(bm, k, t, e) {
+  const m = bm.mel[k];
+  if (m) {
+    if (bm.inst === 'key') softKey(m, t, e * 1.8);
+    else pluck(bm.inst === 'bell' ? m + 12 : m, t, bm.inst === 'bell' ? 0.07 : 0.1);
+  }
+  if (k % 4 === 0) { const b = bm.bass[(k / 4) % bm.bass.length]; if (b) bassNote(b, t); }
+  if (bm.bells && k % 2 === 0) sleighBell(t, 0.025);
+}
+function setBookMusic(i) {
+  const bm = i == null ? null : BOOK_MUSIC[i] || null;
+  if (music.book === bm) return;
+  music.book = bm; music.bstep = 0;
+  if (music.ac) music.nextTime = music.ac.currentTime + 0.15;
 }
 
 function playStep(song, step, t, eighth) {
@@ -2080,6 +2115,7 @@ function openUI(id) {
 function closeAllUI() {
   uiOpen = false;
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+  if (music.book) setBookMusic(null);
   document.querySelectorAll('.overlay').forEach(o => o.classList.remove('show'));
   if (document.activeElement) document.activeElement.blur();
 }
@@ -4747,7 +4783,7 @@ const bookEl = id => document.getElementById(id);
 function openBooks() {
   openUI('bookUI');
   stopReading();
-  book = null;
+  book = null; setBookMusic(null);
   bookEl('bookTitle').textContent = '📚 동화책 책장';
   bookEl('bookShelf').style.display = ''; bookEl('bookReader').style.display = 'none'; bookEl('bookBack').style.display = 'none';
   const read = readBooks();
@@ -4764,6 +4800,7 @@ function openBooks() {
 }
 function openBook(i) {
   book = { i, page: 0, auto: false };
+  startMusic(); setBookMusic(i);
   bookEl('bookShelf').style.display = 'none'; bookEl('bookReader').style.display = ''; bookEl('bookBack').style.display = '';
   bookEl('bookTitle').textContent = `${BOOKS[i].e} ${BOOKS[i].t}`;
   bookEl('bookMsg').textContent = '';
