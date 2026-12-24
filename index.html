@@ -136,6 +136,22 @@
   .cardItem { position: relative; }
   .cardDel { position: absolute; top: 4px; right: 4px; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 2px solid #e63946; display: flex; align-items: center; justify-content: center; font-size: 17px; box-shadow: 0 2px 0 rgba(0,0,0,0.2); cursor: pointer; }
   .cardDel:hover { background: #ffe3e3; }
+  .rvPanel { width: min(520px, 94vw); }
+  #rvList { max-height: min(260px, 34vh); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px; text-align: left; }
+  .rvEmpty { text-align: center; color: #9c8b75; padding: 18px 0; }
+  .rvItem { background: #fff; border: 2px solid #e7d3b0; border-radius: 12px; padding: 8px 12px; }
+  .rvItem.mine { border-color: #f4a261; background: #fff7ec; }
+  .rvHead { display: flex; align-items: center; gap: 8px; }
+  .rvHead b { color: #3b2a1e; } .rvS { color: #f4a261; letter-spacing: 1px; } .rvHead small { margin-left: auto; color: #9c8b75; }
+  .rvX { border: none; background: none; cursor: pointer; font-size: 15px; }
+  .rvItem p { margin: 4px 0 0; color: #3b2a1e; line-height: 1.5; word-break: break-all; white-space: pre-wrap; }
+  .rvWrite { position: relative; margin-top: 10px; }
+  #rvStars { text-align: center; margin-bottom: 4px; }
+  #rvStars button { border: none; background: none; font-size: 28px; color: #ccc; cursor: pointer; padding: 0 2px; }
+  #rvStars button.on { color: #f4a261; }
+  #rvText { width: 100%; box-sizing: border-box; border: 3px solid #c9a46a; border-radius: 12px; padding: 10px; font: 16px/1.5 "Malgun Gothic", sans-serif; resize: none; background: #fffdf6; }
+  #rvText:focus { outline: none; border-color: #f4a261; }
+  #rvCount { position: absolute; right: 10px; bottom: 8px; font-size: 12px; color: #9c8b75; }
   #playWrap { position: relative; width: min(600px, 90vw, calc((96vh - 190px) * 1.5)); aspect-ratio: 3 / 2; touch-action: none; margin: 0 auto; }
   #playWrap canvas { width: 100%; height: 100%; display: block; border-radius: 18px; border: 3px solid #3a3a3a; cursor: pointer; touch-action: none; }
   #grillWrap canvas { width: 100%; height: 100%; display: block; border-radius: 18px; border: 3px solid #3a3a3a; cursor: pointer; }
@@ -335,6 +351,17 @@
 </div></div>
 
 <!-- 트리에 걸린 카드 -->
+<div id="reviewUI" class="overlay"><div class="panel rvPanel">
+  <h2 id="rvTitle">📋 후기</h2>
+  <div id="rvList"></div>
+  <div class="rvWrite">
+    <div id="rvStars"><button>★</button><button>★</button><button>★</button><button>★</button><button>★</button></div>
+    <textarea id="rvText" maxlength="100" rows="3" placeholder="이 건물은 어땠나요? 느낀 점을 자유롭게 써 주세요 (100자까지)"></textarea>
+    <div id="rvCount">0/100</div>
+  </div>
+  <div id="rvNote" class="msg"></div>
+  <div class="tools"><button class="btn" id="rvDel" style="display:none">🗑️ 내 후기 지우기</button><button class="btn" id="rvClose">닫기</button><button class="btn main" id="rvPost">✍️ 후기 남기기</button></div>
+</div></div>
 <div id="cardsUI" class="overlay"><div class="panel">
   <h2>📬 트리에 걸린 카드</h2>
   <div class="tools" id="cardTabs"><button class="btn on" data-f="all">모든 카드</button><button class="btn" data-f="me">나에게 온 카드</button><button class="btn" data-f="mine">내가 보낸 카드</button></div>
@@ -497,7 +524,8 @@ const buildings = [
   { name: '아파트', x: 2950, y: ROW.C, w: 180, h: 290, roof: '#6c757d', wall: '#f4f4f4', apt: true,
     sign: ['아파트는 사람들이 모여 사는 데요!'] },
 ];
-const signs = buildings.map(b => ({ kind: 'sign', name: b.name, x: b.x + b.w / 2 + 34, y: b.y + 16, lines: b.sign, onEnd: b.onEnd }));
+const signs = buildings.map((b, i) => ({ kind: 'sign', name: b.name, rk: 'b' + i, x: b.x + b.w / 2 + 34, y: b.y + 16, lines: b.sign,
+  onEnd: () => { if (b.onEnd) b.onEnd(); openReviews('b' + i, b.name); } }));
 
 // 쉬다가 김치, 물, 밥을 먹는 쉼터
 const picnic = { kind: 'sign', name: '쉼터', x: 1800, y: 1560,
@@ -1563,6 +1591,12 @@ function drawSign(s) {
   ctx.fillStyle = '#c99561'; ctx.fill(); ink(2); ctx.stroke();
   ctx.strokeStyle = '#8a5a35'; ctx.lineWidth = 2;
   line(-11, -37, 11, -37); line(-11, -30, 6, -30);
+  const n = s.rk ? reviewsFor(s.rk).length : 0;
+  if (n) {
+    const tx = `💬${n}`; ctx.font = 'bold 12px "Malgun Gothic", sans-serif'; const w = ctx.measureText(tx).width + 10;
+    ctx.beginPath(); ctx.roundRect(8, -60, w, 18, 9); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#f4a261'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#6b4a2b'; ctx.textAlign = 'left'; ctx.fillText(tx, 13, -47);
+  }
   ctx.restore();
 }
 
@@ -3330,10 +3364,123 @@ function pushOthers(objs) {
   }
 }
 
+// ================= 건물 후기 =================
+const REVIEW_MAX = 100;
+let myReviews = {}, reviewsLoaded = false, reviewAt = null;
+try { const v = JSON.parse(localStorage.getItem('tori-reviews') || '{}'); if (v && typeof v === 'object') myReviews = cleanReviews(v); } catch (e) {}
+function cleanReviews(rv) {
+  const o = {};
+  if (!rv || typeof rv !== 'object') return o;
+  for (const k of Object.keys(rv)) {
+    if (!/^b\d{1,2}$/.test(k)) continue;
+    const r = rv[k] || {}, t = String(r.t || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim().slice(0, REVIEW_MAX);
+    if (t) o[k] = { t, at: Number(r.at) || 0, s: Math.max(1, Math.min(5, Number(r.s) | 0 || 5)) };
+  }
+  return o;
+}
+function reviewsFor(rk) {
+  const list = [], seen = new Set();
+  for (const v of villagers) {
+    const r = v.rv && v.rv[rk];
+    if (r) { list.push({ uid: v.id, n: v.n, ...r }); seen.add(v.id); }
+  }
+  const mine = myReviews[rk];
+  if (mine && !seen.has(myId || 'me')) list.push({ uid: myId || 'me', n: tori.name, ...mine });
+  return list.sort((a, b) => b.at - a.at);
+}
+function timeAgo(at) {
+  const m = Math.floor((Date.now() - at) / 60000);
+  if (m < 1) return '방금'; if (m < 60) return m + '분 전';
+  const h = Math.floor(m / 60); if (h < 24) return h + '시간 전';
+  return Math.floor(h / 24) + '일 전';
+}
+const rvEl = id => document.getElementById(id);
+let rvStars = 5;
+function openReviews(rk, name) {
+  reviewAt = { rk, name };
+  openUI('reviewUI');
+  rvEl('rvTitle').textContent = `📋 ${name} 후기`;
+  const mine = myReviews[rk];
+  rvEl('rvText').value = mine ? mine.t : '';
+  rvStars = mine ? mine.s : 5; drawStars();
+  rvEl('rvNote').textContent = '';
+  renderReviews();
+}
+function drawStars() {
+  rvEl('rvStars').querySelectorAll('button').forEach((b, i) => { b.textContent = i < rvStars ? '★' : '☆'; b.classList.toggle('on', i < rvStars); });
+}
+rvEl('rvStars').querySelectorAll('button').forEach((b, i) => b.onclick = () => { rvStars = i + 1; drawStars(); });
+function renderReviews() {
+  if (!reviewAt) return;
+  const list = reviewsFor(reviewAt.rk), el = rvEl('rvList');
+  el.innerHTML = '';
+  const mine = myReviews[reviewAt.rk];
+  rvEl('rvPost').textContent = mine ? '✏️ 후기 고치기' : '✍️ 후기 남기기';
+  rvEl('rvDel').style.display = mine ? '' : 'none';
+  if (!list.length) { const p = document.createElement('div'); p.className = 'rvEmpty'; p.textContent = '아직 후기가 없어요. 첫 후기를 남겨 보세요!'; el.appendChild(p); }
+  for (const r of list) {
+    const it = document.createElement('div'); it.className = 'rvItem' + (r.uid === (myId || 'me') ? ' mine' : '');
+    const hd = document.createElement('div'); hd.className = 'rvHead';
+    const nm = document.createElement('b'); nm.textContent = r.n + (r.uid === (myId || 'me') ? ' (나)' : '');
+    const st = document.createElement('span'); st.className = 'rvS'; st.textContent = '★'.repeat(r.s) + '☆'.repeat(5 - r.s);
+    const tm = document.createElement('small'); tm.textContent = r.at ? timeAgo(r.at) : '';
+    hd.append(nm, st, tm);
+    if (amOwner && r.uid !== (myId || 'me') && db) {
+      const x = document.createElement('button'); x.className = 'rvX'; x.textContent = '🗑️'; x.title = '후기 지우기';
+      x.onclick = () => removeOthersReview(r.uid, reviewAt.rk, r.n);
+      hd.appendChild(x);
+    }
+    const tx = document.createElement('p'); tx.textContent = r.t;
+    it.append(hd, tx); el.appendChild(it);
+  }
+  rvEl('rvCount').textContent = `${rvEl('rvText').value.length}/${REVIEW_MAX}`;
+}
+function storeMyReviews() {
+  try { localStorage.setItem('tori-reviews', JSON.stringify(myReviews)); } catch (e) {}
+  if (db && myId && myChar) return saveVillager();
+}
+rvEl('rvText').addEventListener('input', () => { rvEl('rvCount').textContent = `${rvEl('rvText').value.length}/${REVIEW_MAX}`; });
+rvEl('rvText').addEventListener('keydown', e => e.stopPropagation());
+rvEl('rvPost').onclick = async () => {
+  if (!reviewAt) return;
+  const t = rvEl('rvText').value.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim().slice(0, REVIEW_MAX);
+  if (!t) { rvEl('rvNote').textContent = '후기를 한 글자 이상 써 주세요 ✏️'; rvEl('rvText').focus(); return; }
+  if (!myChar) { rvEl('rvNote').textContent = '먼저 내 캐릭터를 만들어 주세요!'; return; }
+  const was = !!myReviews[reviewAt.rk];
+  myReviews[reviewAt.rk] = { t, at: Date.now(), s: rvStars };
+  await storeMyReviews();
+  rvEl('rvNote').textContent = was ? '✏️ 후기를 고쳤어요!' : '🎉 후기를 남겼어요! 마을 친구들도 볼 수 있어요.';
+  if (!was) jingle();
+  renderReviews();
+};
+rvEl('rvDel').onclick = async () => {
+  if (!reviewAt || !myReviews[reviewAt.rk]) return;
+  if (!confirm('내 후기를 지울까요?')) return;
+  delete myReviews[reviewAt.rk];
+  rvEl('rvText').value = '';
+  await storeMyReviews();
+  rvEl('rvNote').textContent = '🗑️ 내 후기를 지웠어요.';
+  renderReviews();
+};
+async function removeOthersReview(uid, rk, n) {
+  if (!confirm(`${n}의 후기를 지울까요?`)) return;
+  try {
+    const ref = db.doc('villagers/' + uid), snap = await ref.get();
+    if (!snap.exists) return;
+    const v = snap.data() || {}, rv = cleanReviews(v.rv); delete rv[rk];
+    await ref.set({ ...v, rv });
+    rvEl('rvNote').textContent = '🗑️ 후기를 지웠어요.';
+  } catch (e) { rvEl('rvNote').textContent = '후기를 지울 수 없었어요.'; }
+}
+rvEl('rvClose').onclick = () => { reviewAt = null; closeAllUI(); };
+
 // 주민 명부: 캐릭터를 만든 친구들 (Contributor 이상만 저장돼요)
 async function saveVillager() {
   if (!db || !myId || !myChar) return;
-  try { await db.doc('villagers/' + myId).set({ n: myChar.n, r: myChar.r, b: myChar.b, t: myChar.t, fit: myChar.fit || cleanOutfit(null), seen: Date.now() }); } catch (e) {}
+  if (!reviewsLoaded) { // 다른 기기에서 쓴 후기를 지우지 않게 먼저 읽어 와요
+    try { const sn = await db.doc('villagers/' + myId).get(); if (sn.exists) myReviews = { ...cleanReviews((sn.data() || {}).rv), ...myReviews }; reviewsLoaded = true; } catch (e) {}
+  }
+  try { await db.doc('villagers/' + myId).set({ n: myChar.n, r: myChar.r, b: myChar.b, t: myChar.t, fit: myChar.fit || cleanOutfit(null), seen: Date.now(), rv: myReviews }); } catch (e) {}
 }
 
 async function initOnline() {
@@ -3352,10 +3499,12 @@ async function initOnline() {
       db.collection('villagers').onSnapshot(snap => {
         villagers = snap.docs.map(doc => {
           const v = doc.data() || {};
-          return { id: doc.id, n: cleanName(v.n) || '주민', r: safeColor(v.r, ROOF_COLORS), b: safeColor(v.b, BODY_COLORS), t: cleanType(v.t), fit: cleanOutfit(v.fit), seen: Number(v.seen) || 0 };
+          return { id: doc.id, n: cleanName(v.n) || '주민', r: safeColor(v.r, ROOF_COLORS), b: safeColor(v.b, BODY_COLORS), t: cleanType(v.t), fit: cleanOutfit(v.fit), seen: Number(v.seen) || 0, rv: cleanReviews(v.rv) };
         }).sort((a, b) => b.seen - a.seen);
         // 이 기기에 캐릭터가 없는데 명부에 내 캐릭터가 있으면 불러와요
         const mine = myId && villagers.find(v => v.id === myId);
+        if (mine && !reviewsLoaded && !(snap.metadata && snap.metadata.fromCache)) { reviewsLoaded = true; myReviews = { ...mine.rv, ...myReviews }; }
+        if (document.getElementById('reviewUI').classList.contains('show')) renderReviews();
         if (mine && !hadLocalChar && !charLoadedFromDb && !(snap.metadata && snap.metadata.fromCache)) {
           charLoadedFromDb = true;
           applyChar(mine);
