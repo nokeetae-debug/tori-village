@@ -93,6 +93,16 @@
   #shopItems button b { font-size: 34px; line-height: 1; }
   #shopItems button.got { background: #ffd166; }
   #grillWrap { position: relative; width: min(600px, 90vw, calc((96vh - 190px) * 1.5)); aspect-ratio: 3 / 2; touch-action: none; margin: 0 auto; }
+  .dressBox { display: flex; gap: 14px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+  #dressPrev { width: min(250px, 60vw, 28vh); height: auto; border-radius: 18px; border: 3px solid #c9a46a; display: block; }
+  .dressSide { flex: 1; min-width: 270px; max-width: 440px; }
+  #dressTabs { display: flex; gap: 6px; margin-bottom: 8px; }
+  #dressTabs .btn { flex: 1; padding: 8px 2px; font-size: 13px; white-space: nowrap; }
+  @media (max-width: 520px) { #dressMsg { display: none; } .dressPanel h2 { margin-bottom: 6px; } .dressPanel { padding: 12px 10px; } .dressItem { font-size: 11px; } .dressPanel .tools .btn { padding: 8px 10px; font-size: 13px; } }
+  #dressGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .dressItem { border: 3px solid #e6d3b0; border-radius: 12px; background: #fff; padding: 0 0 4px; cursor: pointer; font: bold 12px "Malgun Gothic", sans-serif; color: #6b4a2b; overflow: hidden; }
+  .dressItem canvas { width: 100%; height: auto; display: block; }
+  .dressItem.sel { border-color: #f2a541; outline: 3px solid #f2a541; background: #fff3e0; }
   #playWrap { position: relative; width: min(600px, 90vw, calc((96vh - 190px) * 1.5)); aspect-ratio: 3 / 2; touch-action: none; margin: 0 auto; }
   #playWrap canvas { width: 100%; height: 100%; display: block; border-radius: 18px; border: 3px solid #3a3a3a; cursor: pointer; touch-action: none; }
   #grillWrap canvas { width: 100%; height: 100%; display: block; border-radius: 18px; border: 3px solid #3a3a3a; cursor: pointer; }
@@ -342,6 +352,20 @@
 </div></div>
 
 <!-- 백화점 미니게임: 고기 굽기 놀이 -->
+<div id="dressUI" class="overlay"><div class="panel dressPanel">
+  <h2>👗 토리네 집 옷장</h2>
+  <div class="dressBox">
+    <canvas id="dressPrev" width="300" height="340"></canvas>
+    <div class="dressSide"><div id="dressTabs"></div><div id="dressGrid"></div></div>
+  </div>
+  <div id="dressMsg" class="msg"></div>
+  <div class="tools">
+    <button class="btn" id="dressRand">🎲 랜덤 코디</button>
+    <button class="btn" id="dressNone">🧺 다 벗기</button>
+    <button class="btn" id="dressCancel">닫기</button>
+    <button class="btn main" id="dressSave">💾 저장하고 입기</button>
+  </div>
+</div></div>
 <div id="playUI" class="overlay"><div class="panel">
   <h2 id="playTitle">놀이터</h2>
   <div id="playWrap"><canvas id="playCv" width="600" height="400"></canvas></div>
@@ -409,7 +433,7 @@ const buildings = [
   { name: '미술학원', x: 350, y: ROW.B, w: 180, h: 130, roof: '#b388eb', wall: '#f7f0ff', icon: '🎨',
     sign: ['미술학원은 작품을 만드는 곳이에요.'] },
   { name: '토리네 집', x: 900, y: ROW.B, w: 170, h: 120, roof: '#e07a5f', wall: '#fff3e0',
-    sign: ['토리네 집이에요.', '오늘은 리토랑 백화점에 가는 날!'] },
+    sign: ['토리네 집이에요.', '오늘은 리토랑 백화점에 가는 날!', '집 안 옷장에서 옷을 갈아입을 수 있어요! 👗'] },
   { name: '경찰서', x: 1400, y: ROW.B, w: 180, h: 130, roof: '#1d3557', wall: '#e9f1ff', icon: '🚓',
     sign: ['경찰서는 나쁜 사람을 잡아가는 집이에요.'] },
   { name: '문화센터', x: 2250, y: ROW.B, w: 190, h: 130, roof: '#ffd166', wall: '#fffbea', icon: 'asterisk',
@@ -729,6 +753,171 @@ function shoe(x, y, dir) {
   ctx.fillStyle = PAPER; ctx.fill(); ink(1.8); ctx.stroke();
 }
 
+
+// ================= 옷 입히기: 옷 · 모자 · 신발 · 꾸미기 =================
+const OUTFIT = {
+  c: [{ n: '없음' }, { n: '꽃무늬 치마', k: 'skirt', col: '#ff8fab' }, { n: '공주 드레스', k: 'dress', col: '#c77dff' }, { n: '멜빵바지', k: 'overall', col: '#3a86ff' },
+    { n: '산타 옷', k: 'santa', col: '#e63946' }, { n: '히어로 망토', k: 'cape', col: '#e63946' }, { n: '줄무늬 반바지', k: 'shorts', col: '#57cc99' }, { n: '노란 우비', k: 'rain', col: '#ffd166' }],
+  h: [{ n: '없음' }, { n: '산타 모자', k: 'santa' }, { n: '왕관', k: 'crown' }, { n: '밀짚모자', k: 'straw' },
+    { n: '털모자', k: 'beanie' }, { n: '고깔모자', k: 'party' }, { n: '마법사 모자', k: 'wizard' }, { n: '꽃 머리핀', k: 'flower' }],
+  s: [{ n: '기본 신발' }, { n: '빨간 운동화', k: 'sneaker', col: '#e63946' }, { n: '파란 운동화', k: 'sneaker', col: '#3a86ff' }, { n: '노란 장화', k: 'boot', col: '#ffd166' },
+    { n: '분홍 털부츠', k: 'boot', col: '#ff8fab', fur: 1 }, { n: '반짝 구두', k: 'shine', col: '#2b2b2b' }, { n: '산타 부츠', k: 'boot', col: '#e63946', fur: 1 }],
+  a: [{ n: '없음' }, { n: '선글라스', k: 'sun' }, { n: '동그란 안경', k: 'glasses' }, { n: '나비넥타이', k: 'bow' },
+    { n: '목도리', k: 'scarf' }, { n: '풍선', k: 'balloon' }, { n: '꽃다발', k: 'bouquet' }, { n: '마법 지팡이', k: 'wand' }],
+};
+const FIT_KEYS = ['c', 'h', 's', 'a'];
+function cleanOutfit(f) {
+  const o = {};
+  for (const k of FIT_KEYS) { const v = f && typeof f === 'object' ? f[k] : 0; o[k] = Number.isInteger(v) && v >= 0 && v < OUTFIT[k].length ? v : 0; }
+  return o;
+}
+let curShoe = null;   // 신발 그리기 전에 정해요
+function shoeStyled(x, y, dir) {
+  const s = curShoe;
+  if (!s || !s.k) { shoe(x, y, dir); return; }
+  if (s.k === 'boot') {
+    ctx.beginPath(); ctx.rect(x - 4.5, y - 13, 9, 10); ctx.fillStyle = s.col; ctx.fill(); ink(1.6); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.ellipse(x + dir * 2, y - 3, 7, 4, 0, 0, Math.PI * 2);
+  ctx.fillStyle = s.col; ctx.fill(); ink(1.8); ctx.stroke();
+  if (s.k === 'sneaker') { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; line(x + dir * 2 - 5, y - 0.5, x + dir * 2 + 5, y - 0.5); ellipse(x + dir * 2, y - 5, 1.4, 1.4, '#fff'); }
+  if (s.k === 'shine') ellipse(x + dir * 2 - 2, y - 4.5, 2, 1, 'rgba(255,255,255,0.85)');
+  if (s.fur) { ctx.beginPath(); ctx.ellipse(x, y - 13, 6.5, 2.8, 0, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ink(1.3); ctx.stroke(); }
+}
+function lowerCloth(col, y0, y1, w0, w1) {
+  ctx.beginPath(); ctx.moveTo(-w0, y0); ctx.lineTo(w0, y0); ctx.lineTo(w1, y1); ctx.lineTo(-w1, y1); ctx.closePath();
+  ctx.fillStyle = col; ctx.fill(); ink(2); ctx.stroke();
+}
+// 몸 뒤에 (망토)
+function drawFitBack(fit, G) {
+  const c = OUTFIT.c[fit.c];
+  if (!c || c.k !== 'cape') return;
+  const w = G.BW / 2, wave = Math.sin(performance.now() / 260) * 2;
+  ctx.beginPath(); ctx.moveTo(-w + 2, G.top + 6); ctx.lineTo(w - 2, G.top + 6);
+  ctx.quadraticCurveTo(w + 14, G.bot - 6, w + 12 + wave, G.bot + 14);
+  ctx.quadraticCurveTo(0, G.bot + 20 + wave, -w - 12 - wave, G.bot + 14);
+  ctx.quadraticCurveTo(-w - 14, G.bot - 6, -w + 2, G.top + 6); ctx.closePath();
+  ctx.fillStyle = c.col; ctx.fill(); ink(2); ctx.stroke();
+}
+// 몸 위에 (옷)
+function drawFitClothes(fit, G) {
+  const c = OUTFIT.c[fit.c]; if (!c || !c.k) return;
+  const w = G.BW / 2, b = G.bot;
+  if (c.k === 'skirt') {
+    lowerCloth(c.col, b - 4, b + 11, w + 1, w + 8);
+    for (const [dx, dy] of [[-w + 3, b + 3], [0, b + 6], [w - 4, b + 2], [-w / 2, b + 8], [w / 2, b + 8]]) { ellipse(dx, dy, 2, 2, '#fff'); ellipse(dx, dy, 0.8, 0.8, '#ffd166'); }
+  } else if (c.k === 'dress') {
+    lowerCloth(c.col, b - 8, b, w + 0.5, w + 0.5);
+    lowerCloth(c.col, b, b + 15, w + 1, w + 11);
+    ctx.fillStyle = '#fff';
+    for (let x = -w - 9; x <= w + 9; x += 6) { ctx.beginPath(); ctx.arc(x, b + 15, 3, 0, Math.PI); ctx.fill(); ink(1.2); ctx.stroke(); }
+    ellipse(0, b - 8, 3, 3, '#ffd166');
+  } else if (c.k === 'overall') {
+    lowerCloth(c.col, b, b + 9, w + 1, w + 2);
+    ink(1.4); line(0, b + 3, 0, b + 9);
+    ctx.beginPath(); ctx.rect(-w * 0.55, b - 10, w * 1.1, 10); ctx.fillStyle = c.col; ctx.fill(); ink(2); ctx.stroke();
+    ctx.strokeStyle = c.col; ctx.lineWidth = 3.5; line(-w * 0.5, b - 9, -w + 1, G.top + G.BH * 0.3); line(w * 0.5, b - 9, w - 1, G.top + G.BH * 0.3);
+    ellipse(-w * 0.35, b - 7, 1.8, 1.8, '#ffd166'); ellipse(w * 0.35, b - 7, 1.8, 1.8, '#ffd166');
+  } else if (c.k === 'santa') {
+    lowerCloth(c.col, b - 9, b, w + 0.5, w + 0.5);
+    lowerCloth(c.col, b, b + 8, w + 1, w + 3);
+    ctx.beginPath(); ctx.rect(-w - 0.5, b - 9, G.BW + 1, 3.5); ctx.fillStyle = INK; ctx.fill();
+    ctx.beginPath(); ctx.rect(-3.5, b - 10, 7, 5.5); ctx.fillStyle = '#ffd166'; ctx.fill(); ink(1.2); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(-w - 3, b + 6, G.BW + 6, 5, 2.5); ctx.fillStyle = '#fff'; ctx.fill(); ink(1.3); ctx.stroke();
+  } else if (c.k === 'cape') {
+    ctx.beginPath(); ctx.moveTo(-w + 2, G.top + 6); ctx.lineTo(-w + 8, G.top + 11); ctx.lineTo(w - 8, G.top + 11); ctx.lineTo(w - 2, G.top + 6);
+    ctx.strokeStyle = c.col; ctx.lineWidth = 3; ctx.stroke(); ellipse(0, G.top + 11, 2.6, 2.6, '#ffd166');
+  } else if (c.k === 'shorts') {
+    lowerCloth(c.col, b, b + 9, w + 1, w + 2);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; line(-w, b + 3, w, b + 3); line(-w - 1, b + 6, w + 1, b + 6);
+    ink(1.4); line(0, b + 4, 0, b + 9);
+  } else if (c.k === 'rain') {
+    lowerCloth(c.col, b - 11, b, w + 0.5, w + 0.5);
+    lowerCloth(c.col, b, b + 10, w + 1, w + 6);
+    for (const y of [b - 7, b - 2, b + 4]) ellipse(0, y, 1.7, 1.7, '#3a86ff');
+  }
+}
+// 지붕 위에 (모자)
+function drawFitHat(fit, G) {
+  const h = OUTFIT.h[fit.h]; if (!h || !h.k) return;
+  const x = G.apex, y = G.peak;
+  ctx.save(); ctx.translate(x, y);
+  if (h.k === 'santa') {
+    ctx.beginPath(); ctx.moveTo(-12, 5); ctx.quadraticCurveTo(-4, -16, 14, -14); ctx.quadraticCurveTo(6, -4, 12, 5); ctx.closePath();
+    ctx.fillStyle = '#e63946'; ctx.fill(); ink(1.8); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(-14, 2, 28, 7, 3.5); ctx.fillStyle = '#fff'; ctx.fill(); ink(1.5); ctx.stroke();
+    ellipse(15, -14, 4, 4, '#fff'); ctx.beginPath(); ctx.arc(15, -14, 4, 0, Math.PI * 2); ink(1.3); ctx.stroke();
+  } else if (h.k === 'crown') {
+    ctx.beginPath(); ctx.moveTo(-12, 6); ctx.lineTo(-12, -6); ctx.lineTo(-6, 0); ctx.lineTo(0, -10); ctx.lineTo(6, 0); ctx.lineTo(12, -6); ctx.lineTo(12, 6); ctx.closePath();
+    ctx.fillStyle = '#ffd166'; ctx.fill(); ink(1.8); ctx.stroke();
+    ellipse(0, 2, 2.4, 2.4, '#e63946'); ellipse(-7, 3, 1.8, 1.8, '#4cc9f0'); ellipse(7, 3, 1.8, 1.8, '#57cc99');
+  } else if (h.k === 'straw') {
+    ctx.beginPath(); ctx.ellipse(0, 5, 22, 5.5, 0, 0, Math.PI * 2); ctx.fillStyle = '#e9c46a'; ctx.fill(); ink(1.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-10, 4); ctx.quadraticCurveTo(-10, -9, 0, -9); ctx.quadraticCurveTo(10, -9, 10, 4); ctx.closePath(); ctx.fillStyle = '#f4d58d'; ctx.fill(); ink(1.6); ctx.stroke();
+    ctx.beginPath(); ctx.rect(-10, -1, 20, 4); ctx.fillStyle = '#e63946'; ctx.fill();
+  } else if (h.k === 'beanie') {
+    ctx.beginPath(); ctx.moveTo(-12, 5); ctx.quadraticCurveTo(-12, -11, 0, -11); ctx.quadraticCurveTo(12, -11, 12, 5); ctx.closePath(); ctx.fillStyle = '#4cc9f0'; ctx.fill(); ink(1.8); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(-13, 1, 26, 7, 2); ctx.fillStyle = '#3a86ff'; ctx.fill(); ink(1.5); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; line(-6, -7, -6, 0); line(0, -9, 0, 0); line(6, -7, 6, 0);
+    ellipse(0, -13, 4.5, 4.5, '#fff'); ctx.beginPath(); ctx.arc(0, -13, 4.5, 0, Math.PI * 2); ink(1.3); ctx.stroke();
+  } else if (h.k === 'party') {
+    ctx.beginPath(); ctx.moveTo(-9, 5); ctx.lineTo(0, -20); ctx.lineTo(9, 5); ctx.closePath(); ctx.fillStyle = '#80ed99'; ctx.fill(); ink(1.8); ctx.stroke();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = 3; for (let k = -16; k < 6; k += 7) line(-12, k + 6, 12, k - 2); ctx.restore();
+    ellipse(0, -21, 3.5, 3.5, '#ffd166');
+  } else if (h.k === 'wizard') {
+    ctx.beginPath(); ctx.ellipse(0, 5, 18, 4.5, 0, 0, Math.PI * 2); ctx.fillStyle = '#5a3ea8'; ctx.fill(); ink(1.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-10, 4); ctx.quadraticCurveTo(-2, -14, 6, -26); ctx.quadraticCurveTo(4, -10, 10, 4); ctx.closePath(); ctx.fillStyle = '#7b5ccc'; ctx.fill(); ink(1.8); ctx.stroke();
+    const sv = ctx; starPath(1, -6, 4, 1.8); sv.fillStyle = '#ffd166'; sv.fill();
+  } else if (h.k === 'flower') {
+    ctx.translate(7, 8);
+    for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5; ellipse(Math.cos(a) * 4.5, Math.sin(a) * 4.5, 3.6, 3.6, '#ff8fab'); }
+    ellipse(0, 0, 2.8, 2.8, '#ffd166');
+  }
+  ctx.restore();
+}
+// 맨 앞 (꾸미기)
+function drawFitAcc(fit, G) {
+  const a = OUTFIT.a[fit.a]; if (!a || !a.k) return;
+  const front = G.dir === 'down', side = G.side;
+  if ((a.k === 'sun' || a.k === 'glasses') && (front || side)) {
+    const xs = front ? G.eyes : [G.sideEye];
+    for (const ex of xs) {
+      ctx.beginPath();
+      if (a.k === 'sun') { ctx.roundRect(ex - 7, G.ey - 5, 14, 10, 4); ctx.fillStyle = '#2b2b2b'; ctx.fill(); ink(1.5); ctx.stroke(); ellipse(ex - 3, G.ey - 2, 2.2, 1.2, 'rgba(255,255,255,0.55)'); }
+      else { ctx.arc(ex, G.ey, 7, 0, Math.PI * 2); ctx.fillStyle = 'rgba(200,235,255,0.25)'; ctx.fill(); ctx.strokeStyle = '#9c6644'; ctx.lineWidth = 2; ctx.stroke(); }
+    }
+    if (front) { ctx.strokeStyle = a.k === 'sun' ? '#2b2b2b' : '#9c6644'; ctx.lineWidth = 2; line(xs[0] + 6, G.ey - 2, xs[1] - 6, G.ey - 2); }
+  } else if (a.k === 'bow') {
+    const x = side ? 4 : 0, y = G.bot - 4;
+    ctx.fillStyle = '#e63946';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 8, y - 5); ctx.lineTo(x - 8, y + 5); ctx.closePath(); ctx.fill(); ink(1.4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y - 5); ctx.lineTo(x + 8, y + 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ellipse(x, y, 2.4, 2.4, '#ff8fab');
+  } else if (a.k === 'scarf') {
+    const w = G.BW / 2, y = G.bot - 8;
+    ctx.beginPath(); ctx.roundRect(-w - 2, y, G.BW + 4, 7, 3); ctx.fillStyle = '#4cc9f0'; ctx.fill(); ink(1.5); ctx.stroke();
+    ctx.beginPath(); ctx.rect(w - 11, y + 5, 7, 13); ctx.fillStyle = '#4cc9f0'; ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; for (let x = -w + 4; x < w; x += 7) line(x, y + 1, x, y + 6);
+  } else {
+    const hx = G.hand[0], hy = G.hand[1];
+    if (a.k === 'balloon') {
+      const t = performance.now() / 600, bx = hx + 8 + Math.sin(t) * 2, by = hy - 40;
+      ctx.strokeStyle = '#777'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(hx + 8, hy - 18, bx, by + 12); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(bx, by, 9, 11, 0, 0, Math.PI * 2); ctx.fillStyle = '#ff4d6d'; ctx.fill(); ink(1.5); ctx.stroke();
+      ellipse(bx - 3, by - 4, 2, 3, 'rgba(255,255,255,0.7)');
+    } else if (a.k === 'bouquet') {
+      ctx.beginPath(); ctx.moveTo(hx - 3, hy + 4); ctx.lineTo(hx + 3, hy + 4); ctx.lineTo(hx + 8, hy - 8); ctx.lineTo(hx - 8, hy - 8); ctx.closePath();
+      ctx.fillStyle = '#b5e48c'; ctx.fill(); ink(1.3); ctx.stroke();
+      for (const [dx, dy, c] of [[-5, -10, '#ff8fab'], [0, -13, '#ffd166'], [5, -10, '#c77dff']]) { ellipse(hx + dx, hy + dy, 3.6, 3.6, c); ctx.beginPath(); ctx.arc(hx + dx, hy + dy, 3.6, 0, Math.PI * 2); ink(1); ctx.stroke(); }
+    } else if (a.k === 'wand') {
+      ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 2.4; line(hx, hy, hx + 9, hy - 16);
+      starPath(hx + 10, hy - 19, 6.5, 3); ctx.fillStyle = '#ffd166'; ctx.fill(); ink(1.3); ctx.stroke();
+      const t = performance.now() / 300;
+      for (let k = 0; k < 3; k++) { const a2 = t + k * 2.1; ellipse(hx + 10 + Math.cos(a2) * 11, hy - 19 + Math.sin(a2) * 8, 1.4, 1.4, '#fff3b0'); }
+    }
+  }
+}
+
 // ---------- 토리 그리기 ----------
 function drawToriBase(p) {
   const step = p.moving ? Math.sin(p.walkT) : 0;
@@ -745,6 +934,11 @@ function drawToriBase(p) {
 
   const bodyBottom = -LEG + bob;
   const bodyTop = bodyBottom - BH;
+  const fit = p.fit && (p.fit.c || p.fit.h || p.fit.s || p.fit.a) ? p.fit : null;
+  const G = fit && { BW, BH, top: bodyTop, bot: bodyBottom, side, dir: p.dir, apex: side ? -3 : 0, peak: bodyTop - ROOF, ey: bodyTop + BH * 0.42, eyes: [-8, 9], sideEye: 5,
+    hand: side ? [-step * 3 + 8, bodyTop + BH * 0.55 + 4 + step * 4] : [BW / 2 + 9, bodyTop + BH * 0.55 - 3 - step * 4] };
+  if (fit) drawFitBack(fit, G);
+  curShoe = fit ? OUTFIT.s[fit.s] : null;
 
   // 다리 + 발 (가늘고 긴 다리)
   ink(2.2);
@@ -752,17 +946,18 @@ function drawToriBase(p) {
     for (const s of [-1, 1]) {
       const fx = s * step * 7, lift = Math.max(0, s * step) * 4;
       line(-2 * s * 0 + s * 3, bodyBottom, fx, -4 - lift);
-      shoe(fx, -lift, 1);
+      shoeStyled(fx, -lift, 1);
     }
   } else {
     const legs = [[-10, Math.max(0, step) * 5, -1], [10, Math.max(0, -step) * 5, 1]];
     for (const [lx, lift, d] of legs) {
       ink(2.2);
       line(lx, bodyBottom, lx, -4 - lift);
-      shoe(lx, -lift, d);
+      shoeStyled(lx, -lift, d);
     }
   }
 
+  curShoe = null;
   // 팔 (짧은 선)
   ink(2.2);
   const armY = bodyTop + BH * 0.55, swing = step * 4;
@@ -780,6 +975,7 @@ function drawToriBase(p) {
   ctx.strokeStyle = 'rgba(58,58,58,0.12)'; ctx.lineWidth = 1;
   for (let i = 0; i < 4; i++) line(BW / 2 - 3, bodyTop + 6 + i * 3, BW / 2 - 9, bodyTop + 10 + i * 3);
 
+  if (fit) drawFitClothes(fit, G);
   // 지붕 (세모)
   ctx.beginPath();
   ctx.moveTo(-BW / 2 - 2, bodyTop);
@@ -788,6 +984,7 @@ function drawToriBase(p) {
   ctx.closePath();
   ctx.fillStyle = p.roof || PAPER; ctx.fill(); ink(2.4); ctx.stroke();
 
+  if (fit) drawFitHat(fit, G);
   // 얼굴
   const ey = bodyTop + BH * 0.42;
   if (p.dir === 'down') {
@@ -798,9 +995,10 @@ function drawToriBase(p) {
     roundEye(5, ey, p.blink > 0);
     mouth(9, ey + 13);
   }
+  if (fit) drawFitAcc(fit, G);
   ctx.restore();
 
-  drawNameAndBubble(p.x, p.y + hop, p.name, p.sayT > 0 ? p.say : null, p.sayT, -LEG - BH - ROOF - 14);
+  drawNameAndBubble(p.x, p.y + hop, p.name, p.sayT > 0 ? p.say : null, p.sayT, -LEG - BH - ROOF - 14 - (fit && fit.h ? 14 : 0));
 }
 
 // ================= 토리를 닮은 친구 캐릭터 8명 =================
@@ -851,14 +1049,20 @@ function drawFriend(p) {
   ctx.translate(0, hop);
   if (p.dir === 'left') ctx.scale(-1, 1);
   const bodyBottom = -LEG + bob, bodyTop = bodyBottom - BH;
+  const fit = p.fit && (p.fit.c || p.fit.h || p.fit.s || p.fit.a) ? p.fit : null;
+  const G = fit && { BW, BH, top: bodyTop, bot: bodyBottom, side, dir: p.dir, apex: side ? -3 : 0, peak: bodyTop - RH, ey: bodyTop + BH * 0.4, eyes: [-8, 8], sideEye: 5,
+    hand: side ? [-step * 3 + 8, bodyTop + BH * 0.55 + 4 + step * 4] : [BW / 2 + 9, bodyTop + BH * 0.55 - 3 - step * 4] };
+  if (fit) drawFitBack(fit, G);
+  curShoe = fit ? OUTFIT.s[fit.s] : null;
 
   // 다리 + 발
   ink(2.2);
   if (side) {
-    for (const s of [-1, 1]) { const fx = s * step * 7, lift = Math.max(0, s * step) * 4; line(s * 3, bodyBottom, fx, -4 - lift); shoe(fx, -lift, 1); }
+    for (const s of [-1, 1]) { const fx = s * step * 7, lift = Math.max(0, s * step) * 4; line(s * 3, bodyBottom, fx, -4 - lift); shoeStyled(fx, -lift, 1); }
   } else {
-    for (const [lx, lift, d] of [[-10, Math.max(0, step) * 5, -1], [10, Math.max(0, -step) * 5, 1]]) { ink(2.2); line(lx, bodyBottom, lx, -4 - lift); shoe(lx, -lift, d); }
+    for (const [lx, lift, d] of [[-10, Math.max(0, step) * 5, -1], [10, Math.max(0, -step) * 5, 1]]) { ink(2.2); line(lx, bodyBottom, lx, -4 - lift); shoeStyled(lx, -lift, d); }
   }
+  curShoe = null;
   // 팔
   ink(2.2);
   const armY = bodyTop + BH * 0.55, swing = step * 4;
@@ -878,6 +1082,7 @@ function drawFriend(p) {
   ctx.fillStyle = bodyCol; ctx.fill(); ink(2.4); ctx.stroke();
   ctx.strokeStyle = 'rgba(58,58,58,0.12)'; ctx.lineWidth = 1;
   for (let i = 0; i < 4; i++) line(BW / 2 - 3, bodyTop + 6 + i * 3, BW / 2 - 9, bodyTop + 10 + i * 3);
+  if (fit) drawFitClothes(fit, G);
   // 지붕
   const L = -BW / 2 - 3, R = BW / 2 + 3;
   ctx.beginPath();
@@ -886,16 +1091,18 @@ function drawFriend(p) {
   else { ctx.moveTo(L + (st.roof === 'tall' ? 1 : 0), bodyTop); ctx.lineTo(side ? -3 : 0, bodyTop - RH); ctx.lineTo(R - (st.roof === 'tall' ? 1 : 0), bodyTop); ctx.closePath(); }
   ctx.fillStyle = roofCol; ctx.fill(); ink(2.4); ctx.stroke();
   const apex = side ? -3 : 0;
-  if (st.acc === 'ribbon') {
+  const hatOn = fit && fit.h;
+  if (st.acc === 'ribbon' && !hatOn) {
     ctx.fillStyle = '#e63946';
     ctx.beginPath(); ctx.moveTo(apex, bodyTop - RH); ctx.lineTo(apex - 11, bodyTop - RH - 7); ctx.lineTo(apex - 11, bodyTop - RH + 6); ctx.closePath(); ctx.fill(); ink(1.6); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(apex, bodyTop - RH); ctx.lineTo(apex + 11, bodyTop - RH - 7); ctx.lineTo(apex + 11, bodyTop - RH + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
     ellipse(apex, bodyTop - RH, 3, 3, '#ff8fab');
   }
-  if (st.acc === 'star') { starPath(apex, bodyTop - RH - 4, 9, 4); ctx.fillStyle = '#ffd166'; ctx.fill(); ink(1.6); ctx.stroke(); }
+  if (st.acc === 'star' && !hatOn) { starPath(apex, bodyTop - RH - 4, 9, 4); ctx.fillStyle = '#ffd166'; ctx.fill(); ink(1.6); ctx.stroke(); }
   if (st.roof === 'trap') { ctx.beginPath(); ctx.ellipse(0, bodyTop - RH + 1, BW * 0.32, 5, 0, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill(); ink(1.6); ctx.stroke(); }
   if (st.roof === 'dome') ellipse(0, bodyTop - RH * 0.5, 4, 4, 'rgba(255,255,255,0.7)');
 
+  if (fit) drawFitHat(fit, G);
   // 얼굴
   const ey = bodyTop + BH * 0.4, blink = (p.blink || 0) > 0;
   if (p.dir === 'down') {
@@ -916,8 +1123,9 @@ function drawFriend(p) {
     ctx.beginPath(); ctx.rect(-BW / 2 - 1, sy, BW + 2, 7); ctx.fillStyle = '#e63946'; ctx.fill(); ink(1.6); ctx.stroke();
     ctx.beginPath(); ctx.rect(BW / 2 - 12, sy + 6, 7, 12); ctx.fillStyle = '#e63946'; ctx.fill(); ctx.stroke();
   }
+  if (fit) drawFitAcc(fit, G);
   ctx.restore();
-  const extra = st.acc === 'ribbon' || st.acc === 'star' ? 10 : 0;
+  const extra = fit && fit.h ? 16 : st.acc === 'ribbon' || st.acc === 'star' ? 10 : 0;
   drawNameAndBubble(p.x, p.y + hop, p.name, p.sayT > 0 ? p.say : null, p.sayT, -LEG - BH - RH - 14 - extra);
 }
 function drawTori(p) { return p.t ? drawFriend(p) : drawToriBase(p); }
@@ -2547,8 +2755,9 @@ const cleanName = n => String(n || '').replace(/[\u0000-\u001f\u007f<>]/g, '').t
 let myChar = null;
 try { myChar = JSON.parse(localStorage.getItem('tori-char') || 'null'); } catch (e) {}
 function applyChar(c) {
-  myChar = { n: cleanName(c.n) || '토리', r: safeColor(c.r, ROOF_COLORS), b: safeColor(c.b, BODY_COLORS), t: cleanType(c.t) };
-  tori.name = myChar.n; tori.roof = myChar.r; tori.body = myChar.b; tori.t = myChar.t;
+  myChar = { n: cleanName(c.n) || '토리', r: safeColor(c.r, ROOF_COLORS), b: safeColor(c.b, BODY_COLORS), t: cleanType(c.t),
+    fit: cleanOutfit(c.fit !== undefined ? c.fit : myChar && myChar.fit) };
+  tori.name = myChar.n; tori.roof = myChar.r; tori.body = myChar.b; tori.t = myChar.t; tori.fit = myChar.fit;
 }
 const hadLocalChar = !!myChar;
 if (myChar) applyChar(myChar);
@@ -2577,7 +2786,7 @@ function drawPreview() {
   ctx = prevCtx;
   try {
     drawTori({ x: 0, y: 0, dir: 'down', moving: false, walkT: 0, idleT: 0, hop: 0, blink: 0,
-      name: cleanName(charName.value) || '토리', roof: draft.r, body: draft.b, t: draft.t, sayT: 0 });
+      name: cleanName(charName.value) || '토리', roof: draft.r, body: draft.b, t: draft.t, sayT: 0, fit: tori.fit });
   } finally { ctx = saved; }
 }
 let afterChar = null;
@@ -2624,6 +2833,91 @@ document.getElementById('charGo').onclick = () => {
   if (f) f();
 };
 document.getElementById('charBtn').onclick = e => { e.currentTarget.blur(); if (!uiOpen && !talk) openCharUI(); };
+
+// ----- 토리네 집 옷장 -----
+const homeBuilding = buildings.find(b => b.name === '토리네 집');
+doors.push({ kind: 'door', name: '토리네 집', x: homeBuilding.x, y: homeBuilding.y + 22, label: '👗 Space 옷장 열기', promptH: 75, action: () => openDress() });
+const DRESS_TABS = [['c', '👕 옷'], ['h', '🎩 모자'], ['s', '👟 신발'], ['a', '🕶️ 꾸미기']];
+const dressPrev = document.getElementById('dressPrev'), dpx = dressPrev.getContext('2d');
+let dress = null, dressRAF = 0;
+function dressChar(fit, extra) {
+  return { x: 0, y: 0, dir: 'down', moving: false, walkT: 0, idleT: performance.now() / 1000, hop: 0, blink: 0,
+    name: '', roof: tori.roof || PAPER, body: tori.body || PAPER, t: tori.t || 0, sayT: 0, fit, ...(extra || {}) };
+}
+function openDress() {
+  if (!myChar) return;
+  dress = { fit: cleanOutfit(tori.fit), tab: 'c', hop: 0, spin: 0 };
+  openUI('dressUI');
+  document.getElementById('dressMsg').textContent = '마음에 드는 걸 골라 입어 봐요! 다 고르면 💾 저장하고 입기를 눌러요.';
+  buildDressTabs(); buildDressGrid();
+  cancelAnimationFrame(dressRAF); dressRAF = requestAnimationFrame(dressLoop);
+}
+function buildDressTabs() {
+  const el = document.getElementById('dressTabs'); el.innerHTML = '';
+  for (const [k, label] of DRESS_TABS) {
+    const bt = document.createElement('button');
+    bt.className = 'btn' + (dress.tab === k ? ' main' : ''); bt.textContent = label;
+    bt.onclick = () => { dress.tab = k; buildDressTabs(); buildDressGrid(); };
+    el.appendChild(bt);
+  }
+}
+function buildDressGrid() {
+  const el = document.getElementById('dressGrid'); el.innerHTML = '';
+  const k = dress.tab;
+  OUTFIT[k].forEach((item, i) => {
+    const bt = document.createElement('button');
+    bt.className = 'dressItem' + (dress.fit[k] === i ? ' sel' : ''); bt.setAttribute('aria-label', item.n);
+    const cv = document.createElement('canvas'); cv.width = 96; cv.height = 112;
+    const g = cv.getContext('2d'), saved = ctx;
+    ctx = g;
+    try {
+      g.fillStyle = dress.fit[k] === i ? '#fff3e0' : '#fdf8ee'; g.fillRect(0, 0, 96, 112);
+      // 고른 칸이 잘 보이게 조금 크게
+      const zoom = k === 's' ? 1.25 : k === 'h' ? 0.95 : 0.85, oy = k === 's' ? 88 : k === 'h' ? 128 : 104;
+      g.translate(48, oy); g.scale(zoom, zoom);
+      drawTori(dressChar({ ...dress.fit, [k]: i }));
+    } finally { ctx = saved; }
+    const lab = document.createElement('span'); lab.textContent = item.n;
+    bt.appendChild(cv); bt.appendChild(lab);
+    bt.onclick = () => { dress.fit[k] = i; dress.hop = 1; sfx(true); buildDressGrid(); };
+    el.appendChild(bt);
+  });
+}
+function dressLoop(now) {
+  if (!dress || !document.getElementById('dressUI').classList.contains('show')) { dress = null; return; }
+  dressRAF = requestAnimationFrame(dressLoop);
+  const W = dressPrev.width, H = dressPrev.height;
+  dress.hop = Math.max(0, dress.hop - 0.03);
+  dpx.setTransform(1, 0, 0, 1, 0, 0);
+  // 방: 벽지 + 마루
+  dpx.fillStyle = '#fff1d6'; dpx.fillRect(0, 0, W, H);
+  dpx.fillStyle = '#ffe3b3'; for (let x = 10; x < W; x += 36) dpx.fillRect(x, 0, 14, H * 0.72);
+  dpx.fillStyle = '#d9a066'; dpx.fillRect(0, H * 0.72, W, H * 0.28);
+  dpx.strokeStyle = '#c48a52'; dpx.lineWidth = 2; for (let y = H * 0.72 + 18; y < H; y += 18) { dpx.beginPath(); dpx.moveTo(0, y); dpx.lineTo(W, y); dpx.stroke(); }
+  // 거울 테두리
+  dpx.strokeStyle = '#c9a46a'; dpx.lineWidth = 8; dpx.beginPath(); dpx.ellipse(W / 2, H * 0.47, W * 0.36, H * 0.4, 0, 0, Math.PI * 2); dpx.stroke();
+  const t = now / 1000;
+  for (let k = 0; k < 5; k++) { const a = t * 0.8 + k * 1.26; dpx.fillStyle = 'rgba(255,255,255,0.8)'; dpx.font = '16px sans-serif'; dpx.fillText('✦', W / 2 + Math.cos(a) * W * 0.4 - 6, H * 0.47 + Math.sin(a) * H * 0.42); }
+  const saved = ctx; ctx = dpx;
+  try { dpx.translate(W / 2, H * 0.86); dpx.scale(2.3, 2.3); drawTori(dressChar(dress.fit, { hop: dress.hop })); } finally { ctx = saved; }
+}
+function saveDress() {
+  if (!dress || !myChar) return;
+  myChar.fit = cleanOutfit(dress.fit); tori.fit = myChar.fit;
+  try { localStorage.setItem('tori-char', JSON.stringify(myChar)); } catch (e) {}
+  saveVillager(); sendPresence(true);
+  closeAllUI(); dress = null;
+  tori.say = '새 옷 어때? ✨'; tori.sayT = 3; tori.hop = 1; jingle();
+  toast('💾 옷을 저장했어요! 친구들도 내 새 옷을 볼 수 있어요.');
+}
+document.getElementById('dressSave').onclick = saveDress;
+document.getElementById('dressCancel').onclick = () => { closeAllUI(); dress = null; };
+document.getElementById('dressNone').onclick = () => { if (dress) { dress.fit = cleanOutfit(null); dress.hop = 1; buildDressGrid(); } };
+document.getElementById('dressRand').onclick = () => {
+  if (!dress) return;
+  for (const k of FIT_KEYS) dress.fit[k] = Math.floor(Math.random() * OUTFIT[k].length);
+  dress.hop = 1; jingle(); buildDressGrid();
+};
 
 // ----- 인사말 -----
 const chatBar = document.getElementById('chatBar');
@@ -2674,7 +2968,7 @@ function sendPresence(force) {
   if (!room || !myChar) return;
   const p = { v: 1, n: tori.name, r: tori.roof || PAPER, b: tori.body || PAPER, t: tori.t || 0, sc: scene,
     x: Math.round(tori.x), y: Math.round(tori.y), d: tori.dir, m: tori.moving ? (tori.running ? 2 : 1) : 0,
-    sled: tori.hasSled ? 1 : 0, say: mySay, g: myG || null };
+    sled: tori.hasSled ? 1 : 0, say: mySay, g: myG || null, fit: tori.fit || null };
   const key = JSON.stringify(p);
   if (!force && key === lastSent) return;
   lastSent = key;
@@ -2702,7 +2996,7 @@ function syncPeers(peers) {
     o.name = cleanName(s.n) || '친구';
     o.roof = safeColor(s.r, ROOF_COLORS); o.body = safeColor(s.b, BODY_COLORS); o.t = cleanType(s.t);
     o.hasSled = s.sled === 1;
-    o.id = pe.peer; o.g = cleanG(s.g); noticeWaiting(o);
+    o.id = pe.peer; o.g = cleanG(s.g); o.fit = cleanOutfit(s.fit); noticeWaiting(o);
     if (o.hasSled && !o.sled) o.sled = { x: o.x, y: o.y + 30 };
     if (!o.hasSled) o.sled = null;
     if (s.say && typeof s.say.t === 'string' && s.say.at !== o.sayAt) {
@@ -2744,7 +3038,7 @@ function pushOthers(objs) {
 // 주민 명부: 캐릭터를 만든 친구들 (Contributor 이상만 저장돼요)
 async function saveVillager() {
   if (!db || !myId || !myChar) return;
-  try { await db.doc('villagers/' + myId).set({ n: myChar.n, r: myChar.r, b: myChar.b, t: myChar.t, seen: Date.now() }); } catch (e) {}
+  try { await db.doc('villagers/' + myId).set({ n: myChar.n, r: myChar.r, b: myChar.b, t: myChar.t, fit: myChar.fit || cleanOutfit(null), seen: Date.now() }); } catch (e) {}
 }
 
 async function initOnline() {
@@ -2763,7 +3057,7 @@ async function initOnline() {
       db.collection('villagers').onSnapshot(snap => {
         villagers = snap.docs.map(doc => {
           const v = doc.data() || {};
-          return { id: doc.id, n: cleanName(v.n) || '주민', r: safeColor(v.r, ROOF_COLORS), b: safeColor(v.b, BODY_COLORS), t: cleanType(v.t), seen: Number(v.seen) || 0 };
+          return { id: doc.id, n: cleanName(v.n) || '주민', r: safeColor(v.r, ROOF_COLORS), b: safeColor(v.b, BODY_COLORS), t: cleanType(v.t), fit: cleanOutfit(v.fit), seen: Number(v.seen) || 0 };
         }).sort((a, b) => b.seen - a.seen);
         // 이 기기에 캐릭터가 없는데 명부에 내 캐릭터가 있으면 불러와요
         const mine = myId && villagers.find(v => v.id === myId);
@@ -3040,11 +3334,11 @@ const PW = 600, PH = 400;
 let play = null, playRAF = 0, playLast = 0;
 const playKeys = {};
 
-function meInfo() { return { id: myId, name: tori.name, roof: tori.roof || PAPER, body: tori.body || PAPER, t: tori.t || 0 }; }
+function meInfo() { return { id: myId, name: tori.name, roof: tori.roof || PAPER, body: tori.body || PAPER, t: tori.t || 0, fit: tori.fit }; }
 function infoOf(id) {
   if (id === myId) return meInfo();
   const o = others.get(id);
-  if (o) return { id, name: o.name, roof: o.roof, body: o.body, t: o.t };
+  if (o) return { id, name: o.name, roof: o.roof, body: o.body, t: o.t, fit: o.fit };
   return (play && play.names && play.names[id]) || { id, name: '친구', roof: PAPER, body: PAPER, t: 0 };
 }
 function drawCharOn(g, c, x, y, s, extra) {
