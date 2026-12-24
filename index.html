@@ -64,6 +64,30 @@
   addEventListener('load', () => { placeBtn(); setInterval(check, 1500); });
 })();
 </script>
+<script>
+// 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
+window.TORI_BUILD = '2026-12-24.2330';
+(function () {
+  const url = () => location.pathname + '?t=' + Date.now();
+  async function latest() {
+    try { const r = await fetch(url(), { cache: 'no-store' }); const t = await r.text(); const m = t.match(/TORI_BUILD = '([^']+)'/); return m ? m[1] : null; } catch (e) { return null; }
+  }
+  function reload(v) { try { sessionStorage.setItem('tori-reloaded', v); } catch (e) {} location.replace(location.pathname + '?v=' + encodeURIComponent(v) + location.hash); }
+  async function check(first) {
+    const v = await latest();
+    if (!v || v === window.TORI_BUILD) return;
+    let done = null; try { done = sessionStorage.getItem('tori-reloaded'); } catch (e) {}
+    if (first && done !== v) { reload(v); return; }   // 처음 열 때는 바로 새 버전으로
+    if (document.getElementById('newVer')) return;   // 놀고 있을 때는 알림만
+    const b = document.createElement('button'); b.id = 'newVer'; b.textContent = '✨ 새 버전이 나왔어요! 눌러서 새로 고침';
+    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:90px;z-index:99998;font:bold 17px sans-serif;padding:12px 18px;border-radius:18px;border:3px solid #c9a46a;background:#fff3d6;color:#3b2a1e;box-shadow:0 4px 0 #a88350;';
+    b.onclick = () => reload(v);
+    document.body.appendChild(b);
+  }
+  addEventListener('load', () => { check(true); setInterval(() => check(false), 5 * 60 * 1000); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(false); });
+})();
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -3482,7 +3506,7 @@ function updateFriendsUI() {
   h('b', '지금 마을에 있는 친구');
   h('div', `⭐ ${tori.name} (나)`);
   const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원', school: '학교', shall: '학교 복도', cls0: '영어반', cls1: '수학반', cls2: '한자반', cls3: '한글반', cls4: '과학반', culture: '문화센터', police: '경찰서' };
-  for (const o of here) h('div', `🙂 ${o.name} · ${where[o.scene] || '마을'}`);
+  for (const o of here) h('div', `🙂 ${o.name} · ${where[o.scene] || '마을'}${o.old ? ' · ⚠️ 예전 화면 (새로 고침 필요)' : ''}`);
   if (!room) h('div', '지금은 친구와 연결할 수 없어요. 인터넷 연결을 확인하거나 잠시 후 다시 들어와 봐요.', 'dim');
   else if (!here.length) h('div', '아직 아무도 없어요. 친구를 초대해 봐요!', 'dim');
   const list = villagers.filter(v => v.id !== myId);
@@ -3498,7 +3522,7 @@ function sendPresence(force) {
   if (!room || !myChar) return;
   const p = { v: 1, n: tori.name, r: tori.roof || PAPER, b: tori.body || PAPER, t: tori.t || 0, sc: scene,
     x: Math.round(tori.x), y: Math.round(tori.y), d: tori.dir, m: tori.moving ? (tori.running ? 2 : 1) : 0,
-    sled: tori.hasSled ? 1 : 0, vh: scene === 'village' && tori.veh ? (tori.veh === 'bike' ? 1 : 2) : 0, say: mySay, g: myG || null, fit: tori.fit || null };
+    sled: tori.hasSled ? 1 : 0, vh: scene === 'village' && tori.veh ? (tori.veh === 'bike' ? 1 : 2) : 0, say: mySay, g: myG || null, fit: tori.fit || null, bv: window.TORI_BUILD || '' };
   const key = JSON.stringify(p);
   if (!force && key === lastSent) return;
   lastSent = key;
@@ -3510,7 +3534,7 @@ function syncPeers(peers) {
   for (const pe of peers) {
     if (pe.sameTab || pe.kind !== 'viewer') continue;
     const s = pe.presence || {};
-    if (s.v !== 1 || typeof s.x !== 'number' || typeof s.y !== 'number') continue;
+    if (![0, 1, 2].includes(s.v) || typeof s.x !== 'number' || typeof s.y !== 'number') continue;   // 예전 버전 친구도 보여요
     seen.add(pe.peer);
     let o = others.get(pe.peer);
     if (!o) {
@@ -3527,6 +3551,7 @@ function syncPeers(peers) {
     o.roof = safeColor(s.r, ROOF_COLORS); o.body = safeColor(s.b, BODY_COLORS); o.t = cleanType(s.t);
     o.hasSled = s.sled === 1;
     o.veh = s.vh === 1 ? 'bike' : s.vh === 2 ? 'kick' : null;
+    o.old = s.bv !== window.TORI_BUILD;
     o.id = pe.peer; o.g = cleanG(s.g); o.fit = cleanOutfit(s.fit); noticeWaiting(o);
     if (o.hasSled && !o.sled) o.sled = { x: o.x, y: o.y + 30 };
     if (!o.hasSled) o.sled = null;
