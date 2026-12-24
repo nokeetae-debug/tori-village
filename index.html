@@ -1100,6 +1100,110 @@ function drawFitAcc(fit, G) {
   }
 }
 
+
+// ---------- 모자 가게 최신 유행 (토리포인트로 사요) ----------
+OUTFIT.c.push({ n: '보라 후드티', k: 'hoodie', col: '#9d4edd', p: 80 }, { n: '발레 튜튜', k: 'tutu', col: '#ffafcc', p: 100 }, { n: '축구 유니폼', k: 'soccer', col: '#1d4ed8', p: 120 },
+  { n: '멋쟁이 턱시도', k: 'tux', col: '#22223b', p: 150 }, { n: '색동 한복', k: 'hanbok', col: '#ff4d6d', p: 200 });
+OUTFIT.h.push({ n: '야구 모자', k: 'cap', col: '#e63946', p: 60 }, { n: '베레모', k: 'beret', col: '#9d0208', p: 80 }, { n: '고양이 귀', k: 'cat', p: 100 },
+  { n: '토끼 귀', k: 'bunny', p: 120 }, { n: '해적 모자', k: 'pirate', p: 150 });
+OUTFIT.a.push({ n: '아이스크림', k: 'cone', p: 50 }, { n: '진주 목걸이', k: 'pearl', p: 70 }, { n: '하트 안경', k: 'heart', p: 90 },
+  { n: '곰돌이 인형', k: 'teddy', p: 110 }, { n: '무지개 우산', k: 'umbrella', p: 150 });
+// 내 포인트, 산 물건, 물고기 바구니
+const POINTS = {
+  get pt() { try { return Math.max(0, Number(localStorage.getItem('tori-pt')) || 0); } catch (e) { return 0; } },
+  set pt(v) { try { localStorage.setItem('tori-pt', String(Math.max(0, Math.round(v)))); } catch (e) {} },
+  owned() { try { const a = JSON.parse(localStorage.getItem('tori-owned') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } },
+  own(k, i) { const a = this.owned(); if (!a.includes(k + i)) { a.push(k + i); try { localStorage.setItem('tori-owned', JSON.stringify(a)); } catch (e) {} } },
+  bag() { try { const b = JSON.parse(localStorage.getItem('tori-fishbag') || '{}'); return b && typeof b === 'object' ? b : {}; } catch (e) { return {}; } },
+  setBag(b) { try { localStorage.setItem('tori-fishbag', JSON.stringify(b)); } catch (e) {} },
+};
+function hasItem(k, i) { const it = OUTFIT[k][i]; return !!it && (!it.p || POINTS.owned().includes(k + i)); }
+const _drawFitClothes = drawFitClothes, _drawFitHat = drawFitHat, _drawFitAcc = drawFitAcc;
+drawFitClothes = function (fit, G) {
+  const c = OUTFIT.c[fit.c]; if (!c || !c.p) return _drawFitClothes(fit, G);
+  const w = G.BW / 2, b = G.bot;
+  if (c.k === 'hoodie') {
+    lowerCloth(c.col, b - 15, b + 3, w + 1, w + 2);
+    ctx.beginPath(); ctx.roundRect(-w * 0.55, b - 6, w * 1.1, 7, 2); ctx.fillStyle = '#7b2cbf'; ctx.fill(); ink(1.3); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; line(-3, b - 15, -3, b - 9); line(3, b - 15, 3, b - 9);
+  } else if (c.k === 'tutu') {
+    lowerCloth('#ffc8dd', b - 7, b, w + 0.5, w + 0.5);
+    for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(0, b + 3 + k * 2, w + 10 - k * 2, 4.5, 0, 0, Math.PI * 2); ctx.fillStyle = k % 2 ? '#ffc8dd' : c.col; ctx.fill(); ink(1.3); ctx.stroke(); }
+    ellipse(0, b - 4, 2.2, 2.2, '#fff');
+  } else if (c.k === 'soccer') {
+    lowerCloth(c.col, b - 15, b, w + 1, w + 1);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('10', 0, b - 7);
+    lowerCloth('#fff', b, b + 8, w + 1, w + 2); ink(1.3); line(0, b + 3, 0, b + 8);
+  } else if (c.k === 'tux') {
+    lowerCloth(c.col, b - 16, b + 2, w + 1, w + 1);
+    ctx.beginPath(); ctx.moveTo(-6, b - 16); ctx.lineTo(0, b - 4); ctx.lineTo(6, b - 16); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ink(1.2); ctx.stroke();
+    ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.moveTo(0, b - 14); ctx.lineTo(-5, b - 17); ctx.lineTo(-5, b - 11); ctx.closePath(); ctx.moveTo(0, b - 14); ctx.lineTo(5, b - 17); ctx.lineTo(5, b - 11); ctx.closePath(); ctx.fill();
+    ellipse(0, b - 8, 1.2, 1.2, '#fff'); ellipse(0, b - 3, 1.2, 1.2, '#fff');
+  } else if (c.k === 'hanbok') {
+    const cols = ['#ff4d6d', '#ffd166', '#57cc99', '#4cc9f0', '#c77dff'];
+    for (let k = 0; k < 5; k++) { ctx.fillStyle = cols[k]; ctx.fillRect(-w - 0.5 + k * (G.BW + 1) / 5, b - 13, (G.BW + 1) / 5 + 0.5, 7); }
+    ink(1.4); ctx.strokeRect(-w - 0.5, b - 13, G.BW + 1, 7);
+    lowerCloth('#ff8fab', b - 6, b + 16, w + 1, w + 9);
+    ctx.strokeStyle = '#e63946'; ctx.lineWidth = 2.2; line(0, b - 11, -5, b - 1); line(0, b - 11, 4, b - 2);
+  }
+};
+drawFitHat = function (fit, G) {
+  const h = OUTFIT.h[fit.h]; if (!h || !h.p) return _drawFitHat(fit, G);
+  ctx.save(); ctx.translate(G.apex, G.peak);
+  if (h.k === 'cap') {
+    ctx.beginPath(); ctx.moveTo(-11, 4); ctx.quadraticCurveTo(-11, -10, 0, -10); ctx.quadraticCurveTo(11, -10, 11, 4); ctx.closePath(); ctx.fillStyle = h.col; ctx.fill(); ink(1.8); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(10, 4, 11, 3.5, 0, 0, Math.PI * 2); ctx.fillStyle = '#b5171f'; ctx.fill(); ink(1.5); ctx.stroke();
+    ellipse(0, -10, 2.2, 2.2, '#fff'); ctx.fillStyle = '#fff'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('T', 0, -2);
+  } else if (h.k === 'beret') {
+    ctx.beginPath(); ctx.ellipse(2, -1, 16, 8, -0.15, 0, Math.PI * 2); ctx.fillStyle = h.col; ctx.fill(); ink(1.8); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; line(3, -9, 4, -13);
+  } else if (h.k === 'cat' || h.k === 'bunny') {
+    ctx.strokeStyle = '#2b2d42'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 8, 13, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      if (h.k === 'cat') { ctx.moveTo(s * 5, -2); ctx.lineTo(s * 12, -14); ctx.lineTo(s * 13, 1); }
+      else ctx.ellipse(s * 7, -13, 4.5, 12, s * 0.25, 0, Math.PI * 2);
+      ctx.closePath(); ctx.fillStyle = h.k === 'cat' ? '#2b2d42' : '#fff'; ctx.fill(); ink(1.6); ctx.stroke();
+      if (h.k === 'bunny') ellipse(s * 7, -12, 2, 7, '#ffafcc'); else { ctx.beginPath(); ctx.moveTo(s * 7, -2); ctx.lineTo(s * 11.5, -10); ctx.lineTo(s * 11.5, -1); ctx.closePath(); ctx.fillStyle = '#ffafcc'; ctx.fill(); }
+    }
+  } else if (h.k === 'pirate') {
+    ctx.beginPath(); ctx.moveTo(-20, 4); ctx.quadraticCurveTo(-14, -16, 0, -12); ctx.quadraticCurveTo(14, -16, 20, 4); ctx.quadraticCurveTo(0, -2, -20, 4); ctx.closePath();
+    ctx.fillStyle = '#22223b'; ctx.fill(); ink(1.8); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('☠', 0, -5);
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-17, 2); ctx.quadraticCurveTo(0, -4, 17, 2); ctx.stroke();
+  }
+  ctx.restore();
+};
+drawFitAcc = function (fit, G) {
+  const a = OUTFIT.a[fit.a]; if (!a || !a.p) return _drawFitAcc(fit, G);
+  const front = G.dir === 'down', side = G.side;
+  if (a.k === 'heart') {
+    if (!front && !side) return;
+    const xs = front ? G.eyes : [G.sideEye];
+    for (const ex of xs) { ctx.save(); ctx.translate(ex, G.ey); ctx.beginPath(); ctx.moveTo(0, 5); ctx.bezierCurveTo(-9, -1, -6, -9, 0, -4); ctx.bezierCurveTo(6, -9, 9, -1, 0, 5); ctx.fillStyle = '#ff4d6d'; ctx.fill(); ink(1.4); ctx.stroke(); ctx.restore(); }
+    if (front) { ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = 2; line(xs[0] + 6, G.ey - 2, xs[1] - 6, G.ey - 2); }
+  } else if (a.k === 'pearl') {
+    const w = G.BW / 2, y = G.top + 8;
+    for (let k = 0; k <= 8; k++) { const t = k / 8, x = -w + 4 + t * (G.BW - 8), yy = y + Math.sin(t * Math.PI) * 7; ellipse(x, yy, 2.2, 2.2, '#fff'); ctx.beginPath(); ctx.arc(x, yy, 2.2, 0, Math.PI * 2); ctx.strokeStyle = '#bbb'; ctx.lineWidth = 0.8; ctx.stroke(); }
+  } else {
+    const hx = G.hand[0], hy = G.hand[1];
+    if (a.k === 'cone') {
+      ctx.beginPath(); ctx.moveTo(hx - 5, hy - 6); ctx.lineTo(hx + 5, hy - 6); ctx.lineTo(hx, hy + 6); ctx.closePath(); ctx.fillStyle = '#e9c46a'; ctx.fill(); ink(1.3); ctx.stroke();
+      ellipse(hx, hy - 9, 6, 5, '#ffafcc'); ellipse(hx, hy - 15, 5, 4.5, '#fff3b0'); ctx.beginPath(); ctx.arc(hx, hy - 9, 6, 0, Math.PI * 2); ink(1.2); ctx.stroke();
+      ellipse(hx + 1, hy - 20, 1.8, 1.8, '#e63946');
+    } else if (a.k === 'teddy') {
+      const x = hx + 2, y = hy - 4;
+      for (const [dx, dy, r] of [[-5, -10, 3], [5, -10, 3], [0, -5, 6.5], [0, 5, 7]]) { ellipse(x + dx, y + dy, r, r, '#c68b59'); ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2); ink(1.1); ctx.stroke(); }
+      ellipse(x, y - 3, 2.6, 2, '#f1d3b3'); ellipse(x - 2.4, y - 7, 0.9, 0.9, INK); ellipse(x + 2.4, y - 7, 0.9, 0.9, INK);
+    } else if (a.k === 'umbrella') {
+      ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 2; line(hx, hy + 2, hx + 4, hy - 40);
+      const cols = ['#ff4d6d', '#ffd166', '#57cc99', '#4cc9f0', '#c77dff'], cx = hx + 4, cy = hy - 40;
+      for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 22, Math.PI + k * Math.PI / 5, Math.PI + (k + 1) * Math.PI / 5); ctx.closePath(); ctx.fillStyle = cols[k]; ctx.fill(); }
+      ctx.beginPath(); ctx.arc(cx, cy, 22, Math.PI, 0); ctx.closePath(); ink(1.5); ctx.stroke();
+    }
+  }
+};
+
 // ---------- 토리 그리기 ----------
 function drawToriBase(p) {
   const step = p.moving ? Math.sin(p.walkT) : 0;
@@ -1729,6 +1833,7 @@ function render() {
   if (scene === 'culture') return renderCulture();
   if (scene === 'police') return renderPolice();
   if (scene === 'beach') return renderBeach();
+  if (scene === 'hatshop') return renderHatShop();
   if (scene.startsWith('cls')) return renderClass();
   const vw = innerWidth, vh = innerHeight;
   const cam = {
@@ -3197,20 +3302,30 @@ function dressChar(fit, extra) {
 }
 const DRESS_TITLES = { c: '👕 옷장', h: '🎩 모자걸이', s: '👟 신발장', a: '💄 화장대' };
 const DRESS_MSGS = { c: '입고 싶은 옷을 골라 봐요!', h: '어떤 모자를 쓸까?', s: '오늘은 어떤 신발을 신을까?', a: '거울을 보며 예쁘게 꾸며 봐요!' };
-function openDress(only) {
+const SHOP_TABS = [['h', '🎩 모자'], ['c', '👕 옷'], ['a', '🕶️ 꾸미기']];
+function shopCost() { if (!dress || !dress.shop) return 0; let c = 0; for (const k of FIT_KEYS) if (!hasItem(k, dress.fit[k])) c += OUTFIT[k][dress.fit[k]].p; return c; }
+function shopRefresh() {
+  if (!dress || !dress.shop) return;
+  const c = shopCost(), pt = POINTS.pt;
+  document.getElementById('dressSave').textContent = c ? `🛍️ 사서 입기 (${c}P)` : '💾 입기';
+  document.getElementById('dressMsg').textContent = `💰 내 토리포인트: ${pt}P` + (c ? (c > pt ? `  ·  ${c - pt}P가 모자라요! 낚시한 물고기를 고기집에 가져다줘요 🐟` : `  ·  사고 나면 ${pt - c}P 남아요`) : '  ·  눌러서 입어 보고, 마음에 들면 사요!');
+}
+function openDress(only, shop) {
   if (!myChar) return;
-  dress = { fit: cleanOutfit(tori.fit), tab: only || 'c', only: only || null, hop: 0, spin: 0 };
-  document.getElementById('dressTitle').textContent = only ? DRESS_TITLES[only] : '👗 토리네 집 옷장';
-  document.getElementById('dressTabs').style.display = only ? 'none' : '';
+  dress = { fit: cleanOutfit(tori.fit), tab: only || 'c', only: shop ? null : only || null, shop: !!shop, hop: 0, spin: 0 };
+  document.getElementById('dressTitle').textContent = shop ? '🎩 토리 모자 가게' : only ? DRESS_TITLES[only] : '👗 토리네 집 옷장';
+  document.getElementById('dressTabs').style.display = only && !shop ? 'none' : '';
+  document.getElementById('dressRand').style.display = shop ? 'none' : '';
+  document.getElementById('dressSave').textContent = '💾 저장하고 입기';
   document.getElementById('dressNone').textContent = only ? '🧺 벗기' : '🧺 다 벗기';
   openUI('dressUI');
   document.getElementById('dressMsg').textContent = (only ? DRESS_MSGS[only] + ' ' : '마음에 드는 걸 골라 입어 봐요! ') + '다 고르면 💾 저장하고 입기를 눌러요.';
-  buildDressTabs(); buildDressGrid();
+  buildDressTabs(); buildDressGrid(); shopRefresh();
   cancelAnimationFrame(dressRAF); dressRAF = requestAnimationFrame(dressLoop);
 }
 function buildDressTabs() {
   const el = document.getElementById('dressTabs'); el.innerHTML = '';
-  for (const [k, label] of DRESS_TABS) {
+  for (const [k, label] of dress.shop ? SHOP_TABS : DRESS_TABS) {
     const bt = document.createElement('button');
     bt.className = 'btn' + (dress.tab === k ? ' main' : ''); bt.textContent = label;
     bt.onclick = () => { dress.tab = k; buildDressTabs(); buildDressGrid(); };
@@ -3221,6 +3336,7 @@ function buildDressGrid() {
   const el = document.getElementById('dressGrid'); el.innerHTML = '';
   const k = dress.tab;
   OUTFIT[k].forEach((item, i) => {
+    if (dress.shop ? !item.p : !hasItem(k, i)) return;
     const bt = document.createElement('button');
     bt.className = 'dressItem' + (dress.fit[k] === i ? ' sel' : ''); bt.setAttribute('aria-label', item.n);
     const cv = document.createElement('canvas'); cv.width = 96; cv.height = 112;
@@ -3235,7 +3351,8 @@ function buildDressGrid() {
     } finally { ctx = saved; }
     const lab = document.createElement('span'); lab.textContent = item.n;
     bt.appendChild(cv); bt.appendChild(lab);
-    bt.onclick = () => { dress.fit[k] = i; dress.hop = 1; sfx(true); buildDressGrid(); };
+    if (dress.shop) { const pr = document.createElement('span'); pr.style.cssText = 'display:block;font-size:11px;color:' + (hasItem(k, i) ? '#2d6a4f' : '#e76f51'); pr.textContent = hasItem(k, i) ? '✅ 내 거예요' : `💰 ${item.p}P`; bt.appendChild(pr); }
+    bt.onclick = () => { dress.fit[k] = dress.shop && dress.fit[k] === i ? 0 : i; dress.hop = 1; sfx(true); buildDressGrid(); shopRefresh(); };
     el.appendChild(bt);
   });
 }
@@ -3259,19 +3376,28 @@ function dressLoop(now) {
 }
 function saveDress() {
   if (!dress || !myChar) return;
+  let bought = 0;
+  if (dress.shop) {
+    const c = shopCost();
+    if (c > POINTS.pt) { shopRefresh(); toast(`💰 토리포인트가 ${c - POINTS.pt}P 모자라요! 바닷가에서 낚시해서 고기집에 물고기를 가져다줘요.`); return; }
+    for (const k of FIT_KEYS) if (!hasItem(k, dress.fit[k])) POINTS.own(k, dress.fit[k]);
+    POINTS.pt = POINTS.pt - c; bought = c;
+  }
+  for (const k of FIT_KEYS) if (!hasItem(k, dress.fit[k])) dress.fit[k] = 0;
   myChar.fit = cleanOutfit(dress.fit); tori.fit = myChar.fit;
   try { localStorage.setItem('tori-char', JSON.stringify(myChar)); } catch (e) {}
   saveVillager(); sendPresence(true);
   closeAllUI(); dress = null;
   tori.say = '새 옷 어때? ✨'; tori.sayT = 3; tori.hop = 1; jingle();
-  toast('💾 옷을 저장했어요! 친구들도 내 새 옷을 볼 수 있어요.');
+  toast(bought ? `🛍️ ${bought}P로 샀어요! 남은 포인트 ${POINTS.pt}P · 집 옷장에서도 입을 수 있어요.` : '💾 옷을 저장했어요! 친구들도 내 새 옷을 볼 수 있어요.');
+  if (scene === 'hatshop') goalEl.textContent = `🎩 진열대를 눌러 입어 보고 토리포인트로 사요! (💰 ${POINTS.pt}P)`;
 }
 document.getElementById('dressSave').onclick = saveDress;
 document.getElementById('dressCancel').onclick = () => { closeAllUI(); dress = null; };
-document.getElementById('dressNone').onclick = () => { if (!dress) return; if (dress.only) dress.fit[dress.only] = 0; else dress.fit = cleanOutfit(null); dress.hop = 1; buildDressGrid(); };
+document.getElementById('dressNone').onclick = () => { if (!dress) return; if (dress.only) dress.fit[dress.only] = 0; else if (dress.shop) dress.fit[dress.tab] = 0; else dress.fit = cleanOutfit(null); dress.hop = 1; buildDressGrid(); shopRefresh(); };
 document.getElementById('dressRand').onclick = () => {
   if (!dress) return;
-  for (const k of dress.only ? [dress.only] : FIT_KEYS) dress.fit[k] = Math.floor(Math.random() * OUTFIT[k].length);
+  for (const k of dress.only ? [dress.only] : FIT_KEYS) { const own = OUTFIT[k].map((_, i) => i).filter(i => hasItem(k, i)); dress.fit[k] = pick(own); }
   dress.hop = 1; jingle(); buildDressGrid();
 };
 
@@ -3316,8 +3442,8 @@ function exitHome() {
   if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y - 30; }
   goalEl.textContent = savedGoal;
 }
-function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : scene === 'school' ? schoolTargets : scene === 'shall' ? hallTargets : scene.startsWith('cls') ? clsTargets() : scene === 'culture' ? cultTargets : scene === 'police' ? policeTargets : scene === 'beach' ? beachTargets : []; }
-function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : scene === 'school' ? blockedInSchool : scene === 'shall' ? blockedInHall : scene.startsWith('cls') ? blockedInClass : scene === 'culture' ? blockedInCulture : scene === 'police' ? blockedInPolice : scene === 'beach' ? blockedInBeach : blockedForTori; }
+function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : scene === 'school' ? schoolTargets : scene === 'shall' ? hallTargets : scene.startsWith('cls') ? clsTargets() : scene === 'culture' ? cultTargets : scene === 'police' ? policeTargets : scene === 'beach' ? beachTargets : scene === 'hatshop' ? hatTargets : []; }
+function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : scene === 'school' ? blockedInSchool : scene === 'shall' ? blockedInHall : scene.startsWith('cls') ? blockedInClass : scene === 'culture' ? blockedInCulture : scene === 'police' ? blockedInPolice : scene === 'beach' ? blockedInBeach : scene === 'hatshop' ? blockedInHat : blockedForTori; }
 
 function homeLabel(text, x, y) {
   ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3510,7 +3636,7 @@ function updateFriendsUI() {
   const h = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; friendsPanel.appendChild(e); return e; };
   h('b', '지금 마을에 있는 친구');
   h('div', `⭐ ${tori.name} (나)`);
-  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원', school: '학교', shall: '학교 복도', cls0: '영어반', cls1: '수학반', cls2: '한자반', cls3: '한글반', cls4: '과학반', culture: '문화센터', police: '경찰서', beach: '바닷가' };
+  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원', school: '학교', shall: '학교 복도', cls0: '영어반', cls1: '수학반', cls2: '한자반', cls3: '한글반', cls4: '과학반', culture: '문화센터', police: '경찰서', beach: '바닷가', hatshop: '모자 가게' };
   for (const o of here) h('div', `🙂 ${o.name} · ${where[o.scene] || '마을'}${o.old ? ' · ⚠️ 예전 화면 (새로 고침 필요)' : ''}`);
   if (!room) h('div', '지금은 친구와 연결할 수 없어요. 인터넷 연결을 확인하거나 잠시 후 다시 들어와 봐요.', 'dim');
   else if (!here.length) h('div', '아직 아무도 없어요. 친구를 초대해 봐요!', 'dim');
@@ -3546,7 +3672,7 @@ function syncPeers(peers) {
       o = { x: s.x, y: s.y, walkT: 0, idleT: Math.random() * 5, blink: 0, blinkT: 2, hop: 0, say: null, sayT: 0, sayAt: 0, sled: null };
       others.set(pe.peer, o);
     }
-    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp', 'school', 'shall', 'cls0', 'cls1', 'cls2', 'cls3', 'cls4', 'culture', 'police', 'beach'].includes(s.sc) ? s.sc : 'village';
+    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp', 'school', 'shall', 'cls0', 'cls1', 'cls2', 'cls3', 'cls4', 'culture', 'police', 'beach', 'hatshop'].includes(s.sc) ? s.sc : 'village';
     if (sc !== o.scene) { o.x = s.x; o.y = s.y; }   // 다른 곳으로 들어가면 바로 그 자리로
     o.scene = sc;
     o.tx = Math.max(0, Math.min(WORLD.w, s.x)); o.ty = Math.max(0, Math.min(WORLD.h, s.y));
@@ -8372,6 +8498,7 @@ APT.fish = {
     else if (a.st === 'bite') {
       const f = pickFish(a.bob.d), size = f[5][1] ? Math.round(f[5][0] + Math.random() * (f[5][1] - f[5][0])) : 0;
       a.score += f[2]; a.got[f[1]] = (a.got[f[1]] || 0) + 1;
+      if (f[1] !== '낡은 장화') { const bag = POINTS.bag(); bag[f[1]] = (bag[f[1]] || 0) + 1; POINTS.setBag(bag); }
       a.card = { f, size, t: 0, big: f[2] >= 40 };
       a.st = 'idle'; a.bob = null; a.msg = f[1] === '낡은 장화' ? '에이~ 장화잖아! 😅' : `${f[1]}를 낚았다!`;
       if (music.ac) { if (f[2] >= 40) jingle(); else { pluck(79, music.ac.currentTime + 0.01, 0.12); pluck(84, music.ac.currentTime + 0.1, 0.15); } }
@@ -8379,7 +8506,7 @@ APT.fish = {
   },
   tick(a, dt) {
     a.t -= dt; a.el += dt;
-    if (a.t <= 0 && !a.card) { a.t = 0; const kinds = Object.keys(a.got).filter(k => k !== '낡은 장화').length; aptEnd(a.score, '점', a.score >= 200 ? `🏆 낚시왕! 물고기 ${kinds}종류` : `🎣 물고기 ${kinds}종류를 낚았어요!`); return; }
+    if (a.t <= 0 && !a.card) { a.t = 0; const kinds = Object.keys(a.got).filter(k => k !== '낡은 장화').length; aptEnd(a.score, '점', (a.score >= 200 ? `🏆 낚시왕! 물고기 ${kinds}종류` : `🎣 물고기 ${kinds}종류를 낚았어요!`) + ' 🧺 고기집에 가져다주면 토리포인트!'); return; }
     if (a.card) { a.card.t += dt; if (a.card.t > 2.2) a.card = null; return; }
     const b = a.bob;
     if (a.st === 'cast') { b.fly += dt * 2.2; if (b.fly >= 1) { a.st = 'wait'; a.wait = 1.2 + Math.random() * 2.2 + b.d * 1.5; a.msg = '두근두근… 기다려요'; } }
@@ -8430,6 +8557,173 @@ APT.fish = {
     }
   },
 };
+
+
+// ================= 모자 가게 안 + 고기집 (토리포인트) =================
+const hatBuilding = buildings.find(b => b.name === '모자 가게');
+hatBuilding.sign = ['모자 가게는 모자, 옷, 꾸미기를 파는 곳이에요 🎩', '토리포인트로 최신 유행을 살 수 있어요!'];
+doors.push({ kind: 'door', name: '모자 가게', x: hatBuilding.x, y: hatBuilding.y + 22, label: '🚪 Space 들어가기', promptH: 75, action: () => enterHatShop() });
+const meatBuilding = buildings.find(b => b.name === '고기집');
+meatBuilding.sign = ['고기집은 물고기나 생선을 구워 사람들에게 주는 데예요.', '바닷가에서 낚은 물고기를 가져다주면 토리포인트를 줘요! 🐟'];
+doors.push({ kind: 'door', name: '고기집', x: meatBuilding.x, y: meatBuilding.y + 22, label: '🐟 Space 물고기 가져다주기', promptH: 75, action: () => openFishSell() });
+
+// ----- 고기집: 물고기 → 토리포인트 -----
+const fishUI = document.createElement('div');
+fishUI.id = 'fishUI'; fishUI.className = 'overlay';
+fishUI.innerHTML = '<div class="panel" style="max-width:420px"><h2>🐟 고기집 요리사</h2><div id="fishSay" class="msg" style="margin-bottom:10px"></div><div id="fishList" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px"></div><div id="fishTotal" class="msg" style="font-weight:bold"></div><div class="tools"><button class="btn" id="fishClose">닫기</button><button class="btn main" id="fishGive">🧺 모두 주고 포인트 받기</button></div></div>';
+document.body.appendChild(fishUI);
+function fishPrice(nm) { const f = FISHES.find(ff => ff[1] === nm); return f && nm !== '낡은 장화' ? f[2] : 0; }
+function openFishSell() {
+  const bag = POINTS.bag(), names = Object.keys(bag).filter(k => bag[k] > 0 && fishPrice(k));
+  const list = document.getElementById('fishList'); list.innerHTML = '';
+  let total = 0;
+  for (const nm of names) {
+    const f = FISHES.find(ff => ff[1] === nm), n = bag[nm], p = fishPrice(nm) * n; total += p;
+    const d = document.createElement('div');
+    d.style.cssText = 'border:3px solid #e6d3b0;border-radius:12px;background:#fff;padding:6px 2px;text-align:center;font:bold 13px "Malgun Gothic",sans-serif;color:#6b4a2b';
+    d.innerHTML = `<div style="font-size:30px">${f[0]}</div>${nm} ×${n}<br><span style="color:#e76f51">${p}P</span>`;
+    list.appendChild(d);
+  }
+  document.getElementById('fishSay').textContent = names.length ? '우와, 싱싱한 물고기네! 맛있게 구워서 마을 사람들한테 나눠 줄게. 고마워! 🔥' : '바구니가 비어 있구나! 바닷가 부두에서 낚시를 하고 물고기를 가져다주렴. 🎣';
+  document.getElementById('fishTotal').textContent = `💰 지금 내 토리포인트: ${POINTS.pt}P` + (total ? `  →  받을 포인트: +${total}P` : '');
+  const gv = document.getElementById('fishGive'); gv.style.display = total ? '' : 'none';
+  gv.onclick = () => {
+    POINTS.pt = POINTS.pt + total; POINTS.setBag({}); closeAllUI(); jingle();
+    tori.say = `토리포인트 +${total}! 모자 가게에 가 볼까? 🎩`; tori.sayT = 3; tori.hop = 1;
+    toast(`💰 토리포인트 +${total}P! (모두 ${POINTS.pt}P) 모자 가게에서 쓸 수 있어요.`);
+  };
+  openUI('fishUI');
+}
+document.getElementById('fishClose').onclick = () => closeAllUI();
+
+// ----- 모자 가게 안 -----
+const HAT_COUNTER = { x1: 90, x2: 300, y1: 505, y2: 545 };
+const HAT_CASE = { x1: 600, x2: 820, y1: 470, y2: 505 };
+const mannequins = [370, 465, 560].map((x, i) => ({ x, y: 372, t: [1, 3, 5][i], roof: '#f1f1f1', body: '#ffffff', name: '', dir: 'down', moving: false, walkT: 0, idleT: 0, hop: 0, blink: 0, blinkT: 99, sayT: 0,
+  fit: { c: [8, 10, 11][i], h: [8, 9, 11][i], s: 0, a: 0 } }));
+const designer = { kind: 'npc', name: '디자이너 루루', x: 195, y: 488, t: 6, roof: '#ff8fa3', body: '#fff0f3', fit: { c: 9, h: 9, s: 5, a: 9 }, blink: 0, blinkT: 2, talking: false, walkT: 0, idleT: 0, moving: false, dir: 'down', hop: 0, sayT: 0, promptH: 130, range: 85,
+  lines: () => [`어서 오세요~ 토리 모자 가게예요! 지금 토리포인트는 ${POINTS.pt}P예요 💖`, '이번 시즌 최신 유행: 고양이 귀, 해적 모자, 색동 한복, 무지개 우산!', '왼쪽은 모자, 가운데는 옷, 오른쪽 유리장은 꾸미기예요. 눌러서 입어 보고 사 가요!', '포인트가 모자라면 바닷가에서 낚시해서 고기집에 물고기를 가져다줘요 🐟'] };
+const hatTargets = [
+  designer,
+  { kind: 'furn', name: '모자 진열대', x: 165, y: 345, range: 80, promptH: 50, label: '🎩 Space 모자 사기', action: () => openDress('h', true), hit: (x, y) => x > 30 && x < 300 && y > 60 && y < 370 },
+  { kind: 'furn', name: '옷 진열대', x: 465, y: 400, range: 80, promptH: 135, label: '👕 Space 옷 사기', action: () => openDress('c', true), hit: (x, y) => x > 320 && x < 610 && y > 60 && y < 385 },
+  { kind: 'furn', name: '꾸미기 진열장', x: 710, y: 525, range: 80, promptH: 70, label: '🕶️ Space 꾸미기 사기', action: () => openDress('a', true), hit: (x, y) => x > HAT_CASE.x1 && x < HAT_CASE.x2 && y > HAT_CASE.y1 - 70 && y < HAT_CASE.y2 + 10 },
+  { kind: 'furn', name: '거울', x: 675, y: 345, range: 55, promptH: 50, label: '🪞 Space 내 옷 갈아입기', action: () => openDress(), hit: (x, y) => x > 625 && x < 725 && y > 80 && y < 360 },
+  { kind: 'door', name: '문', x: 930, y: 345, range: 60, promptH: 60, label: '🚪 Space 나가기', action: () => exitHatShop(), hit: (x, y) => x > 880 && y > 120 && y < 360 },
+];
+function blockedInHat(x, y) {
+  if (x > 330 && x < 600 && y < 385) return true;
+  if (x > HAT_COUNTER.x1 - 6 && x < HAT_COUNTER.x2 + 6 && y > HAT_COUNTER.y1 - 30 && y < HAT_COUNTER.y2 + 4) return true;
+  if (x > HAT_CASE.x1 - 6 && x < HAT_CASE.x2 + 6 && y > HAT_CASE.y1 - 22 && y < HAT_CASE.y2 + 4) return true;
+  return false;
+}
+function enterHatShop() {
+  scene = 'hatshop'; moveTo = null;
+  tori.worldX = tori.x; tori.worldY = tori.y;
+  tori.x = 900; tori.y = 420; tori.dir = 'left';
+  const rito = npcs[0]; rito.x = 950; rito.y = 450;
+  if (tori.sled) { tori.sled.x = tori.x + 30; tori.sled.y = tori.y + 30; }
+  savedGoal = goalEl.textContent;
+  goalEl.textContent = `🎩 진열대를 눌러 입어 보고 토리포인트로 사요! (💰 ${POINTS.pt}P)`;
+  tori.say = '우와, 예쁜 게 엄청 많다! ✨'; tori.sayT = 2;
+}
+function exitHatShop() {
+  scene = 'village'; moveTo = null;
+  tori.x = hatBuilding.x; tori.y = hatBuilding.y + 40; tori.dir = 'down';
+  const rito = npcs[0]; rito.x = tori.x - 55; rito.y = tori.y + 10;
+  if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y - 30; }
+  goalEl.textContent = savedGoal;
+}
+function hatOnStand(i, x, y, s) {   // 진열대 위 모자 하나
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.beginPath(); ctx.ellipse(0, 10, 12, 4, 0, 0, Math.PI * 2); ctx.fillStyle = '#e0c3a0'; ctx.fill(); ink(1.2); ctx.stroke();
+  drawFitHat({ c: 0, h: i, s: 0, a: 0 }, { apex: 0, peak: 4 });
+  ctx.restore();
+}
+function priceTag(x, y, p) {
+  ctx.beginPath(); ctx.roundRect(x - 16, y - 8, 32, 15, 5); ctx.fillStyle = '#fff'; ctx.fill(); ink(1.2); ctx.stroke();
+  ctx.fillStyle = '#e76f51'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p + 'P', x, y);
+  ctx.textBaseline = 'alphabetic';
+}
+function renderHatShop() {
+  const vw = innerWidth, vh = innerHeight, t = performance.now() / 1000;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#3b2a1e'; ctx.fillRect(0, 0, vw, vh);
+  const s = Math.min(vw / ROOM.w, vh / ROOM.h);
+  ctx.translate((vw - ROOM.w * s) / 2, (vh - ROOM.h * s) / 2); ctx.scale(s, s);
+  view = { ox: (vw - ROOM.w * s) / 2, oy: (vh - ROOM.h * s) / 2, s };
+  // 벽: 분홍 줄무늬
+  ctx.fillStyle = '#fff0f3'; ctx.fillRect(0, 0, ROOM.w, ROOM.floorY);
+  ctx.fillStyle = '#ffe0e9'; for (let x = 0; x < ROOM.w; x += 40) ctx.fillRect(x, 0, 20, ROOM.floorY);
+  // 바닥: 체크무늬 나무
+  ctx.fillStyle = '#f2d2a9'; ctx.fillRect(0, ROOM.floorY, ROOM.w, ROOM.h - ROOM.floorY);
+  ctx.fillStyle = '#e8c08f'; for (let y = ROOM.floorY; y < ROOM.h; y += 40) for (let x = ((y - ROOM.floorY) / 40 % 2) * 40; x < ROOM.w; x += 80) ctx.fillRect(x, y, 40, 40);
+  ctx.fillStyle = '#ff8fa3'; ctx.fillRect(0, ROOM.floorY - 12, ROOM.w, 14); ink(2.5); line(0, ROOM.floorY + 2, ROOM.w, ROOM.floorY + 2);
+  // 동그란 러그
+  ellipse(470, 560, 170, 50, '#ffc8dd'); ctx.beginPath(); ctx.ellipse(470, 560, 150, 40, 0, 0, Math.PI * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.setLineDash([8, 8]); ctx.stroke(); ctx.setLineDash([]);
+  // 현판
+  ctx.beginPath(); ctx.roundRect(330, 8, 340, 40, 14); ctx.fillStyle = '#ff8fa3'; ctx.fill(); ink(2.4); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 20px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🎩 토리 모자 가게 · 최신 유행', 500, 35);
+  // 왼쪽: 모자 선반 3단
+  const hats = OUTFIT.h.map((h, i) => i).filter(i => OUTFIT.h[i].p);
+  const oldHats = [2, 3, 6];
+  for (let r = 0; r < 3; r++) {
+    const y = 120 + r * 80;
+    ctx.fillStyle = '#c08552'; ctx.fillRect(40, y + 14, 250, 10); ink(2); ctx.strokeRect(40, y + 14, 250, 10);
+    const row = r === 0 ? hats.slice(0, 3) : r === 1 ? hats.slice(3) : oldHats;
+    row.forEach((hi, k) => { const x = 80 + k * (row.length === 2 ? 110 : 85) + (row.length === 2 ? 30 : 0); hatOnStand(hi, x, y, 1.5); if (OUTFIT.h[hi].p) priceTag(x, y + 34, OUTFIT.h[hi].p); });
+  }
+  ctx.fillStyle = '#ff4d6d'; ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.fillText('NEW! 모자', 165, 90);
+  // 가운데: 옷걸이 봉
+  ctx.strokeStyle = '#9c6644'; ctx.lineWidth = 6; line(330, 110, 600, 110); line(340, 110, 340, 290); line(590, 110, 590, 290);
+  const cols = ['#9d4edd', '#ffafcc', '#1d4ed8', '#22223b', '#ff4d6d', '#ffd166'];
+  cols.forEach((c, k) => { const x = 370 + k * 40; ctx.strokeStyle = '#555'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, 118, 5, Math.PI, 0); ctx.stroke(); line(x, 118, x, 124);
+    ctx.beginPath(); ctx.moveTo(x - 16, 130); ctx.lineTo(x, 124); ctx.lineTo(x + 16, 130); ctx.lineTo(x + 14, 175); ctx.lineTo(x - 14, 175); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ink(1.6); ctx.stroke(); });
+  ctx.fillStyle = '#ff4d6d'; ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.fillText('NEW! 옷', 465, 96);
+  // 거울
+  ctx.beginPath(); ctx.ellipse(675, 180, 42, 90, 0, 0, Math.PI * 2); ctx.fillStyle = '#dff3ff'; ctx.fill(); ctx.strokeStyle = '#c9a46a'; ctx.lineWidth = 8; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 4; line(655, 130, 645, 160); line(668, 120, 652, 170);
+  ctx.fillStyle = INK; ctx.font = 'bold 12px "Malgun Gothic", sans-serif'; ctx.fillText('🪞 내 옷장', 675, 290);
+  // 포인트 판
+  ctx.beginPath(); ctx.roundRect(745, 90, 120, 100, 12); ctx.fillStyle = '#fff8e1'; ctx.fill(); ink(2.2); ctx.stroke();
+  ctx.fillStyle = '#6b4a2b'; ctx.font = 'bold 13px "Malgun Gothic", sans-serif'; ctx.fillText('내 토리포인트', 805, 115);
+  ctx.fillStyle = '#e76f51'; ctx.font = 'bold 26px sans-serif'; ctx.fillText(`💰${POINTS.pt}`, 805, 152);
+  ctx.fillStyle = '#6b4a2b'; ctx.font = '11px "Malgun Gothic", sans-serif'; ctx.fillText('🐟 고기집에서 모아요', 805, 178);
+  // 반짝이
+  for (let k = 0; k < 6; k++) { const a = t + k; ctx.fillStyle = `rgba(255,143,163,${0.4 + Math.sin(a * 2) * 0.3})`; ctx.font = '14px sans-serif'; ctx.fillText('✦', 60 + k * 150, 62 + Math.sin(a) * 4); }
+  // 문
+  ctx.beginPath(); ctx.roundRect(890, 120, 90, 182, [8, 8, 0, 0]); ctx.fillStyle = '#ff8fa3'; ctx.fill(); ink(3); ctx.stroke();
+  ctx.beginPath(); ctx.arc(935, 175, 24, 0, Math.PI * 2); ctx.fillStyle = '#dff3ff'; ctx.fill(); ink(2); ctx.stroke(); ellipse(968, 220, 5, 5, '#ffd166');
+  const objs = [];
+  for (const m of mannequins) objs.push({ y: m.y, draw: () => { ctx.strokeStyle = '#9c6644'; ctx.lineWidth = 3; line(m.x, m.y, m.x, m.y + 8); ellipse(m.x, m.y + 8, 16, 4, '#9c6644'); drawTori(m); priceTag(m.x, m.y + 22, OUTFIT.c[m.fit.c].p); } });
+  objs.push({ y: HAT_COUNTER.y2, draw: () => {
+    const d = HAT_COUNTER; ellipse((d.x1 + d.x2) / 2, d.y2 + 4, (d.x2 - d.x1) / 2 + 6, 8, 'rgba(0,0,0,0.15)');
+    ctx.beginPath(); ctx.roundRect(d.x1, d.y1 - 36, d.x2 - d.x1, 76, [10, 10, 0, 0]); ctx.fillStyle = '#ff8fa3'; ctx.fill(); ink(2.4); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💖 계산대', (d.x1 + d.x2) / 2, d.y1 + 10);
+    ctx.font = '22px sans-serif'; ctx.fillText('🛍️', d.x1 + 28, d.y1 - 40); ctx.fillText('🎀', d.x2 - 28, d.y1 - 40);
+  } });
+  objs.push({ y: HAT_CASE.y2, draw: () => {
+    const d = HAT_CASE; ellipse((d.x1 + d.x2) / 2, d.y2 + 4, (d.x2 - d.x1) / 2 + 6, 8, 'rgba(0,0,0,0.15)');
+    ctx.beginPath(); ctx.rect(d.x1, d.y1 - 30, d.x2 - d.x1, 60); ctx.fillStyle = '#c08552'; ctx.fill(); ink(2.2); ctx.stroke();
+    ctx.beginPath(); ctx.rect(d.x1 + 6, d.y1 - 70, d.x2 - d.x1 - 12, 44); ctx.fillStyle = 'rgba(200,235,255,0.55)'; ctx.fill(); ink(2); ctx.stroke();
+    const acc = OUTFIT.a.map((a, i) => i).filter(i => OUTFIT.a[i].p);
+    acc.forEach((ai, k) => {
+      const x = d.x1 + 30 + k * 40, y = d.y1 - 40;
+      ctx.save(); ctx.translate(x, y); ctx.scale(0.9, 0.9);
+      const G = { dir: 'down', side: false, eyes: [-7, 7], ey: 0, sideEye: 0, BW: 30, BH: 30, top: -12, bot: 18, hand: [0, 12] };
+      drawFitAcc({ c: 0, h: 0, s: 0, a: ai }, G); ctx.restore();
+      priceTag(x, d.y1 + 6, OUTFIT.a[ai].p);
+    });
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 3; line(d.x1 + 14, d.y1 - 64, d.x1 + 30, d.y1 - 34);
+    ctx.fillStyle = '#ff4d6d'; ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('NEW! 꾸미기', (d.x1 + d.x2) / 2, d.y1 - 78);
+  } });
+  objs.push({ y: designer.y, draw: () => { blinkTick(designer, 1 / 60); designer.idleT += 1 / 60; drawTori(designer); } });
+  objs.push({ y: tori.y, draw: () => drawTori(tori) }, { y: npcs[0].y, draw: () => drawRito(npcs[0]) });
+  if (tori.sled) objs.push({ y: tori.sled.y, draw: () => drawSled(tori.sled) });
+  pushOthers(objs);
+  objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
+  if (!talk && tori.sayT <= 0) { const tg = nearestTarget(); if (tg) drawPrompt(tg); }
+}
 
 // ================= 소방서 안 + 불끄기 =================
 const fireBuilding = buildings.find(b => b.name === '소방서');
