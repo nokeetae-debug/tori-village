@@ -7263,16 +7263,24 @@ function startShow(k) {
   if (P.cast.t) Object.assign(THEA.actors.t, { t: tori.t || 0, roof: tori.roof || PAPER, body: tori.body || PAPER, fit: tori.fit || THEA.actors.t.fit, name: tori.name || '토리' });
   sitDown();
   try { setBookMusic(P.music); } catch (e) {}
-  goalEl.textContent = `🎭 "${P.title}" 공연 중! 무대를 톡: 다음 대사 · 바닥을 톡: 일어나기`;
+  goalEl.textContent = `🎭 "${P.title}" 공연 중! 무대를 톡: 다음 대사 · 다른 곳을 톡: 일어나기`;
 }
 function sitDown() {
   const s = TSEATS[MY_SEAT];
   moveTo = null; tori.x = s.x; tori.y = s.y - 6; tori.dir = 'up'; tori.watching = true;
   const r = npcs[0], rs = TSEATS[RITO_SEAT]; r.x = rs.x; r.y = rs.y - 6;
 }
+function standUp() {   // 자리에서 일어나 의자 앞 통로로 나와요 (의자 안에 갇히지 않게)
+  if (!tori.watching) return;
+  tori.watching = false;
+  const s = TSEATS[MY_SEAT];
+  tori.x = s.x; tori.y = s.y + 26; tori.dir = 'down';
+  const r = npcs[0]; r.x = s.x + 70; r.y = s.y + 30;
+}
 function stopShow(msg) {
+  standUp();
   if (!THEA.play) return;
-  THEA.play = null; THEA.phase = 'idle'; THEA.line = null; tori.watching = false;
+  THEA.play = null; THEA.phase = 'idle'; THEA.line = null;
   try { setBookMusic(null); } catch (e) {}
   try { if (canSpeak()) speechSynthesis.cancel(); } catch (e) {}
   goalEl.textContent = '🎭 객석 "내 자리"에 앉으면 연극을 볼 수 있어요';
@@ -7315,7 +7323,8 @@ function theaTick(dt) {
   if (!P) { THEA.curtain = Math.max(0, THEA.curtain - dt * 0.8); return; }
   // 자리에서 일어나면 그만 봐요
   const s = TSEATS[MY_SEAT];
-  if (Math.hypot(tori.x - s.x, tori.y - (s.y - 6)) > 4) { stopShow('연극 그만 볼래요!'); return; }
+  const wantMove = keys.KeyA || keys.ArrowLeft || keys.KeyD || keys.ArrowRight || keys.KeyW || keys.ArrowUp || keys.KeyS || keys.ArrowDown || joy.mag > 0.3;
+  if (wantMove || Math.hypot(tori.x - s.x, tori.y - (s.y - 6)) > 4) { stopShow('연극 그만 볼래요!'); return; }
   tori.dir = 'up';
   for (const a of Object.values(THEA.actors)) {
     blinkTick(a, dt); a.idleT += dt; if (a.hop > 0) a.hop = Math.max(0, a.hop - dt * 2.2); a.talk = Math.max(0, (a.talk || 0) - dt);
@@ -7339,7 +7348,7 @@ function theaTick(dt) {
 }
 function theaTap(w) {   // 연극 중에 무대나 자막을 톡: 다음 대사 / 바닥을 톡: 일어나기
   if (scene !== 'culture' || !THEA.play) return false;
-  if (w && w.y > 470) { stopShow('연극 그만 볼래요!'); return false; }
+  if (w && !(w.x > STAGE.x1 - 40 && w.x < STAGE.x2 + 40 && w.y < 470)) { stopShow('연극 그만 볼래요!'); return false; }
   if (THEA.phase === 'run' && THEA.t > 0.5) { THEA.step++; runStep(); }
   return true;
 }
@@ -7385,6 +7394,7 @@ const cultTargets = [
   { kind: 'door', name: '문', x: 930, y: 345, range: 60, promptH: 60, label: '🚪 Space 나가기', action: () => exitCulture(), hit: (x, y) => x > 880 && y > 120 && y < 360 },
 ];
 function blockedInCulture(x, y) {
+  if (tori.watching) return false;
   for (const s of TSEATS) if (Math.abs(x - s.x) < 34 && y > s.y - 20 && y < s.y + 6) return true;
   if (y < 348 && x > STAGE.x1 - 10 && x < STAGE.x2 + 10) return true;   // 무대 위로는 못 올라가요
   return false;
