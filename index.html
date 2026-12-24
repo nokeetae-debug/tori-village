@@ -3498,7 +3498,7 @@ function sendPresence(force) {
   if (!room || !myChar) return;
   const p = { v: 1, n: tori.name, r: tori.roof || PAPER, b: tori.body || PAPER, t: tori.t || 0, sc: scene,
     x: Math.round(tori.x), y: Math.round(tori.y), d: tori.dir, m: tori.moving ? (tori.running ? 2 : 1) : 0,
-    sled: tori.hasSled ? 1 : 0, v: scene === 'village' && tori.veh ? (tori.veh === 'bike' ? 1 : 2) : 0, say: mySay, g: myG || null, fit: tori.fit || null };
+    sled: tori.hasSled ? 1 : 0, vh: scene === 'village' && tori.veh ? (tori.veh === 'bike' ? 1 : 2) : 0, say: mySay, g: myG || null, fit: tori.fit || null };
   const key = JSON.stringify(p);
   if (!force && key === lastSent) return;
   lastSent = key;
@@ -3526,7 +3526,7 @@ function syncPeers(peers) {
     o.name = cleanName(s.n) || '친구';
     o.roof = safeColor(s.r, ROOF_COLORS); o.body = safeColor(s.b, BODY_COLORS); o.t = cleanType(s.t);
     o.hasSled = s.sled === 1;
-    o.veh = s.v === 1 ? 'bike' : s.v === 2 ? 'kick' : null;
+    o.veh = s.vh === 1 ? 'bike' : s.vh === 2 ? 'kick' : null;
     o.id = pe.peer; o.g = cleanG(s.g); o.fit = cleanOutfit(s.fit); noticeWaiting(o);
     if (o.hasSled && !o.sled) o.sled = { x: o.x, y: o.y + 30 };
     if (!o.hasSled) o.sled = null;
