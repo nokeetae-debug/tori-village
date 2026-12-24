@@ -761,6 +761,7 @@ function doAction() {
   if (uiOpen) return;
   {
     if (talk) { advanceTalk(); return; }
+    if (tori.watching && THEA.play) { theaTap(); return; }
     const target = nearestTarget();
     if (tori.veh && (!target || target.kind !== 'door')) { const nm = VEH[tori.veh].name; dismountVeh(); tori.say = `${nm}에서 내렸어요!`; tori.sayT = 1.6; return; }
     if (target && target.action) { target.action(); return; }
@@ -830,6 +831,7 @@ function update(dt) {
   vehTick();
   schoolTick(dt);
   hallTick(dt);
+  theaTick(dt);
 
   // 눈썰매는 토리 뒤를 졸졸 따라와요
   if (tori.sled) {
@@ -858,6 +860,7 @@ function updateNpc(n, dt) {
   blinkTick(n, dt);
   if (n.talking) { n.moving = false; n.walkT = 0; return; }
   if (n.follow) { // 리토는 토리와 함께 다녀요
+    if (tori.watching) { n.moving = false; n.walkT = 0; return; }
     const dx = tori.x - n.x, dy = tori.y - n.y, d = Math.hypot(dx, dy);
     if (d > 70) {
       let sp = d > 180 ? 320 : (tori.running ? 260 : 145);
@@ -1695,6 +1698,7 @@ function render() {
   if (scene === 'hosp') return renderHosp();
   if (scene === 'school') return renderSchool();
   if (scene === 'shall') return renderHall();
+  if (scene === 'culture') return renderCulture();
   if (scene.startsWith('cls')) return renderClass();
   const vw = innerWidth, vh = innerHeight;
   const cam = {
@@ -3282,8 +3286,8 @@ function exitHome() {
   if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y - 30; }
   goalEl.textContent = savedGoal;
 }
-function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : scene === 'school' ? schoolTargets : scene === 'shall' ? hallTargets : scene.startsWith('cls') ? clsTargets() : []; }
-function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : scene === 'school' ? blockedInSchool : scene === 'shall' ? blockedInHall : scene.startsWith('cls') ? blockedInClass : blockedForTori; }
+function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : scene === 'school' ? schoolTargets : scene === 'shall' ? hallTargets : scene.startsWith('cls') ? clsTargets() : scene === 'culture' ? cultTargets : []; }
+function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : scene === 'school' ? blockedInSchool : scene === 'shall' ? blockedInHall : scene.startsWith('cls') ? blockedInClass : scene === 'culture' ? blockedInCulture : blockedForTori; }
 
 function homeLabel(text, x, y) {
   ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3476,7 +3480,7 @@ function updateFriendsUI() {
   const h = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; friendsPanel.appendChild(e); return e; };
   h('b', '지금 마을에 있는 친구');
   h('div', `⭐ ${tori.name} (나)`);
-  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원', school: '학교', shall: '학교 복도', cls0: '영어반', cls1: '수학반', cls2: '한자반', cls3: '한글반', cls4: '과학반' };
+  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원', school: '학교', shall: '학교 복도', cls0: '영어반', cls1: '수학반', cls2: '한자반', cls3: '한글반', cls4: '과학반', culture: '문화센터' };
   for (const o of here) h('div', `🙂 ${o.name} · ${where[o.scene] || '마을'}`);
   if (!room) h('div', '지금은 친구와 연결할 수 없어요. 인터넷 연결을 확인하거나 잠시 후 다시 들어와 봐요.', 'dim');
   else if (!here.length) h('div', '아직 아무도 없어요. 친구를 초대해 봐요!', 'dim');
@@ -3512,7 +3516,7 @@ function syncPeers(peers) {
       o = { x: s.x, y: s.y, walkT: 0, idleT: Math.random() * 5, blink: 0, blinkT: 2, hop: 0, say: null, sayT: 0, sayAt: 0, sled: null };
       others.set(pe.peer, o);
     }
-    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp', 'school', 'shall', 'cls0', 'cls1', 'cls2', 'cls3', 'cls4'].includes(s.sc) ? s.sc : 'village';
+    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp', 'school', 'shall', 'cls0', 'cls1', 'cls2', 'cls3', 'cls4', 'culture'].includes(s.sc) ? s.sc : 'village';
     if (sc !== o.scene) { o.x = s.x; o.y = s.y; }   // 다른 곳으로 들어가면 바로 그 자리로
     o.scene = sc;
     o.tx = Math.max(0, Math.min(WORLD.w, s.x)); o.ty = Math.max(0, Math.min(WORLD.h, s.y));
@@ -3801,6 +3805,7 @@ canvas.addEventListener('pointerdown', e => {
   if (talk) { advanceTalk(); return; }
   chatBar.classList.remove('show'); friendsPanel.classList.remove('show');
   const w = screenToWorld(e.clientX, e.clientY);
+  if (theaTap(w)) return;
   if (scene === 'village') { const env = envelopeAt(w.x, w.y); if (env) { moveTo = null; openUI('cardsUI'); showOneCard(env); return; } }
   const t = targetAt(w.x, w.y);
   if (t) walkTo(t.x, t.y, t, false);
@@ -7197,6 +7202,328 @@ function renderClass() {
   pushOthers(objs);
   objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
   if (!talk && tori.sayT <= 0) { const t = nearestTarget(); if (t) drawPrompt(t); }
+}
+
+
+// ================= 문화센터 대극장 + 연극 보기 =================
+const cultBuilding = buildings.find(b => b.name === '문화센터');
+cultBuilding.sign = ['문화센터 대극장에서 연극을 하고 있어요! 🎭', '들어가서 객석에 앉으면 연극을 볼 수 있어요.'];
+doors.push({ kind: 'door', name: '문화센터', x: cultBuilding.x, y: cultBuilding.y + 22, label: '🎭 Space 연극 보러 가기', promptH: 75, action: () => enterCulture() });
+const STAGE = { x1: 210, x2: 790, top: 36, floor: 296 };
+const TSEATS = []; for (const [r, sy] of [[0, 430], [1, 505], [2, 580]]) for (const sx of [250, 330, 410, 590, 670, 750]) TSEATS.push({ x: sx, y: sy, r });
+const MY_SEAT = 2;   // 첫째 줄 가운데 왼쪽
+const RITO_SEAT = 3;
+const PLAYS = [
+  { title: '숲속 생일 파티', icon: '🎂', bg: 'forest', music: 3, about: '선물이 없어 걱정하는 다람이, 어떻게 해야 할까요?',
+    cast: { d: { name: '다람이', t: 2, roof: '#a0522d', body: '#f4d6b0' }, b: { name: '부엉 할아버지', t: 7, roof: '#6d4c9a', body: '#efe6ff' }, r: { name: '토토', t: 5, roof: '#ffb3c1', body: '#ffffff' } },
+    steps: [
+      { n: '깊은 숲속에 다람이가 살았어요. 오늘은 친구 토토의 생일이에요.' },
+      { enter: 'd', x: 380 }, { s: 'd', t: '큰일이다! 토토 생일 선물을 아직 못 샀어!' }, { s: 'd', t: '나는 도토리밖에 없는데… 어떡하지?' },
+      { enter: 'b', x: 620, from: 1 }, { s: 'b', t: '부엉~ 다람아, 왜 그렇게 걱정하니?' }, { s: 'd', t: '토토에게 줄 멋진 선물이 없어요.' },
+      { s: 'b', t: '선물은 비싸지 않아도 돼. 마음을 담으면 된단다.' }, { s: 'd', t: '마음을 담는다…! 좋은 생각이 났어요!', jump: 'd' },
+      { n: '다람이는 숲을 돌아다니며 예쁜 꽃을 모아 꽃다발을 만들었어요.', prop: ['💐', 440, 240] },
+      { move: 'b', x: 700 }, { enter: 'r', x: 540, from: 1 },
+      { s: 'd', t: '토토야, 생일 축하해! 내가 직접 만든 꽃다발이야!' }, { s: 'r', t: '우와, 정말 예쁘다! 고마워 다람아!', jump: 'r' },
+      { s: 'r', t: '네가 나를 생각해 준 마음이 제일 큰 선물이야.' },
+      { all: '생일 축하해~!', jump: 'all', prop: ['🎂', 500, 270] },
+      { n: '그날 숲속에는 웃음소리가 가득했답니다. 끝!' } ] },
+  { title: '달님과 꼬마 별', icon: '🌙', bg: 'night', music: 1, about: '너무 작아서 슬픈 꼬마 별에게 달님이 해 준 이야기',
+    cast: { s: { name: '꼬마 별', t: 1, roof: '#ffd166', body: '#fff8d6' }, c: { name: '구름이', t: 4, roof: '#cfd8dc', body: '#ffffff' }, m: { name: '달님', t: 6, roof: '#fff3b0', body: '#fffbe6' } },
+    steps: [
+      { n: '깜깜한 밤하늘에 아주 작은 꼬마 별이 있었어요.' },
+      { enter: 's', x: 360 }, { s: 's', t: '나는 너무 작아서 아무도 나를 못 볼 거야…' },
+      { enter: 'c', x: 600, from: 1 }, { s: 'c', t: '몽실몽실~ 꼬마 별아, 왜 시무룩하니?' }, { s: 's', t: '다른 별들은 크고 밝은데, 나는 작고 흐려.' },
+      { s: 'c', t: '그럼 달님께 여쭤보자! 달님은 모르는 게 없거든.' },
+      { move: 'c', x: 700 }, { move: 's', x: 320 }, { enter: 'm', x: 510, from: 1 },
+      { s: 'm', t: '꼬마 별아, 저 아래 마을을 보렴.' },
+      { n: '마을의 작은 창문에서 한 아이가 하늘을 올려다보고 있었어요.', prop: ['🏠', 300, 250] },
+      { s: 'm', t: '저 아이는 매일 밤 너를 찾아서 소원을 빈단다.' }, { s: 's', t: '정말요? 저를요?', jump: 's' },
+      { s: 'm', t: '작아도 괜찮아. 너는 너만의 빛으로 반짝이고 있어.' },
+      { s: 's', t: '고마워요, 달님! 오늘 밤엔 힘껏 반짝일래요!', sparkle: 1, jump: 's' },
+      { n: '그날 밤, 꼬마 별은 하늘에서 가장 행복하게 반짝였답니다. 끝!' } ] },
+  { title: '바닷속 보물찾기', icon: '💎', bg: 'sea', music: 5, about: '토리가 바닷속 친구들과 보물을 찾아 떠나요!',
+    cast: { t: { name: '토리', t: 0, roof: '#ffffff', body: '#ffffff' }, k: { name: '꼬북이', t: 3, roof: '#57cc99', body: '#d8f3dc' }, o: { name: '문어 선생님', t: 2, roof: '#ff6b9a', body: '#ffe0ec' } },
+    steps: [
+      { n: '파란 바닷속으로 토리가 보물을 찾으러 왔어요.' },
+      { enter: 't', x: 330 }, { s: 't', t: '어딘가에 반짝이는 보물이 있대! 꼭 찾고 말 거야!' },
+      { enter: 'k', x: 560, from: 1 }, { s: 'k', t: '안녕! 나는 꼬북이야. 보물을 찾니? 내가 길을 알려 줄게!' }, { s: 't', t: '정말? 고마워, 꼬북아!', jump: 't' },
+      { n: '둘은 산호 숲을 지나고 미역 언덕을 넘었어요.', move2: [['t', 420], ['k', 300]] },
+      { enter: 'o', x: 680, from: 1 }, { s: 'o', t: '잠깐! 여기를 지나가려면 수수께끼를 풀어야 해!' },
+      { s: 'o', t: '다리가 여덟 개, 먹물을 뿜는 건 누구게?' }, { s: 't', t: '음… 바로 문어 선생님이에요!' },
+      { s: 'o', t: '딩동댕! 똑똑하구나. 보물은 저 조개 안에 있단다.', prop: ['🐚', 540, 280] },
+      { move: 't', x: 500 }, { s: 't', t: '열어 보자… 하나, 둘, 셋!', prop: ['💎', 540, 230], jump: 't' },
+      { s: 't', t: '보물이다! 그런데… 진짜 보물은 함께해 준 친구들이었어!' }, { s: 'k', t: '우리 앞으로도 같이 모험하자!', jump: 'all' },
+      { n: '토리와 친구들의 바닷속 모험은 계속된답니다. 끝!' } ] },
+];
+const THEA = { play: null, phase: 'idle', step: 0, t: 0, dur: 0, curtain: 0, actors: {}, props: [], line: null, sparkle: 0, clap: 0, k: 0 };
+function startShow(k) {
+  const P = PLAYS[k];
+  Object.assign(THEA, { play: P, k, phase: 'open', step: 0, t: 0, dur: 1.4, actors: {}, props: [], line: null, sparkle: 0, clap: 0 });
+  for (const [id, c] of Object.entries(P.cast)) THEA.actors[id] = { ...c, id, x: -200, y: STAGE.floor, tx: -200, on: false, dir: 'down', moving: false, walkT: 0, idleT: Math.random() * 5, hop: 0, blink: 0, blinkT: 2, sayT: 0, fit: { c: 0, h: 0, s: 0, a: 0 } };
+  if (P.cast.t) Object.assign(THEA.actors.t, { t: tori.t || 0, roof: tori.roof || PAPER, body: tori.body || PAPER, fit: tori.fit || THEA.actors.t.fit, name: tori.name || '토리' });
+  sitDown();
+  try { setBookMusic(P.music); } catch (e) {}
+  goalEl.textContent = `🎭 "${P.title}" 공연 중! 무대를 톡: 다음 대사 · 바닥을 톡: 일어나기`;
+}
+function sitDown() {
+  const s = TSEATS[MY_SEAT];
+  moveTo = null; tori.x = s.x; tori.y = s.y - 6; tori.dir = 'up'; tori.watching = true;
+  const r = npcs[0], rs = TSEATS[RITO_SEAT]; r.x = rs.x; r.y = rs.y - 6;
+}
+function stopShow(msg) {
+  if (!THEA.play) return;
+  THEA.play = null; THEA.phase = 'idle'; THEA.line = null; tori.watching = false;
+  try { setBookMusic(null); } catch (e) {}
+  try { if (canSpeak()) speechSynthesis.cancel(); } catch (e) {}
+  goalEl.textContent = '🎭 객석 "내 자리"에 앉으면 연극을 볼 수 있어요';
+  if (msg) { tori.say = msg; tori.sayT = 2.4; }
+}
+function theaSay(who, text) {
+  THEA.line = { who, text };
+  THEA.dur = Math.max(2.4, text.length * 0.14 + 1.1);
+  sayIt(text);
+}
+function runStep() {
+  const P = THEA.play, st = P.steps[THEA.step], A = THEA.actors;
+  THEA.t = 0; THEA.line = null; THEA.dur = 0.2;
+  for (const a of Object.values(A)) a.talk = 0;
+  if (!st) { // 인사
+    THEA.phase = 'bow'; THEA.dur = 4.2;
+    const ids = Object.keys(A), n = ids.length;
+    ids.forEach((id, i) => { A[id].on = true; if (A[id].x < 0 || A[id].x > 1000) A[id].x = i < n / 2 ? STAGE.x1 - 40 : STAGE.x2 + 40; A[id].tx = 340 + i * (320 / Math.max(1, n - 1)); });
+    THEA.line = { who: '모두', text: '봐 주셔서 감사합니다! 🙇' }; sayIt('봐 주셔서 감사합니다!');
+    THEA.clap = 4; for (const k of theaAudience) k.hop = 1;
+    if (music.ac) jingle();
+    return;
+  }
+  if (st.enter) { const a = A[st.enter]; a.on = true; a.x = st.from ? STAGE.x2 + 50 : STAGE.x1 - 50; a.tx = st.x; THEA.dur = 1.4; }
+  if (st.move) { A[st.move].tx = st.x; THEA.dur = 1.1; }
+  if (st.move2) { for (const [id, x] of st.move2) A[id].tx = x; }
+  if (st.prop) THEA.props.push({ e: st.prop[0], x: st.prop[1], y: st.prop[2], t: 0 });
+  if (st.sparkle) THEA.sparkle = 4;
+  if (st.n) theaSay('해설', st.n);
+  if (st.s) theaSay(A[st.s].name, st.t);
+  if (st.all) theaSay('모두', st.all);
+  if (st.jump) for (const a of Object.values(A)) if (st.jump === 'all' ? a.on : a.id === st.jump) a.hop = 1;
+  if (st.s) A[st.s].talk = THEA.dur;
+}
+function theaTick(dt) {
+  if (scene !== 'culture') { if (THEA.play) stopShow(); return; }
+  for (const k of theaAudience) { blinkTick(k, dt); k.idleT += dt; if (k.hop > 0) k.hop = Math.max(0, k.hop - dt * 2.5); else if (THEA.clap > 0 && Math.random() < dt * 3) k.hop = 1; }
+  THEA.clap = Math.max(0, THEA.clap - dt); THEA.sparkle = Math.max(0, THEA.sparkle - dt);
+  const P = THEA.play;
+  if (!P) { THEA.curtain = Math.max(0, THEA.curtain - dt * 0.8); return; }
+  // 자리에서 일어나면 그만 봐요
+  const s = TSEATS[MY_SEAT];
+  if (Math.hypot(tori.x - s.x, tori.y - (s.y - 6)) > 4) { stopShow('연극 그만 볼래요!'); return; }
+  tori.dir = 'up';
+  for (const a of Object.values(THEA.actors)) {
+    blinkTick(a, dt); a.idleT += dt; if (a.hop > 0) a.hop = Math.max(0, a.hop - dt * 2.2); a.talk = Math.max(0, (a.talk || 0) - dt);
+    const d = a.tx - a.x;
+    if (Math.abs(d) > 2) { a.x += Math.sign(d) * Math.min(Math.abs(d), 170 * dt); a.moving = true; a.walkT += dt * 10; a.dir = d > 0 ? 'right' : 'left'; }
+    else { a.moving = false; a.walkT = 0; a.dir = 'down'; }
+  }
+  for (const p of THEA.props) p.t += dt;
+  THEA.t += dt;
+  if (THEA.phase === 'open') { THEA.curtain = Math.min(1, THEA.t / 1.3); if (THEA.t >= THEA.dur) { THEA.phase = 'run'; runStep(); } return; }
+  if (THEA.phase === 'run') { if (THEA.t >= THEA.dur) { THEA.step++; runStep(); } return; }
+  if (THEA.phase === 'bow') {
+    for (const a of Object.values(THEA.actors)) if (THEA.t > 1.2 && THEA.t < 2.6) a.bow = Math.min(1, (THEA.t - 1.2) * 3); else a.bow = Math.max(0, (a.bow || 0) - dt * 3);
+    if (THEA.t > 2.6) THEA.curtain = Math.max(0, 1 - (THEA.t - 2.6) / 1.3);
+    if (THEA.t >= THEA.dur) {
+      const k = THEA.k; stopShow('짝짝짝! 정말 재밌었다! 👏');
+      try { const seen = JSON.parse(localStorage.getItem('tori-plays') || '[]'); if (!seen.includes(k)) { seen.push(k); localStorage.setItem('tori-plays', JSON.stringify(seen)); } } catch (e) {}
+      THEA.clap = 2.5;
+    }
+  }
+}
+function theaTap(w) {   // 연극 중에 무대나 자막을 톡: 다음 대사 / 바닥을 톡: 일어나기
+  if (scene !== 'culture' || !THEA.play) return false;
+  if (w && w.y > 470) { stopShow('연극 그만 볼래요!'); return false; }
+  if (THEA.phase === 'run' && THEA.t > 0.5) { THEA.step++; runStep(); }
+  return true;
+}
+// 연극 고르기 (놀이판)
+PLAY_GAMES.thea = { name: '연극 고르기', icon: '🎭', need: 1, inside: true, place: '문화센터', where: '내 자리' };
+APT.thea = {
+  intro: '보고 싶은 연극을 골라요! 🎭', introDraw: () => {},
+  init: () => ({ t: 0 }),
+  tick(a, dt) { a.t += dt; },
+  tap(a, x, y) {
+    const k = Math.floor((x - 15) / 195); if (k < 0 || k > 2 || y < 50 || y > 380) return;
+    closeAllUI(); startShow(k);
+  },
+  draw(a) {
+    pg.fillStyle = '#3b1f2b'; pg.fillRect(0, 0, PW, PH);
+    bigText('🎭 오늘의 공연', 28, 24, '#ffd166');
+    let seen = []; try { seen = JSON.parse(localStorage.getItem('tori-plays') || '[]'); } catch (e) {}
+    PLAYS.forEach((P, k) => {
+      const x = 15 + k * 195, bob = Math.sin(a.t * 3 + k) * 3;
+      pg.beginPath(); pg.roundRect(x, 56 + bob, 180, 320, 16); pg.fillStyle = ['#d8f3dc', '#1f2a52', '#cdeffd'][k]; pg.fill(); pg.strokeStyle = '#ffd166'; pg.lineWidth = 4; pg.stroke();
+      pg.font = '64px sans-serif'; pg.textAlign = 'center'; pg.textBaseline = 'middle'; pg.fillText(P.icon, x + 90, 130 + bob);
+      pg.fillStyle = k === 1 ? '#fff' : INK; pg.font = 'bold 19px sans-serif'; pg.fillText(P.title, x + 90, 200 + bob);
+      pg.font = '13px sans-serif'; wrapText(pg, P.about, 150).slice(0, 3).forEach((l, n) => pg.fillText(l, x + 90, 232 + n * 18 + bob));
+      pg.beginPath(); pg.roundRect(x + 30, 318 + bob, 120, 36, 18); pg.fillStyle = '#e63946'; pg.fill(); pg.strokeStyle = INK; pg.lineWidth = 2; pg.stroke();
+      pg.fillStyle = '#fff'; pg.font = 'bold 16px sans-serif'; pg.fillText('▶ 보기', x + 90, 337 + bob);
+      if (seen.includes(k)) { pg.font = 'bold 12px sans-serif'; pg.fillStyle = k === 1 ? '#ffd166' : '#2a7a4f'; pg.fillText('✔ 봤어요', x + 90, 300 + bob); }
+    });
+  },
+};
+function openTheaPick() { openPlay('thea'); playStartBtn.click(); playMsg.textContent = '보고 싶은 연극을 톡 골라요! 공연 중에 화면을 톡 하면 다음 대사로 넘어가요.'; }
+
+const theaAudience = TSEATS.map((s, i) => i === MY_SEAT || i === RITO_SEAT || i % 4 === 1 ? null : mkPerson(KID_NAMES[(i * 7 + 2) % KID_NAMES.length], s.x, s.y - 6, i + 4,
+  [pick(['연극 진짜 기대돼!', '나는 꼬마 별 이야기가 제일 좋아 🌟', '공연 중에는 조용히 해야 해 🤫', '끝나면 박수 크게 치자! 👏']), '내 자리에 앉으면 연극이 시작돼!'], { dir: 'up' })).filter(Boolean);
+const usher = { kind: 'npc', name: '안내원', x: 880, y: 470, t: 4, roof: '#e63946', body: '#fff0f0', fit: { c: 0, h: 0, s: 0, a: 0 }, blink: 0, blinkT: 2, talking: false, walkT: 0, idleT: 0, moving: false, dir: 'left', hop: 0, sayT: 0, promptH: 125, range: 75,
+  lines: ['문화센터 대극장에 오신 걸 환영해요! 🎭', '오늘은 연극 세 편을 해요. 숲속 생일 파티, 달님과 꼬마 별, 바닷속 보물찾기!', '첫째 줄 "내 자리"에 앉으면 연극을 고를 수 있어요. 공연 중에는 조용히~ 🤫'] };
+const cultTargets = [
+  usher, ...theaAudience,
+  { kind: 'furn', name: '내 자리', x: TSEATS[MY_SEAT].x, y: TSEATS[MY_SEAT].y + 16, range: 60, promptH: 90, label: '🎭 Space 앉아서 연극 보기', action: () => openTheaPick(),
+    hit: (x, y) => Math.abs(x - TSEATS[MY_SEAT].x) < 40 && y > TSEATS[MY_SEAT].y - 60 && y < TSEATS[MY_SEAT].y + 20 },
+  { kind: 'furn', name: '무대', x: 500, y: 352, range: 70, promptH: 60, label: '🎭 Space 연극 보기', action: () => openTheaPick(), hit: (x, y) => x > STAGE.x1 && x < STAGE.x2 && y > 20 && y < 340 },
+  { kind: 'furn', name: '공연 포스터', x: 105, y: 352, range: 60, promptH: 60, label: '📜 Space 포스터 보기',
+    action: () => { tori.say = '오늘의 연극: 🎂 숲속 생일 파티 · 🌙 달님과 꼬마 별 · 💎 바닷속 보물찾기'; tori.sayT = 3.2; } },
+  { kind: 'door', name: '문', x: 930, y: 345, range: 60, promptH: 60, label: '🚪 Space 나가기', action: () => exitCulture(), hit: (x, y) => x > 880 && y > 120 && y < 360 },
+];
+function blockedInCulture(x, y) {
+  for (const s of TSEATS) if (Math.abs(x - s.x) < 34 && y > s.y - 20 && y < s.y + 6) return true;
+  if (y < 348 && x > STAGE.x1 - 10 && x < STAGE.x2 + 10) return true;   // 무대 위로는 못 올라가요
+  return false;
+}
+function enterCulture() {
+  scene = 'culture'; moveTo = null;
+  tori.worldX = tori.x; tori.worldY = tori.y;
+  tori.x = 900; tori.y = 395; tori.dir = 'left';
+  const rito = npcs[0]; rito.x = 950; rito.y = 420;
+  if (tori.sled) { tori.sled.x = tori.x + 30; tori.sled.y = tori.y + 30; }
+  savedGoal = goalEl.textContent;
+  goalEl.textContent = '🎭 객석 "내 자리"에 앉으면 연극을 볼 수 있어요';
+  tori.say = '우와, 진짜 극장이다!'; tori.sayT = 2;
+}
+function exitCulture() {
+  stopShow();
+  scene = 'village'; moveTo = null;
+  tori.x = cultBuilding.x; tori.y = cultBuilding.y + 40; tori.dir = 'down';
+  const rito = npcs[0]; rito.x = tori.x - 55; rito.y = tori.y + 10;
+  if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y - 30; }
+  goalEl.textContent = savedGoal;
+}
+// ----- 그리기 -----
+function drawBackdrop(bg) {
+  const { x1, x2, top, floor } = STAGE, w = x2 - x1, t = performance.now() / 1000;
+  ctx.save(); ctx.beginPath(); ctx.rect(x1, top, w, floor - top); ctx.clip();
+  if (bg === 'forest') {
+    const g = ctx.createLinearGradient(0, top, 0, floor); g.addColorStop(0, '#bfe9ff'); g.addColorStop(1, '#e9fbd9'); ctx.fillStyle = g; ctx.fillRect(x1, top, w, floor - top);
+    ellipse(x1 + 120, floor, 200, 80, '#9bd17a'); ellipse(x2 - 100, floor, 220, 90, '#86c56a');
+    ctx.font = '70px sans-serif'; ctx.textAlign = 'center'; ['🌳', '🌲', '🌳', '🌲'].forEach((e, i) => ctx.fillText(e, x1 + 60 + i * 160, floor - 40 + (i % 2) * 10));
+    ctx.font = '40px sans-serif'; ctx.fillText('☀️', x2 - 60, top + 60);
+  } else if (bg === 'night') {
+    ctx.fillStyle = '#1b2559'; ctx.fillRect(x1, top, w, floor - top);
+    const r = seeded(9); for (let i = 0; i < 40; i++) { const sx = x1 + r() * w, sy = top + r() * 170, tw = 0.5 + 0.5 * Math.sin(t * 3 + i); ellipse(sx, sy, 1.5 + tw * (THEA.sparkle > 0 ? 3 : 1.2), 1.5 + tw * (THEA.sparkle > 0 ? 3 : 1.2), '#fff8c4'); }
+    ctx.font = '60px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🌙', x2 - 90, top + 80);
+    ctx.fillStyle = '#2c3a7a'; ctx.fillRect(x1, floor - 40, w, 40);
+  } else if (bg === 'sea') {
+    const g = ctx.createLinearGradient(0, top, 0, floor); g.addColorStop(0, '#5ec8f2'); g.addColorStop(1, '#1f6fb2'); ctx.fillStyle = g; ctx.fillRect(x1, top, w, floor - top);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)'; for (let i = 0; i < 12; i++) { const bx = x1 + ((i * 53 + t * 20) % w), by = floor - ((t * 30 + i * 37) % (floor - top)); ellipse(bx, by, 4, 4, 'rgba(255,255,255,0.45)'); }
+    ctx.font = '44px sans-serif'; ctx.textAlign = 'center'; ['🪸', '🌿', '🪸', '🌿', '🪸'].forEach((e, i) => ctx.fillText(e, x1 + 40 + i * 125, floor - 6));
+    ctx.font = '30px sans-serif'; ctx.fillText('🐠', x1 + ((t * 40) % (w + 60)) - 30, top + 70); ctx.fillText('🐟', x2 - ((t * 30 + 200) % (w + 60)) + 30, top + 130);
+    ctx.fillStyle = '#e9d5a1'; ctx.fillRect(x1, floor - 14, w, 14);
+  } else {
+    ctx.fillStyle = '#5b2333'; ctx.fillRect(x1, top, w, floor - top);
+  }
+  ctx.restore();
+}
+function drawActor(a) {
+  const p = { ...a, sayT: 0 };
+  ctx.save();
+  if (a.bow) { ctx.translate(a.x, a.y); ctx.scale(1 + 0.06 * a.bow, 1 - 0.2 * a.bow); ctx.translate(-a.x, -a.y); }
+  drawTori(p);
+  ctx.restore();
+  if (a.talk > 0) { ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💬', a.x + 26, a.y - 120 + Math.sin(performance.now() / 150) * 2); }
+}
+function renderCulture() {
+  const vw = innerWidth, vh = innerHeight, t = performance.now() / 1000;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#1a0f14'; ctx.fillRect(0, 0, vw, vh);
+  const s = Math.min(vw / ROOM.w, vh / ROOM.h);
+  ctx.translate((vw - ROOM.w * s) / 2, (vh - ROOM.h * s) / 2); ctx.scale(s, s);
+  view = { ox: (vw - ROOM.w * s) / 2, oy: (vh - ROOM.h * s) / 2, s };
+  const dim = THEA.play ? 0.45 : 0;
+  // 벽
+  ctx.fillStyle = '#5b2333'; ctx.fillRect(0, 0, ROOM.w, ROOM.floorY + 50);
+  ctx.fillStyle = '#7a2e44'; for (let x = 0; x < ROOM.w; x += 40) ctx.fillRect(x, 0, 18, ROOM.floorY + 50);
+  // 바닥 (카펫)
+  ctx.fillStyle = '#8c2f39'; ctx.fillRect(0, 345, ROOM.w, ROOM.h - 345);
+  ctx.fillStyle = '#a63a46'; ctx.fillRect(470, 345, 60, ROOM.h - 345);
+  // 무대
+  drawBackdrop(THEA.play ? THEA.play.bg : 'none');
+  ctx.fillStyle = '#c98b4b'; ctx.fillRect(STAGE.x1 - 30, STAGE.floor, STAGE.x2 - STAGE.x1 + 60, 22);
+  ctx.fillStyle = '#8a5a35'; ctx.fillRect(STAGE.x1 - 30, STAGE.floor + 22, STAGE.x2 - STAGE.x1 + 60, 28); ink(2.5); ctx.strokeRect(STAGE.x1 - 30, STAGE.floor, STAGE.x2 - STAGE.x1 + 60, 50);
+  // 소품과 배우
+  if (THEA.play) {
+    for (const p of THEA.props) { const k = Math.min(1, p.t * 3); ctx.font = `${Math.round(46 * k)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(p.e, p.x, p.y); }
+    const acts = Object.values(THEA.actors).filter(a => a.on).sort((a, b) => a.y - b.y);
+    ctx.save(); ctx.beginPath(); ctx.rect(STAGE.x1, 0, STAGE.x2 - STAGE.x1, STAGE.floor + 30); ctx.clip();
+    for (const a of acts) drawActor(a);
+    ctx.restore();
+  }
+  // 커튼
+  const open = THEA.curtain, half = (STAGE.x2 - STAGE.x1) / 2, cw = half * (1 - open * 0.86);
+  for (const side of [-1, 1]) {
+    const x0 = side < 0 ? STAGE.x1 - 30 : STAGE.x2 + 30 - cw - 30;
+    ctx.fillStyle = '#c1121f'; ctx.fillRect(x0, 20, cw + 30, STAGE.floor - 16);
+    ctx.strokeStyle = '#8d0b16'; ctx.lineWidth = 4; for (let x = x0 + 14; x < x0 + cw + 30; x += 22) line(x, 22, x + Math.sin(t + x) * 2, STAGE.floor + 2);
+    ink(2.5); ctx.strokeRect(x0, 20, cw + 30, STAGE.floor - 16);
+  }
+  ctx.fillStyle = '#9d0208'; ctx.fillRect(STAGE.x1 - 40, 6, STAGE.x2 - STAGE.x1 + 80, 34);
+  ctx.fillStyle = '#ffd166'; for (let x = STAGE.x1 - 30; x < STAGE.x2 + 40; x += 24) ellipse(x, 40, 6, 6, '#ffd166');
+  ctx.fillStyle = '#ffd166'; ctx.font = 'bold 17px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✨ 토리 문화센터 대극장 ✨', 500, 29);
+  if (!THEA.play) { ctx.font = 'bold 26px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#ffd166'; ctx.fillText('🎭 오늘의 공연', 500, 150); ctx.font = '18px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('객석에 앉으면 막이 올라요', 500, 190); }
+  // 옆 벽: 포스터, 문
+  ctx.beginPath(); ctx.roundRect(40, 70, 130, 190, 8); ctx.fillStyle = '#fff3d6'; ctx.fill(); ink(2.5); ctx.stroke();
+  ctx.font = '34px sans-serif'; ctx.fillText('🎭', 105, 118); ctx.font = 'bold 13px "Malgun Gothic", sans-serif'; ctx.fillStyle = INK;
+  PLAYS.forEach((P, i) => ctx.fillText(`${P.icon} ${P.title}`, 105, 160 + i * 28));
+  ctx.beginPath(); ctx.roundRect(890, 120, 90, 182, [8, 8, 0, 0]); ctx.fillStyle = '#8a5a35'; ctx.fill(); ink(3); ctx.stroke(); ellipse(968, 220, 5, 5, '#ffd166');
+  ctx.fillStyle = '#2ecc71'; ctx.fillRect(905, 90, 60, 22); ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('출구 🚶', 935, 106);
+  // 조명
+  if (THEA.play) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const spot = THEA.line && THEA.actors[Object.keys(THEA.actors).find(id => THEA.actors[id].name === THEA.line.who)] || null;
+    const sx = spot ? spot.x : 500;
+    const g = ctx.createRadialGradient(sx, STAGE.floor - 60, 10, sx, STAGE.floor - 60, 150); g.addColorStop(0, 'rgba(255,240,180,0.35)'); g.addColorStop(1, 'rgba(255,240,180,0)');
+    ctx.fillStyle = g; ctx.fillRect(STAGE.x1, STAGE.top, STAGE.x2 - STAGE.x1, STAGE.floor - STAGE.top + 20); ctx.restore();
+  }
+  // 객석
+  const objs = [];
+  TSEATS.forEach((st, i) => objs.push({ y: st.y + 2, draw: () => drawSeat(st, i === MY_SEAT) }));
+  for (const k of theaAudience) objs.push({ y: k.y, draw: () => drawTori(k) });
+  objs.push({ y: usher.y, draw: () => { blinkTick(usher, 1 / 60); usher.idleT += 1 / 60; drawTori(usher); ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔦', usher.x + 24, usher.y - 50); } });
+  objs.push({ y: tori.y, draw: () => drawTori(tori) }, { y: npcs[0].y, draw: () => drawRito(npcs[0]) });
+  if (tori.sled) objs.push({ y: tori.sled.y, draw: () => drawSled(tori.sled) });
+  pushOthers(objs);
+  objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
+  // 공연 중엔 객석을 어둡게
+  if (dim) { ctx.fillStyle = `rgba(10,0,10,${dim})`; ctx.fillRect(0, STAGE.floor + 50, ROOM.w, ROOM.h); ctx.fillRect(0, 0, STAGE.x1 - 30, STAGE.floor + 50); ctx.fillRect(STAGE.x2 + 30, 0, ROOM.w, STAGE.floor + 50); }
+  // 박수
+  if (THEA.clap > 0) { ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; for (const k of theaAudience) if (k.hop > 0.3) ctx.fillText('👏', k.x, k.y - 110 - k.hop * 10); }
+  // 자막
+  if (THEA.line) {
+    const L = THEA.line, narr = L.who === '해설';
+    ctx.font = 'bold 22px "Malgun Gothic", sans-serif';
+    const lines = []; let cur = '';
+    for (const ch of L.text) { if (ctx.measureText(cur + ch).width > 640 && cur) { lines.push(cur); cur = ch; } else cur += ch; } if (cur) lines.push(cur);
+    const h = 40 + lines.length * 30, y0 = 350;
+    ctx.beginPath(); ctx.roundRect(170, y0, 660, h, 16); ctx.fillStyle = narr ? 'rgba(30,20,40,0.88)' : 'rgba(255,252,240,0.96)'; ctx.fill(); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 15px "Malgun Gothic", sans-serif'; ctx.fillStyle = narr ? '#ffd166' : '#c1121f'; ctx.fillText(narr ? '📖 해설' : `🎤 ${L.who}`, 500, y0 + 22);
+    ctx.font = 'bold 22px "Malgun Gothic", sans-serif'; ctx.fillStyle = narr ? '#fff' : INK; lines.forEach((l, i) => ctx.fillText(l, 500, y0 + 50 + i * 30));
+  }
+  if (!talk && tori.sayT <= 0 && !THEA.play) { const tg = nearestTarget(); if (tg) drawPrompt(tg); }
+}
+function drawSeat(st, mine) {
+  const { x, y } = st;
+  ctx.beginPath(); ctx.roundRect(x - 32, y - 52, 64, 40, [12, 12, 4, 4]); ctx.fillStyle = mine ? '#ffb703' : '#d62839'; ctx.fill(); ink(2); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(x - 34, y - 16, 68, 18, 5); ctx.fillStyle = mine ? '#fb8500' : '#a4161a'; ctx.fill(); ink(2); ctx.stroke();
+  if (mine && !THEA.play) { ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('내 자리', x, y - 30); }
 }
 
 // ================= 소방서 안 + 불끄기 =================
