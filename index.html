@@ -149,6 +149,7 @@
   #stkBar { visibility: hidden; margin-top: 8px; }
   #stkBar .btn { padding: 6px 10px; font-size: 14px; margin: 0; }
   .cmActions { flex-wrap: wrap; justify-content: center; }
+  .btn.bigShare { font-size: 18px; padding: 12px 26px; }
   .btn.magic { background: linear-gradient(135deg, #ffd6e7, #d6ecff); border-color: #b388eb; }
   .crow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; margin-top: 6px; max-width: 720px; }
   .crow .btn { margin: 0; }
@@ -279,9 +280,9 @@
         </div>
       </div>
       <div id="cardDoneBox" style="display:none"><div class="tools" style="flex-direction:column">
-        <button class="btn main" id="cardPost">🎄 트리에 걸어서 친구들과 나누기</button>
-        <button class="btn main" id="cardLink" style="display:none">💌 카톡으로 카드 링크 보내기</button>
-        <button class="btn main" id="cardSave">🖼️ 그림으로 저장</button>
+        <button class="btn main bigShare" id="cardShare">📤 공유하기</button>
+        <button class="btn" id="cardPost">🎄 트리에 걸기</button>
+        <button class="btn" id="cardSave">🖼️ 그림 저장</button>
         <button class="btn" id="cardBack">✏️ 더 꾸미기</button><button class="btn" id="cardClose2">닫기</button>
       </div></div>
     </div>
@@ -294,7 +295,7 @@
   <div class="tools" id="cardTabs"><button class="btn on" data-f="all">모든 카드</button><button class="btn" data-f="me">나에게 온 카드</button><button class="btn" data-f="mine">내가 보낸 카드</button></div>
   <div id="cardList"></div>
   <div id="cardOne" style="display:none"><div id="cardWrap2"><canvas id="cardBig" width="1200" height="800"></canvas></div>
-    <div class="tools"><button class="btn" id="oneBack">◀ 목록으로</button><button class="btn main" id="oneLink">💌 카톡으로 링크 보내기</button><button class="btn" id="oneSave">🖼️ 그림으로 저장</button><button class="btn" id="oneDel">🗑️ 카드 떼기</button></div></div>
+    <div class="tools"><button class="btn" id="oneBack">◀ 목록으로</button><button class="btn main bigShare" id="oneShare">📤 공유하기</button><button class="btn" id="oneSave">🖼️ 그림 저장</button><button class="btn" id="oneDel">🗑️ 카드 떼기</button></div></div>
   <div id="cardsMsg" class="msg"></div>
   <div class="tools"><button class="btn" id="cardsClose">닫기</button></div>
 </div></div>
@@ -3580,7 +3581,7 @@ document.getElementById('stDel').onclick = () => editSel(s => { burst(s[1], s[2]
 function showCardStage(done) {
   document.getElementById('cardEdit').style.display = done ? 'none' : '';
   document.getElementById('cardDoneBox').style.display = done ? '' : 'none';
-  document.getElementById('cardLink').style.display = posted && xdb && lastPostedCard ? '' : 'none';
+  stkBar.style.display = done ? 'none' : '';
   if (done) { selSt = -1; updateStkBar(); }
 }
 function openCardMaker() {
@@ -3670,26 +3671,41 @@ document.getElementById('cardBack').onclick = () => {
 document.getElementById('cardDone').onclick = () => {
   if (!draftCard.st.length && !draftCard.pen.length && !draftCard.msg) { cardNote.textContent = '아직 비어 있어요! 스티커나 메시지를 넣어 봐요.'; return; }
   showCardStage(true);
-  document.getElementById('cardPost').disabled = false;
+  document.getElementById('cardPost').disabled = posted; if (!posted) document.getElementById('cardPost').textContent = '🎄 트리에 걸기';
   shareLabel(document.getElementById('cardSave'));
   confetti(); startMakerLoop();
   draftKey = 'draft' + Date.now();
   prepBlob({ ...draftCard, from: tori.name, fr: tori.roof || PAPER, fb: tori.body || PAPER, ft: tori.t || 0 }, draftKey);
-  cardNote.textContent = '🎉 멋진 카드 완성! 트리에 걸면 마을 친구들이 모두 볼 수 있어요.';
+  cardNote.textContent = '🎉 멋진 카드 완성! 📤 공유하기를 누르면 카톡으로 보낼 수 있어요.';
   jingle();
 };
-document.getElementById('cardPost').onclick = async e => {
-  if (posting || posted) return;
-  const btn = e.currentTarget; btn.disabled = true; posting = true;
-  const c = { ...draftCard, st: draftCard.st.map(s => s.slice()), pen: draftCard.pen.map(p => p.slice()),
+function makePostCard() {
+  return { ...draftCard, st: draftCard.st.map(s => s.slice()), pen: draftCard.pen.map(p => p.slice()),
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), from: tori.name, fr: tori.roof || PAPER, fb: tori.body || PAPER, ft: tori.t || 0, at: Date.now() };
+}
+document.getElementById('cardPost').onclick = () => { if (!posting && !posted) postCard(makePostCard(), false); };
+// 📤 공유하기: 트리에 걸면서 바로 공유 창을 열어요 (누른 순간에 열어야 휴대폰이 막지 않아요)
+document.getElementById('cardShare').onclick = () => {
+  if (posted && lastPostedCard && lastPostedCard.uid !== 'local') { shareCardLink(lastPostedCard, cardNote); return; }
+  if (xdb && myId && !posting) {
+    const c = makePostCard();
+    lastPostedCard = { ...c, uid: myId };
+    shareCardLink(lastPostedCard, cardNote);
+    postCard(c, true);
+    return;
+  }
+  saveCardImage({ ...draftCard, from: tori.name, fr: tori.roof || PAPER, fb: tori.body || PAPER, ft: tori.t || 0 }, cardNote, draftKey);
+};
+async function postCard(c, quiet) {
+  if (posting || posted) return;
+  const btn = document.getElementById('cardPost'); btn.disabled = true; posting = true;
   try {
     if (xdb && myId) {
       const ref = xdb.doc('cards/' + myId);
       const snap = await ref.get();
       const old = snap.exists && Array.isArray((snap.data() || {}).list) ? snap.data().list.slice(0, 4) : [];
       await ref.set({ list: [c, ...old] });
-      cardNote.textContent = '🎄 트리에 걸었어요! 마을 친구들도 볼 수 있어요.' + (c.to ? ` ${c.to}에게도 알려 줄게요!` : '');
+      if (!quiet) cardNote.textContent = '🎄 트리에 걸었어요! 마을 친구들도 볼 수 있어요.' + (c.to ? ` ${c.to}에게도 알려 줄게요!` : '');
     } else if (xdb && !myId) {
       throw new Error('no id');
     } else {
@@ -3701,15 +3717,14 @@ document.getElementById('cardPost').onclick = async e => {
     }
     posted = true; jingle();
     lastPostedCard = { ...c, uid: xdb ? myId : 'local' };
-    document.getElementById('cardLink').style.display = xdb ? '' : 'none';
-    if (xdb) cardNote.textContent += ' 💌 아래 버튼으로 카톡에 링크도 보낼 수 있어요!';
+    btn.textContent = '🎄 트리에 걸었어요';
     document.getElementById('cardBack').textContent = '💌 새 카드 만들기';
   } catch (er) {
     btn.disabled = false;
-    cardNote.textContent = '트리에 걸 수 없었어요. 인터넷 연결을 확인하고 다시 눌러 봐요. 그림으로 저장은 할 수 있어요!';
+    cardNote.textContent = '트리에 걸 수 없었어요. 인터넷 연결을 확인하고 다시 눌러 봐요.';
   }
   posting = false;
-};
+}
 let shareBlob = null, shareName = '', shareUrl = '', shareBack = null, shareFileObj = null;
 async function showShare(blob, name, c, noteEl, blocked) {
   if (!blocked && !IN_APP) try {
@@ -3783,7 +3798,7 @@ function shareNow(file, noteEl, onFail) {
    .catch(er => { if (er && er.name === 'AbortError') noteEl.textContent = '보내기를 취소했어요.'; else { markBlocked(er); onFail(); } });
 }
 const canShareHere = () => isTouch || !!(xDownloads || !window.claude);
-function shareLabel(btn) { btn.textContent = !isTouch ? '🖼️ 그림으로 저장' : '🖼️ 그림으로 보내기'; btn.style.display = canShareHere() ? '' : 'none'; }
+function shareLabel(btn) { btn.textContent = '🖼️ 그림 저장'; btn.style.display = !isTouch && canShareHere() ? '' : 'none'; }
 let draftKey = 'draft';
 // 휴대폰·아이패드: 공유 창(카카오톡 등)으로, 컴퓨터: 그림 파일로 저장
 async function saveCardImage(c, noteEl, key) {
@@ -3913,7 +3928,6 @@ function showOneCard(c) {
   startEnvelope(c);
   document.getElementById('oneDel').style.display = xdb && (c.uid === myId || amOwner) ? '' : (!xdb && c.uid === 'local' ? '' : 'none');
   shareLabel(document.getElementById('oneSave'));
-  document.getElementById('oneLink').style.display = xdb && c.uid && c.uid !== 'local' && c.id ? '' : 'none';
   prepBlob(c, 'c' + c.id);
   cardsMsg.textContent = isTouch ? '📤 버튼을 누르면 카카오톡 같은 곳으로 카드를 보낼 수 있어요.' : '';
 }
@@ -3969,8 +3983,7 @@ function shareCardLink(c, noteEl) {
   }
   copyCardLink(text + '\n' + url, noteEl);
 }
-document.getElementById('cardLink').onclick = () => shareCardLink(lastPostedCard, cardNote);
-document.getElementById('oneLink').onclick = () => shareCardLink(openCard, cardsMsg);
+document.getElementById('oneShare').onclick = () => { const c = openCard; if (!c) return; if (xdb && c.uid && c.uid !== 'local' && c.id) shareCardLink(c, cardsMsg); else saveCardImage(c, cardsMsg, 'c' + c.id); };
 
 // 주소에 #card=... 가 있으면 그 카드를 바로 열어요
 let wantCard = null, waitingStart = false;
