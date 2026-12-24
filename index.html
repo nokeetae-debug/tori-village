@@ -3752,7 +3752,7 @@ async function showShare(blob, name, c, noteEl, blocked) {
 // 카카오톡 같은 앱 안의 브라우저에서는 공유 창이 없어요
 const IN_APP = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
 function openOutside() {
-  const url = location.href.split('#')[0];
+  const url = location.href;
   if (/KAKAOTALK/i.test(navigator.userAgent)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
   else prompt('이 주소를 복사해서 사파리나 크롬에 붙여 넣어 주세요', url);
 }
@@ -3965,23 +3965,24 @@ document.getElementById('cardsClose').onclick = () => { closeAllUI(); afterWante
 // ----- 카드 링크 보내기: 친구가 링크를 누르면 바로 봉투가 열려요 -----
 let lastPostedCard = null;
 function cardUrl(c) { return location.href.split('#')[0] + '#card=' + encodeURIComponent(c.uid + '.' + c.id); }
-function copyCardLink(all, noteEl) {
-  const done = () => { noteEl.textContent = '📋 링크를 복사했어요! 카카오톡 대화방에 길게 눌러 "붙여넣기" 하면 돼요.'; };
-  const ask = () => { prompt('이 글을 복사해서 카카오톡에 붙여 넣어 주세요', all); };
+function copyCardLink(all, noteEl, why) {
+  const done = () => { noteEl.textContent = (why ? `(${why}) ` : '') + '📋 대신 링크를 복사했어요! 카카오톡 대화방에 길게 눌러 "붙여넣기" 하면 돼요.'; };
+  const ask = () => { noteEl.textContent = (why ? `(${why}) ` : '') + '📋 나온 글을 복사해서 카카오톡에 붙여 넣어 주세요.'; prompt('이 글을 복사해서 카카오톡에 붙여 넣어 주세요', all); };
   try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(all).then(done, ask); return; } } catch (e) {}
   ask();
 }
 function shareCardLink(c, noteEl) {
   if (!c) return;
   const url = cardUrl(c), text = `💌 ${c.from}의 크리스마스 카드가 도착했어요! 눌러서 봉투를 열어 보세요 🎄`;
-  if (navigator.share && !IN_APP) {
-    let p;
-    try { p = navigator.share({ title: '토리 마을 크리스마스 카드', text, url }); } catch (e) { p = Promise.reject(e); }
-    p.then(() => { noteEl.textContent = '💬 카드 링크를 보냈어요!'; })
-     .catch(er => { if (er && er.name === 'AbortError') noteEl.textContent = '보내기를 취소했어요.'; else copyCardLink(text + '\n' + url, noteEl); });
-    return;
-  }
-  copyCardLink(text + '\n' + url, noteEl);
+  const fallback = why => {
+    copyCardLink(text + '\n' + url, noteEl, why);
+    if (IN_APP) { toast('🌐 여기를 누르면 사파리·크롬으로 열려요. 거기서는 공유 창이 떠요!'); toastEl.onclick = () => { toastEl.style.display = 'none'; toastEl.onclick = () => { toastEl.style.display = 'none'; }; openOutside(); }; }
+  };
+  if (!navigator.share) { fallback(IN_APP ? '카카오톡 안 화면이라 공유 창이 없어요' : '이 브라우저에는 공유 창이 없어요'); return; }
+  let p;
+  try { p = navigator.share({ title: '토리 마을 크리스마스 카드', text, url }); } catch (e) { p = Promise.reject(e); }
+  p.then(() => { noteEl.textContent = '💬 카드 링크를 보냈어요!'; })
+   .catch(er => { if (er && er.name === 'AbortError') noteEl.textContent = '보내기를 취소했어요.'; else fallback('공유 창이 막혔어요: ' + (er && er.name || '알 수 없음')); });
 }
 document.getElementById('oneShare').onclick = () => { const c = openCard; if (!c) return; if (xdb && c.uid && c.uid !== 'local' && c.id) shareCardLink(c, cardsMsg); else saveCardImage(c, cardsMsg, 'c' + c.id); };
 

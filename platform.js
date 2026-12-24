@@ -1,6 +1,17 @@
 // 토리 마을 웹사이트용 연결 장치
 // 게임은 claude.ai에서 쓰던 claude.use("db" | "room" | "user" | "downloads")를 그대로 불러요.
 // 여기서는 그 기능을 Firebase(구글 클라우드)로 대신해 줘요.
+// 카카오톡 안 브라우저로 열리면 휴대폰 기본 브라우저(사파리·크롬)로 옮겨 가요.
+// 거기서는 공유 창이 열리거든요. 한 번만 시도해요.
+(function () {
+  try {
+    if (/KAKAOTALK/i.test(navigator.userAgent) && !sessionStorage.getItem('tori-out')) {
+      sessionStorage.setItem('tori-out', '1');
+      addEventListener('load', () => setTimeout(() => { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href); }, 300));
+    }
+  } catch (e) {}
+})();
+
 (function () {
   const cfg = window.TORI_FIREBASE;
   let ready = null, offset = 0;
