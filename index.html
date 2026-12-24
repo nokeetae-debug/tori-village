@@ -9,6 +9,38 @@
 <meta property="og:image" content="https://nokeetae-debug.github.io/tori-village/thumb.png">
 <meta property="og:url" content="https://nokeetae-debug.github.io/tori-village/">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<script>
+// 아이패드·아이폰: 두 번 톡 확대, 두 손가락 확대를 막고, 혹시 확대되면 원래 크기로 돌려놔요
+(function () {
+  const isText = el => el && el.closest && el.closest('input, textarea, select, [contenteditable]');
+  const stop = e => e.preventDefault();
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, stop, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+  let lastEnd = 0;
+  document.addEventListener('touchend', e => {
+    const now = Date.now();
+    if (now - lastEnd < 320 && !isText(e.target)) e.preventDefault();
+    lastEnd = now;
+  }, { passive: false });
+  document.addEventListener('dblclick', e => { if (!isText(e.target)) e.preventDefault(); }, { passive: false });
+  const meta = document.querySelector('meta[name="viewport"]');
+  const BASE = 'width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no';
+  let fixing = false;
+  function resetZoom() {
+    if (fixing || !meta) return;
+    fixing = true;
+    meta.setAttribute('content', 'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no');
+    window.scrollTo(0, 0);
+    setTimeout(() => { meta.setAttribute('content', BASE); fixing = false; window.scrollTo(0, 0); }, 120);
+  }
+  window.resetZoom = resetZoom;
+  const vv = window.visualViewport;
+  const check = () => { if (vv && vv.scale > 1.01 && !isText(document.activeElement)) resetZoom(); };
+  if (vv) { vv.addEventListener('resize', check); vv.addEventListener('scroll', check); }
+  document.addEventListener('focusout', e => { if (isText(e.target)) setTimeout(() => { if (vv && vv.scale > 1.01) resetZoom(); window.scrollTo(0, 0); }, 150); });
+  setInterval(check, 1000);
+})();
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -35,6 +67,8 @@
   }
   #musicBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #a88350; }
   html, body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  button, a, label, .card, [onclick] { touch-action: manipulation; }
+  body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   #joy, #btnA, #btnRun { display: none; }
   .tHelp { display: none; } body.touch .tHelp { display: inline; } body.touch .pcHelp { display: none; }
   body.touch #btnA, body.touch #btnRun { display: block; }
