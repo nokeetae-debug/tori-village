@@ -742,7 +742,10 @@ function update(dt) {
     const blocked = sceneBlocked();
     if (!blocked(nx, tori.y)) tori.x = nx;
     if (!blocked(tori.x, ny)) tori.y = ny;
-    if (scene !== 'village') {
+    if (scene === 'school') {
+      tori.x = Math.max(24, Math.min(SCHOOL.w - 24, tori.x));
+      tori.y = Math.max(110, Math.min(SCHOOL.h - 10, tori.y));
+    } else if (scene !== 'village') {
       tori.x = Math.max(ROOM.minX, Math.min(ROOM.maxX, tori.x));
       tori.y = Math.max(ROOM.minY, Math.min(ROOM.maxY, tori.y));
     } else {
@@ -765,6 +768,7 @@ function update(dt) {
   if (scene === 'store') { blinkTick(greeter, dt); blinkTick(chef, dt); }
   updateOthers(dt);
   stepMoveTo(dt);
+  schoolTick(dt);
 
   // 눈썰매는 토리 뒤를 졸졸 따라와요
   if (tori.sled) {
@@ -1588,6 +1592,7 @@ function drawMinimap() {
   ellipse(XMAS.x * s, (XMAS.y - 320) * s, 2.5, 2.5, '#ffd166');
   ellipse(PG.x * s, (PG.y - 10) * s, 340 * s, 100 * s, '#f3dfae'); ctx.fillStyle = INK; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('놀이터', PG.x * s, (PG.y - 4) * s);
   ellipse(CAMP.x * s, (CAMP.y + 10) * s, 300 * s, 150 * s, '#d8c08e'); ellipse(CAMP.x * s, CAMP.y * s, 3, 3, '#f77f00'); ctx.fillStyle = INK; ctx.fillText('캠핑장', CAMP.x * s, (CAMP.y + 140) * s);
+  ctx.textAlign = 'left'; ctx.fillText('◀학교', 2, (ROAD.B - 20) * s); ctx.textAlign = 'center';
   for (const o of others.values()) if (o.scene === 'village') {
     ellipse(o.x * s, o.y * s, 3.5, 3.5, '#4cc9f0'); ctx.beginPath(); ctx.arc(o.x * s, o.y * s, 3.5, 0, Math.PI * 2); ink(1.2); ctx.stroke();
   }
@@ -1626,6 +1631,7 @@ function render() {
   if (scene === 'fire') return renderFire();
   if (scene.startsWith('apt')) return renderApt();
   if (scene === 'hosp') return renderHosp();
+  if (scene === 'school') return renderSchool();
   const vw = innerWidth, vh = innerHeight;
   const cam = {
     x: Math.max(0, Math.min(WORLD.w - vw, tori.x - vw / 2)),
@@ -3102,8 +3108,8 @@ function exitHome() {
   if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y - 30; }
   goalEl.textContent = savedGoal;
 }
-function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : []; }
-function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : blockedForTori; }
+function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : scene === 'school' ? schoolTargets : []; }
+function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : scene === 'school' ? blockedInSchool : blockedForTori; }
 
 function homeLabel(text, x, y) {
   ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3296,7 +3302,7 @@ function updateFriendsUI() {
   const h = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; friendsPanel.appendChild(e); return e; };
   h('b', '지금 마을에 있는 친구');
   h('div', `⭐ ${tori.name} (나)`);
-  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원' };
+  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원', school: '학교' };
   for (const o of here) h('div', `🙂 ${o.name} · ${where[o.scene] || '마을'}`);
   if (!room) h('div', '지금은 친구와 연결할 수 없어요. 인터넷 연결을 확인하거나 잠시 후 다시 들어와 봐요.', 'dim');
   else if (!here.length) h('div', '아직 아무도 없어요. 친구를 초대해 봐요!', 'dim');
@@ -3332,7 +3338,7 @@ function syncPeers(peers) {
       o = { x: s.x, y: s.y, walkT: 0, idleT: Math.random() * 5, blink: 0, blinkT: 2, hop: 0, say: null, sayT: 0, sayAt: 0, sled: null };
       others.set(pe.peer, o);
     }
-    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp'].includes(s.sc) ? s.sc : 'village';
+    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp', 'school'].includes(s.sc) ? s.sc : 'village';
     if (sc !== o.scene) { o.x = s.x; o.y = s.y; }   // 다른 곳으로 들어가면 바로 그 자리로
     o.scene = sc;
     o.tx = Math.max(0, Math.min(WORLD.w, s.x)); o.ty = Math.max(0, Math.min(WORLD.h, s.y));
@@ -3371,7 +3377,7 @@ function updateOthers(dt) {
 }
 // 장면마다 친구들을 그릴 목록에 넣어요
 function pushOthers(objs) {
-  if (scene === 'village') { pushPlayground(objs); pushCamp(objs); objs.push({ y: XMAS.y, draw: drawXmasTree }); objs.push({ y: 1e9, draw: drawSnow }); }
+  if (scene === 'village') { pushPlayground(objs); pushCamp(objs); objs.push({ y: schoolSign.y, draw: drawSchoolSign }); objs.push({ y: XMAS.y, draw: drawXmasTree }); objs.push({ y: 1e9, draw: drawSnow }); }
   if (moveTo && !moveTo.target) objs.push({ y: -99999, draw: drawMoveMarker });
   for (const o of others.values()) {
     if (o.scene !== scene) continue;
@@ -3958,6 +3964,452 @@ function showMallowPad(on) { document.getElementById('mallowPad').style.display 
   });
   addEventListener('keyup', e => { if (e.code === 'Space') mallowIn.hold = false; });
 })();
+
+// ================= 학교 (새 지도) =================
+const SCHOOL = { w: 2000, h: 1500 };
+const SROAD = 780;                       // 학교 정문으로 들어오는 길
+const SFENCE = { x1: 70, y1: 100, x2: 1720, y2: 1460 };
+const SBLD = { x1: 600, x2: 1400, y1: 150, y2: 470 };
+const SFIELD = { x: 850, y: 1085, rx: 500, ry: 255 };
+const SGOALS = [{ x: SFIELD.x - SFIELD.rx + 60, dir: 1 }, { x: SFIELD.x + SFIELD.rx - 60, dir: -1 }];
+const SHOOP = { x: 1560, y: 980 };
+const SSWING = { x: 230, y: 760 }, SBAR = { x: 210, y: 400 }, SJUNGLE = { x: 430, y: 420 }, SMONKEY = { x: 1080, y: 1420 }, SBEAM = { x: 560, y: 1425 };
+const schoolPaths = [[[1000, SBLD.y2 + 10], [1000, SROAD], [2000, SROAD]], [[1000, SROAD], [SFIELD.x, SFIELD.y - SFIELD.ry]]];
+const schoolTrees = [[150, 170], [330, 160], [1500, 170], [1660, 210], [130, 1000], [140, 1180], [1660, 1380], [1520, 1430], [340, 1440], [1650, 640], [1480, 560], [820, 1440]]
+  .map(([x, y], i) => ({ x, y, s: 0.9 + (i % 3) * 0.12, fruit: i % 3 === 0 }));
+const sball = { x: SFIELD.x, y: SFIELD.y, vx: 0, vy: 0, z: 0, vz: 0, spin: 0 };
+let schoolGoals = 0, goalFx = 0, hoopShot = null, hoopScore = 0;
+
+// 친구들
+const KID_NAMES = ['하나', '두리', '세찬', '민트', '콩이', '도담', '보리', '다온', '해솔', '라온', '누리', '소미', '지우', '별찌', '마루', '단비', '초롱', '아롱', '나래', '포포'];
+const KID_COLORS = ['#ff8fab', '#ffd166', '#4cc9f0', '#57cc99', '#c77dff', '#f4a261', '#90caf9', '#ffb3c1', '#b5e48c', '#e5989b'];
+const KID_SPOTS = [
+  { x: SFIELD.x - 200, y: SFIELD.y, r: 160, ball: true, say: '같이 축구하자! 공을 차서 골대에 넣어 봐! ⚽' },
+  { x: SFIELD.x + 180, y: SFIELD.y + 40, r: 160, ball: true, say: '내가 골키퍼 할게! 막아 볼 테니 차 봐!' },
+  { x: SFIELD.x, y: SFIELD.y - 60, r: 200, ball: true, say: '패스! 패스! 나한테 줘~' },
+  { x: SFIELD.x + 40, y: SFIELD.y + 150, r: 200, run: true, say: '운동장 한 바퀴 달리기 중이야! 헉헉' },
+  { x: SBAR.x + 40, y: SBAR.y + 70, r: 60, say: '철봉에 10초 매달리기 도전! 너도 해 봐!' },
+  { x: SJUNGLE.x, y: SJUNGLE.y + 80, r: 70, say: '정글짐 꼭대기에 올라가면 학교가 다 보여!' },
+  { x: SSWING.x + 70, y: SSWING.y + 70, r: 60, say: '그네 진짜 높이 올라가! 하늘까지 닿을 것 같아~' },
+  { x: SHOOP.x, y: SHOOP.y + 120, r: 80, say: '농구 골대에 슛! 나는 3번 넣었다~ 🏀' },
+  { x: SHOOP.x - 60, y: SHOOP.y + 180, r: 80, say: '키가 크려면 농구를 해야 한대!' },
+  { x: SMONKEY.x, y: SMONKEY.y - 60, r: 90, say: '구름사다리 끝까지 건너가 봤어?' },
+  { x: SBEAM.x, y: SBEAM.y - 60, r: 80, say: '평균대 위에서는 팔을 쫙 펴야 안 떨어져!' },
+  { x: 1000, y: 560, r: 120, say: '우리 학교 이름은 토리 초등학교야! 🏫' },
+  { x: 1150, y: 640, r: 110, say: '쉬는 시간이 제일 좋아! 헤헤' },
+  { x: 800, y: 620, r: 110, say: '오늘 급식은 피자래! 리토 피자만큼 맛있을까?' },
+  { x: 1500, y: 720, r: 100, say: '토리 마을에서 왔어? 반가워! 👋' },
+  { x: 300, y: 1200, r: 110, say: '나는 줄넘기 100번 할 수 있어!', jump: true },
+  { x: 420, y: 620, r: 100, say: '술래잡기 할 사람~ 여기 붙어라!' },
+  { x: 1430, y: 1300, r: 100, say: '방학 숙제 다 했어? 나는 아직… 😅' },
+];
+const schoolKids = KID_SPOTS.map((sp, i) => ({
+  kind: 'npc', name: KID_NAMES[i % KID_NAMES.length], x: sp.x + (Math.random() - 0.5) * 60, y: sp.y + (Math.random() - 0.5) * 40,
+  t: i % 8, roof: KID_COLORS[i % KID_COLORS.length], body: KID_COLORS[(i * 3 + 2) % KID_COLORS.length], fit: { c: (i * 3) % 8, h: i % 3 === 0 ? (i % 7) + 1 : 0, s: i % 7, a: 0 },
+  sp, tx: sp.x, ty: sp.y, wait: Math.random() * 2, walkT: 0, idleT: Math.random() * 5, moving: false, dir: 'down', hop: 0, blink: 0, blinkT: 2, sayT: 0, talking: false,
+  range: 75, promptH: 120, lines: [`안녕! 나는 ${KID_NAMES[i % KID_NAMES.length]}야.`, sp.say],
+}));
+const peTeacher = { kind: 'npc', name: '체육 선생님', x: SFIELD.x - 40, y: SFIELD.y - SFIELD.ry - 30, t: 3, roof: '#1d3557', body: '#e9f1ff', fit: { c: 2, h: 0, s: 1, a: 0 },
+  tx: 0, ty: 0, wait: 99, walkT: 0, idleT: 0, moving: false, dir: 'down', hop: 0, blink: 0, blinkT: 2, sayT: 0, talking: false, range: 80, promptH: 125,
+  lines: () => [`삐익~ 🎶 운동장에 온 걸 환영해요!`, '축구공을 차서 골대에 넣어 봐요. 지금까지 골 ' + schoolGoals + '개!', '철봉, 정글짐, 그네, 구름사다리, 평균대, 농구대도 마음껏 써요. 다치지 않게 조심!'] };
+const principal = { kind: 'npc', name: '교장 선생님', x: 1640, y: SROAD - 70, t: 7, roof: '#8d6e63', body: '#fff8e1', fit: { c: 0, h: 5, s: 0, a: 0 },
+  tx: 0, ty: 0, wait: 99, walkT: 0, idleT: 0, moving: false, dir: 'left', hop: 0, blink: 0, blinkT: 2, sayT: 0, talking: false, range: 80, promptH: 125,
+  lines: ['토리 초등학교에 온 것을 환영해요! 🏫', '지금은 겨울방학이라 친구들이 운동장에서 신나게 놀고 있어요.', '오른쪽 길로 나가면 다시 토리 마을로 갈 수 있어요.'] };
+peTeacher.tx = peTeacher.x; peTeacher.ty = peTeacher.y; principal.tx = principal.x; principal.ty = principal.y;
+
+function inSchoolBuilding(x, y) { return x > SBLD.x1 && x < SBLD.x2 && y > SBLD.y1 && y < SBLD.y2 + 6; }
+function blockedInSchool(x, y) {
+  if (inSchoolBuilding(x, y)) return true;
+  // 울타리 (정문 자리만 열려 있어요)
+  if (x < SFENCE.x1 + 14 || y < SFENCE.y1 + 60 || y > SFENCE.y2 - 6) return true;
+  if (x > SFENCE.x2 - 8 && x < SFENCE.x2 + 14 && Math.abs(y - SROAD) > 60) return true;
+  if (x > SFENCE.x2 + 14 && Math.abs(y - SROAD) > 60) return true;
+  for (const t of schoolTrees) if (Math.hypot((x - t.x) / 1.6, y - t.y) < 16) return true;
+  if (Math.abs(x - SBAR.x) < 80 && Math.abs(y - SBAR.y) < 10) return true;
+  if (Math.abs(x - SJUNGLE.x) < 70 && y > SJUNGLE.y - 40 && y < SJUNGLE.y + 6) return true;
+  if (Math.abs(x - SSWING.x) < 95 && Math.abs(y - SSWING.y) < 8) return true;
+  if (Math.abs(x - SHOOP.x) < 14 && Math.abs(y - SHOOP.y) < 10) return true;
+  for (const g of SGOALS) if (Math.abs(x - g.x) < 30 && (Math.abs(y - (SFIELD.y - 60)) < 8 || Math.abs(y - (SFIELD.y + 60)) < 8)) return true;
+  return false;
+}
+const schoolTargets = [
+  peTeacher, principal, ...schoolKids,
+  { kind: 'furn', name: '학교 현관', x: 1000, y: SBLD.y2 + 20, range: 60, promptH: 70, label: '🏫 Space 학교 현관',
+    action: () => { tori.say = '겨울방학이라 문이 잠겨 있어요. 운동장에서 놀자!'; tori.sayT = 2.5; } },
+  { kind: 'furn', name: '철봉', x: SBAR.x, y: SBAR.y + 18, range: 60, promptH: 110, label: '🤸 Space 철봉 매달리기', action: () => startRide('bar') },
+  { kind: 'furn', name: '정글짐', x: SJUNGLE.x, y: SJUNGLE.y + 20, range: 70, promptH: 150, label: '🧗 Space 정글짐 오르기', action: () => startRide('jungle') },
+  { kind: 'furn', name: '그네', x: SSWING.x, y: SSWING.y + 20, range: 70, promptH: 130, label: '🎠 Space 그네 타기', action: () => startRide('swing') },
+  { kind: 'furn', name: '구름사다리', x: SMONKEY.x, y: SMONKEY.y - 8, range: 80, promptH: 120, label: '🐒 Space 구름사다리 건너기', action: () => startRide('monkey') },
+  { kind: 'furn', name: '평균대', x: SBEAM.x, y: SBEAM.y - 8, range: 80, promptH: 80, label: '🤸 Space 평균대 걷기', action: () => startRide('beam') },
+  { kind: 'furn', name: '농구대', x: SHOOP.x, y: SHOOP.y + 90, range: 90, promptH: 70, label: '🏀 Space 슛!', action: () => shootHoop() },
+  { kind: 'door', name: '마을로 가는 길', x: SCHOOL.w - 60, y: SROAD, range: 60, promptH: 60, label: '🏘️ Space 토리 마을로', action: () => exitSchool() },
+];
+// 마을 쪽: 학교 가는 길
+paths.push([[0, ROAD.B], [150, ROAD.B]]);
+for (let i = trees.length - 1; i >= 0; i--) if (nearPath(trees[i].x, trees[i].y, 80) || (trees[i].x < 260 && Math.abs(trees[i].y - ROAD.B) < 200)) trees.splice(i, 1);
+const schoolSign = { x: 120, y: ROAD.B - 50 };
+doors.push({ kind: 'door', name: '학교 가는 길', x: 50, y: ROAD.B, label: '🏫 Space 학교 가기', promptH: 80, action: () => enterSchool() });
+function drawSchoolSign() {
+  const { x, y } = schoolSign;
+  ellipse(x, y + 2, 14, 4, 'rgba(0,0,0,0.15)');
+  roundRect(x - 3, y - 70, 6, 72, 2, '#8a5a35');
+  ctx.beginPath(); ctx.moveTo(x - 70, y - 70); ctx.lineTo(x + 50, y - 70); ctx.lineTo(x + 50, y - 40); ctx.lineTo(x - 70, y - 40); ctx.lineTo(x - 86, y - 55); ctx.closePath();
+  ctx.fillStyle = '#ffd166'; ctx.fill(); ink(2.2); ctx.stroke();
+  ctx.fillStyle = '#3b2a1e'; ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🏫 학교 가는 길', x - 14, y - 50);
+}
+
+// ----- 오가기 -----
+function enterSchool() {
+  if (scene !== 'village') return;
+  scene = 'school'; moveTo = null;
+  tori.x = SCHOOL.w - 90; tori.y = SROAD; tori.dir = 'left';
+  const rito = npcs[0]; rito.x = tori.x + 55; rito.y = tori.y + 10;
+  if (tori.sled) { tori.sled.x = tori.x + 40; tori.sled.y = tori.y; }
+  savedGoal = goalEl.textContent;
+  goalEl.textContent = '🏫 토리 초등학교! 운동장에서 친구들과 놀자';
+  tori.say = '우와, 학교다!'; tori.sayT = 2;
+}
+function exitSchool() {
+  endRide();
+  scene = 'village'; moveTo = null;
+  tori.x = 90; tori.y = ROAD.B; tori.dir = 'right';
+  const rito = npcs[0]; rito.x = tori.x - 50; rito.y = tori.y + 10;
+  if (tori.sled) { tori.sled.x = tori.x - 40; tori.sled.y = tori.y; }
+  goalEl.textContent = savedGoal;
+}
+
+// ----- 놀이기구 타기 -----
+function startRide(k) {
+  if (tori.ride) return;
+  const R = {
+    bar: { x: SBAR.x, y: SBAR.y + 2, lift: 46, dur: 4, say: '끙차! 철봉 매달리기~' },
+    jungle: { x: SJUNGLE.x, y: SJUNGLE.y + 2, lift: 92, dur: 4, say: '정글짐 꼭대기! 학교가 다 보여요!' },
+    swing: { x: SSWING.x - 40, y: SSWING.y + 2, lift: 26, dur: 6, say: '슈웅~ 슈웅~ 하늘 높이!' },
+    monkey: { x: SMONKEY.x - 110, y: SMONKEY.y - 2, lift: 56, dur: 4.5, say: '한 칸, 두 칸… 구름사다리 건너기!' },
+    beam: { x: SBEAM.x - 90, y: SBEAM.y - 2, lift: 18, dur: 4, say: '휘청휘청~ 균형 잡기!' },
+  }[k];
+  tori.ride = { k, ...R, t: 0, sx: tori.x, sy: tori.y };
+  tori.say = R.say; tori.sayT = 2.2; moveTo = null;
+}
+function endRide() {
+  const r = tori.ride; if (!r) return;
+  tori.ride = null;
+  tori.x = r.k === 'monkey' ? SMONKEY.x + 130 : r.k === 'beam' ? SBEAM.x + 110 : r.x + (r.k === 'swing' ? 0 : 0);
+  tori.y = r.k === 'bar' || r.k === 'jungle' || r.k === 'swing' ? r.y + 40 : r.y;
+  const msg = { bar: '10초 매달리기 성공! 💪', jungle: '영차영차 내려왔어요!', swing: '그네 진짜 재밌다!', monkey: '끝까지 건넜다! 🐒', beam: '안 떨어지고 다 걸었어요!' }[r.k];
+  tori.say = msg; tori.sayT = 2; tori.hop = 1;
+  if (music.ac && music.on) { pluck(79, music.ac.currentTime + 0.01, 0.15); pluck(84, music.ac.currentTime + 0.12, 0.15); }
+}
+function rideOffset(r) {
+  const k = Math.min(1, r.t / 0.4);
+  if (r.k === 'swing') { const a = Math.sin(r.t * 2.6) * 0.55; return { x: Math.sin(a) * 90 * k, y: -(r.lift + (1 - Math.cos(a)) * 90) * k, a }; }
+  if (r.k === 'monkey') return { x: Math.min(220, Math.max(0, (r.t - 0.4) / (r.dur - 0.8)) * 220), y: -r.lift * k + Math.sin(r.t * 8) * 3 };
+  if (r.k === 'beam') return { x: Math.min(200, Math.max(0, (r.t - 0.4) / (r.dur - 0.8)) * 200), y: -r.lift * k + Math.sin(r.t * 5) * 2, tilt: Math.sin(r.t * 4) * 0.12 };
+  if (r.k === 'bar') return { x: 0, y: -r.lift * k + Math.sin(r.t * 3) * 3 };
+  return { x: 0, y: -r.lift * k };
+}
+// ----- 농구 -----
+function shootHoop() {
+  if (hoopShot) return;
+  const ok = Math.random() < 0.6;
+  hoopShot = { t: 0, sx: tori.x, sy: tori.y - 40, ok };
+  tori.dir = 'up'; tori.hop = 1;
+}
+
+// ----- 매 프레임 -----
+function schoolTick(dt) {
+  if (scene === 'village' && tori.x < 40 && Math.abs(tori.y - ROAD.B) < 80 && !uiOpen) { enterSchool(); return; }
+  if (scene !== 'school') return;
+  if (tori.x > SCHOOL.w - 36 && Math.abs(tori.y - SROAD) < 80 && !uiOpen) { exitSchool(); return; }
+  // 타기
+  const r = tori.ride;
+  if (r) {
+    const want = keys.KeyA || keys.ArrowLeft || keys.KeyD || keys.ArrowRight || keys.KeyW || keys.ArrowUp || keys.KeyS || keys.ArrowDown || joy.mag > 0.3 || moveTo;
+    r.t += dt;
+    tori.x = r.x; tori.y = r.y; tori.moving = r.k === 'monkey' || r.k === 'beam'; tori.walkT += dt * 6;
+    if (r.t > r.dur || (want && r.t > 0.5)) { moveTo = null; endRide(); }
+  }
+  // 공
+  const b = sball;
+  const kick = (from, power) => {
+    const dx = b.x - from.x, dy = b.y - from.y, d = Math.hypot(dx, dy) || 1;
+    b.vx = dx / d * power; b.vy = dy / d * power * 0.8; b.vz = power * 0.35; b.spin = power / 40;
+    if (music.ac && music.on) pluck(55, music.ac.currentTime + 0.01, 0.12);
+  };
+  if (!r && b.z < 8 && Math.hypot(b.x - tori.x, (b.y - tori.y) * 1.4) < 30 && Math.hypot(b.vx, b.vy) < 260) kick(tori, tori.running ? 620 : 420);
+  b.x += b.vx * dt; b.y += b.vy * dt;
+  b.vz -= 900 * dt; b.z = Math.max(0, b.z + b.vz * dt); if (b.z === 0 && b.vz < 0) b.vz = -b.vz * 0.4 < 40 ? 0 : -b.vz * 0.4;
+  const f = Math.exp(-dt * 1.3); b.vx *= f; b.vy *= f; b.spin *= f;
+  if (b.x < SFENCE.x1 + 20) { b.x = SFENCE.x1 + 20; b.vx = Math.abs(b.vx) * 0.6; }
+  if (b.x > SFENCE.x2 - 20) { b.x = SFENCE.x2 - 20; b.vx = -Math.abs(b.vx) * 0.6; }
+  if (b.y < SBLD.y2 + 20) { b.y = SBLD.y2 + 20; b.vy = Math.abs(b.vy) * 0.6; }
+  if (b.y > SFENCE.y2 - 20) { b.y = SFENCE.y2 - 20; b.vy = -Math.abs(b.vy) * 0.6; }
+  goalFx = Math.max(0, goalFx - dt);
+  for (const g of SGOALS) {
+    const inMouth = Math.abs(b.y - SFIELD.y) < 52 && (g.dir > 0 ? b.x < g.x && b.x > g.x - 50 : b.x > g.x && b.x < g.x + 50);
+    if (inMouth && goalFx <= 0) {
+      schoolGoals++; goalFx = 2.2; jingle();
+      for (const k of schoolKids) if (Math.hypot(k.x - SFIELD.x, k.y - SFIELD.y) < 600) k.hop = 1, k.cheer = 2;
+      setTimeout(() => { Object.assign(sball, { x: SFIELD.x, y: SFIELD.y, vx: 0, vy: 0, z: 0, vz: 0 }); }, 1200);
+      b.vx *= 0.2; b.vy *= 0.2;
+    }
+  }
+  // 농구
+  if (hoopShot) {
+    hoopShot.t += dt;
+    if (hoopShot.t > 1.6) {
+      if (hoopShot.ok) { hoopScore++; tori.say = `골인! 🏀 (${hoopScore}골)`; jingle(); } else { tori.say = '아깝다! 다시 던져 보자'; }
+      tori.sayT = 1.8; hoopShot = null;
+    }
+  }
+  // 친구들
+  for (const k of [...schoolKids, peTeacher, principal]) {
+    blinkTick(k, dt); k.idleT += dt; k.hop = Math.max(0, k.hop - dt * 3); k.cheer = Math.max(0, (k.cheer || 0) - dt);
+    if (k.talking || !k.sp) { k.moving = false; continue; }
+    if (k.sp.jump) { if (k.hop <= 0 && Math.random() < dt * 2) k.hop = 1; }
+    if (k.wait > 0) { k.wait -= dt; k.moving = false; continue; }
+    // 공 쫓기
+    if (k.sp.ball && Math.hypot(b.x - k.sp.x, b.y - k.sp.y) < k.sp.r + 140 && Math.random() < 0.6) { k.tx = b.x; k.ty = b.y; }
+    const dx = k.tx - k.x, dy = k.ty - k.y, d = Math.hypot(dx, dy);
+    if (d < 6) {
+      k.wait = k.sp.run ? 0 : 0.6 + Math.random() * 2.2;
+      for (let n = 0; n < 8; n++) {
+        const a = Math.random() * Math.PI * 2, rr = Math.random() * k.sp.r, tx = k.sp.x + Math.cos(a) * rr, ty = k.sp.y + Math.sin(a) * rr * 0.7;
+        if (!blockedInSchool(tx, ty)) { k.tx = tx; k.ty = ty; break; }
+      }
+      continue;
+    }
+    const sp = (k.sp.run || k.sp.ball ? 110 : 55) * dt;
+    const nx = k.x + dx / d * sp, ny = k.y + dy / d * sp;
+    if (Math.hypot(nx - tori.x, (ny - tori.y) * 1.5) < 24) { k.moving = false; continue; }
+    if (blockedInSchool(nx, ny)) { k.wait = 0.5; k.tx = k.x; k.ty = k.y; continue; }
+    k.x = nx; k.y = ny; k.moving = true; k.walkT += dt * 10;
+    k.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    if (k.sp.ball && b.z < 8 && Math.hypot(b.x - k.x, (b.y - k.y) * 1.4) < 26 && Math.hypot(b.vx, b.vy) < 200) {
+      const g = SGOALS[Math.random() < 0.5 ? 0 : 1];
+      kick({ x: b.x - (g.x - b.x) * 0.1 + (Math.random() - 0.5) * 30, y: b.y - (SFIELD.y - b.y) * 0.1 + (Math.random() - 0.5) * 40 }, 280 + Math.random() * 180);
+      k.wait = 0.4;
+    }
+  }
+}
+
+// ----- 그리기 -----
+function sline(pts, w, c) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]); ctx.stroke(); }
+function drawSchoolGround(cam) {
+  ctx.fillStyle = '#86cc72'; ctx.fillRect(0, 0, SCHOOL.w, SCHOOL.h);
+  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  for (let x = 0; x < SCHOOL.w; x += 80) for (let y = 0; y < SCHOOL.h; y += 80) if (((x + y) / 80) % 2 === 0) ctx.fillRect(x, y, 80, 80);
+  // 학교 마당 (울타리 안)
+  ctx.fillStyle = '#b7e0a5'; ctx.fillRect(SFENCE.x1, SFENCE.y1, SFENCE.x2 - SFENCE.x1, SFENCE.y2 - SFENCE.y1);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const [w, c] of [[60, '#d9bf86'], [50, '#ead6a4']]) for (const p of schoolPaths) sline(p, w, c);
+  // 운동장
+  ctx.beginPath(); ctx.ellipse(SFIELD.x, SFIELD.y, SFIELD.rx + 40, SFIELD.ry + 40, 0, 0, Math.PI * 2); ctx.fillStyle = '#d8b98a'; ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+  for (const d of [0, 26]) { ctx.beginPath(); ctx.ellipse(SFIELD.x, SFIELD.y, SFIELD.rx + 20 - d, SFIELD.ry + 20 - d, 0, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.beginPath(); ctx.ellipse(SFIELD.x, SFIELD.y, SFIELD.rx - 30, SFIELD.ry - 30, 0, 0, Math.PI * 2); ctx.fillStyle = '#e3c79b'; ctx.fill();
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(SFIELD.x, SFIELD.y - SFIELD.ry + 34); ctx.lineTo(SFIELD.x, SFIELD.y + SFIELD.ry - 34); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(SFIELD.x, SFIELD.y, 70, 45, 0, 0, Math.PI * 2); ctx.stroke();
+  for (const g of SGOALS) { ctx.beginPath(); ctx.rect(g.dir > 0 ? g.x : g.x - 110, SFIELD.y - 90, 110, 180); ctx.stroke(); }
+  // 농구 코트
+  ctx.fillStyle = '#9fb7c9'; ctx.fillRect(SHOOP.x - 120, SHOOP.y + 10, 240, 230);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeRect(SHOOP.x - 120, SHOOP.y + 10, 240, 230);
+  ctx.beginPath(); ctx.ellipse(SHOOP.x, SHOOP.y + 10, 80, 70, 0, 0, Math.PI); ctx.stroke();
+  // 모래밭 (놀이기구 아래)
+  for (const [x, y, rx, ry] of [[SBAR.x, SBAR.y, 110, 40], [SJUNGLE.x, SJUNGLE.y, 95, 40], [SSWING.x, SSWING.y, 130, 45], [SMONKEY.x, SMONKEY.y, 150, 32], [SBEAM.x, SBEAM.y, 130, 28]]) {
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fillStyle = '#f3dfae'; ctx.fill();
+  }
+  // 꽃밭
+  const r = seeded(77);
+  for (const [x0, y0, w] of [[640, 500, 300], [1080, 500, 300]]) for (let i = 0; i < 24; i++) {
+    const x = x0 + r() * w, y = y0 + r() * 30;
+    for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; ellipse(x + Math.cos(a) * 3.5, y + Math.sin(a) * 3.5, 3, 3, ['#ff8fa3', '#ffd166', '#c9a0ff', '#fff'][i % 4]); }
+  }
+}
+function drawFence() {
+  ctx.strokeStyle = '#a0522d'; ctx.lineWidth = 4;
+  const post = (x, y) => { ctx.fillStyle = '#c98b4b'; ctx.fillRect(x - 4, y - 26, 8, 28); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.strokeRect(x - 4, y - 26, 8, 28); };
+  const rail = (x1, y1, x2, y2) => { ctx.strokeStyle = '#c98b4b'; ctx.lineWidth = 5; line(x1, y1 - 18, x2, y2 - 18); line(x1, y1 - 8, x2, y2 - 8); };
+  rail(SFENCE.x1, SFENCE.y1 + 60, SFENCE.x2, SFENCE.y1 + 60);
+  for (let x = SFENCE.x1; x <= SFENCE.x2; x += 60) post(x, SFENCE.y1 + 60);
+}
+function drawFenceSide() {
+  // 왼쪽, 오른쪽(정문 빼고), 아래
+  ctx.strokeStyle = '#c98b4b'; ctx.lineWidth = 5;
+  line(SFENCE.x1, SFENCE.y1 + 40, SFENCE.x1, SFENCE.y2); line(SFENCE.x2, SFENCE.y1 + 40, SFENCE.x2, SROAD - 70); line(SFENCE.x2, SROAD + 70, SFENCE.x2, SFENCE.y2);
+}
+function drawFenceBottom() {
+  ctx.strokeStyle = '#c98b4b'; ctx.lineWidth = 5; line(SFENCE.x1, SFENCE.y2 - 18, SFENCE.x2, SFENCE.y2 - 18); line(SFENCE.x1, SFENCE.y2 - 8, SFENCE.x2, SFENCE.y2 - 8);
+  for (let x = SFENCE.x1; x <= SFENCE.x2; x += 60) { ctx.fillStyle = '#c98b4b'; ctx.fillRect(x - 4, SFENCE.y2 - 26, 8, 28); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.strokeRect(x - 4, SFENCE.y2 - 26, 8, 28); }
+}
+function drawGate() {
+  const x = SFENCE.x2, y = SROAD;
+  for (const dy of [-80, 80]) { ctx.beginPath(); ctx.rect(x - 14, y + dy - 120, 28, 120); ctx.fillStyle = '#b0b7bf'; ctx.fill(); ink(2.4); ctx.stroke(); }
+  ctx.beginPath(); ctx.roundRect(x - 40, y - 230, 80, 140, 8); ctx.fillStyle = 'rgba(0,0,0,0)';
+  // 정문 간판 (세로)
+  ctx.beginPath(); ctx.roundRect(x + 20, y - 215, 34, 130, 6); ctx.fillStyle = '#fffaf0'; ctx.fill(); ink(2); ctx.stroke();
+  ctx.fillStyle = '#1d3557'; ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+  '토리초등학교'.split('').forEach((ch, i) => ctx.fillText(ch, x + 37, y - 195 + i * 20));
+}
+function drawSchoolBuilding() {
+  const { x1, x2, y1, y2 } = SBLD, t = performance.now() / 1000;
+  ellipse((x1 + x2) / 2, y2 + 6, (x2 - x1) / 2 + 20, 16, 'rgba(0,0,0,0.15)');
+  // 본관
+  ctx.beginPath(); ctx.rect(x1, y1 + 40, x2 - x1, y2 - y1 - 40); ctx.fillStyle = '#fff3e0'; ctx.fill(); ink(3); ctx.stroke();
+  ctx.fillStyle = '#e07a5f'; ctx.fillRect(x1 - 10, y1 + 30, x2 - x1 + 20, 18); ink(2.4); ctx.strokeRect(x1 - 10, y1 + 30, x2 - x1 + 20, 18);
+  // 층 줄
+  ctx.strokeStyle = '#e8cfa9'; ctx.lineWidth = 4; for (const yy of [y1 + 150, y1 + 250]) line(x1 + 2, yy, x2 - 2, yy);
+  // 창문 3층
+  for (let fl = 0; fl < 3; fl++) for (let i = 0; i < 10; i++) {
+    const wx = x1 + 30 + i * 76, wy = y1 + 70 + fl * 100; if (fl === 2 && i >= 4 && i <= 5) continue;
+    ctx.beginPath(); ctx.rect(wx, wy, 50, 52); ctx.fillStyle = '#bfe3ff'; ctx.fill(); ink(2); ctx.stroke(); line(wx + 25, wy, wx + 25, wy + 52);
+    if ((i + fl) % 4 === 0) { ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(['🌻', '🖍️', '🔬', '🎨', '📚'][(i + fl) % 5], wx + 12, wy + 46); }
+  }
+  // 현관
+  ctx.beginPath(); ctx.roundRect(950, y2 - 92, 100, 92, [20, 20, 0, 0]); ctx.fillStyle = '#8d6e63'; ctx.fill(); ink(2.6); ctx.stroke(); line(1000, y2 - 92, 1000, y2);
+  ctx.fillStyle = '#ffd166'; ctx.fillRect(986, y2 - 50, 6, 10); ctx.fillRect(1008, y2 - 50, 6, 10);
+  // 시계탑
+  ctx.beginPath(); ctx.rect(930, y1 - 40, 140, 90); ctx.fillStyle = '#fff3e0'; ctx.fill(); ink(2.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(915, y1 - 40); ctx.lineTo(1000, y1 - 110); ctx.lineTo(1085, y1 - 40); ctx.closePath(); ctx.fillStyle = '#e07a5f'; ctx.fill(); ink(2.6); ctx.stroke();
+  ctx.beginPath(); ctx.arc(1000, y1 + 4, 30, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ink(2.4); ctx.stroke();
+  const now = new Date(), hA = ((now.getHours() % 12) + now.getMinutes() / 60) / 12 * Math.PI * 2, mA = now.getMinutes() / 60 * Math.PI * 2;
+  ctx.strokeStyle = INK; ctx.lineWidth = 3; line(1000, y1 + 4, 1000 + Math.sin(hA) * 15, y1 + 4 - Math.cos(hA) * 15); ctx.lineWidth = 2; line(1000, y1 + 4, 1000 + Math.sin(mA) * 23, y1 + 4 - Math.cos(mA) * 23);
+  // 간판
+  ctx.beginPath(); ctx.roundRect(880, y1 + 158, 240, 40, 10); ctx.fillStyle = '#1d3557'; ctx.fill(); ink(2); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🏫 토리 초등학교', 1000, y1 + 186);
+  // 국기 게양대
+  ctx.strokeStyle = '#9aa3ab'; ctx.lineWidth = 5; line(1480, y2, 1480, y1 - 20);
+  ctx.save(); ctx.translate(1482, y1 - 16); ctx.beginPath(); ctx.moveTo(0, 0);
+  for (let i = 0; i <= 10; i++) ctx.lineTo(i * 7, Math.sin(t * 4 + i * 0.6) * 4 + i * 0.4); ctx.lineTo(70, 46); for (let i = 10; i >= 0; i--) ctx.lineTo(i * 7, 42 + Math.sin(t * 4 + i * 0.6) * 4);
+  ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ink(1.6); ctx.stroke(); ellipse(35, 22, 11, 11, '#4cc9f0'); ctx.restore();
+}
+function drawPullBar() {
+  const { x, y } = SBAR;
+  ctx.strokeStyle = '#6c757d'; ctx.lineWidth = 6;
+  for (const [dx, h] of [[-70, 60], [0, 80], [70, 100]]) { line(x + dx - 30, y, x + dx - 30, y - h); line(x + dx + 30, y, x + dx + 30, y - h); }
+  ctx.strokeStyle = '#e63946'; ctx.lineWidth = 5; for (const [dx, h] of [[-70, 60], [0, 80], [70, 100]]) line(x + dx - 30, y - h, x + dx + 30, y - h);
+}
+function drawJungleGym() {
+  const { x, y } = SJUNGLE; ctx.strokeStyle = '#3a86ff'; ctx.lineWidth = 5;
+  for (let i = 0; i <= 3; i++) { line(x - 60 + i * 40, y, x - 60 + i * 40, y - 120); line(x - 60, y - i * 40, x + 60, y - i * 40); }
+  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4; for (let i = 0; i <= 3; i++) line(x - 60 + i * 40, y - 120, x - 40 + i * 40, y - 140); line(x - 40, y - 140, x + 80, y - 140); line(x + 60, y, x + 80, y - 20); line(x + 80, y - 20, x + 80, y - 140);
+}
+function drawSwingSet() {
+  const { x, y } = SSWING, t = performance.now() / 1000;
+  ctx.strokeStyle = '#e76f51'; ctx.lineWidth = 7;
+  line(x - 110, y, x - 90, y - 150); line(x + 110, y, x + 90, y - 150); line(x - 95, y - 150, x + 95, y - 150);
+  const seats = [[-40, tori.ride && tori.ride.k === 'swing' ? rideOffset(tori.ride).a : Math.sin(t * 1.6) * 0.1], [40, Math.sin(t * 2.2 + 1) * 0.35]];
+  for (const [dx, a] of seats) {
+    const sx = x + dx + Math.sin(a) * 120, sy = y - 150 + Math.cos(a) * 120;
+    ctx.strokeStyle = '#555'; ctx.lineWidth = 2; line(x + dx - 12, y - 150, sx - 12, sy); line(x + dx + 12, y - 150, sx + 12, sy);
+    ctx.beginPath(); ctx.roundRect(sx - 18, sy - 2, 36, 8, 3); ctx.fillStyle = '#ffd166'; ctx.fill(); ink(1.6); ctx.stroke();
+  }
+}
+function drawMonkeyBars() {
+  const { x, y } = SMONKEY; ctx.strokeStyle = '#57cc99'; ctx.lineWidth = 6;
+  line(x - 130, y, x - 130, y - 110); line(x + 130, y, x + 130, y - 110); line(x - 130, y - 110, x + 130, y - 110);
+  ctx.strokeStyle = '#2f9e5b'; ctx.lineWidth = 4; for (let i = 0; i <= 10; i++) line(x - 125 + i * 25, y - 118, x - 125 + i * 25, y - 102);
+}
+function drawBeam() {
+  const { x, y } = SBEAM;
+  ctx.fillStyle = '#9c6644'; ctx.fillRect(x - 100, y - 4, 8, 6); ctx.fillRect(x + 92, y - 4, 8, 6);
+  ctx.beginPath(); ctx.roundRect(x - 110, y - 22, 220, 14, 4); ctx.fillStyle = '#d9a066'; ctx.fill(); ink(2); ctx.stroke();
+  ctx.fillStyle = '#9c6644'; ctx.fillRect(x - 100, y - 8, 8, 10); ctx.fillRect(x + 92, y - 8, 8, 10);
+}
+function drawHoop() {
+  const { x, y } = SHOOP;
+  ctx.fillStyle = '#6c757d'; ctx.fillRect(x - 5, y - 150, 10, 150);
+  ctx.beginPath(); ctx.rect(x - 40, y - 200, 80, 56); ctx.fillStyle = '#fff'; ctx.fill(); ink(2.4); ctx.stroke(); ctx.strokeStyle = '#e63946'; ctx.lineWidth = 2.5; ctx.strokeRect(x - 16, y - 176, 32, 24);
+  ctx.beginPath(); ctx.ellipse(x, y - 140, 20, 6, 0, 0, Math.PI * 2); ctx.strokeStyle = '#f77f00'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.5; for (let i = -2; i <= 2; i++) line(x + i * 9, y - 138, x + i * 6, y - 112);
+  ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = INK; if (hoopScore) ctx.fillText(`🏀 ${hoopScore}골`, x, y - 210);
+}
+function drawGoalPost(g, back) {
+  const x = g.x, y1 = SFIELD.y - 60, y2 = SFIELD.y + 60, d = -g.dir * 45, H = 55;
+  if (back) { // 그물 (뒤쪽)
+    ctx.beginPath(); ctx.moveTo(x, y1 - H); ctx.lineTo(x + d, y1 - H * 0.6); ctx.lineTo(x + d, y2); ctx.lineTo(x, y2); ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1;
+    for (let k = 1; k < 6; k++) { const yy = y1 + (y2 - y1) * k / 6; line(x, yy - H, x + d, yy - H * 0.6); line(x + d * k / 6, y1 - H + (H * 0.4) * k / 6, x + d * k / 6, y2); }
+    return;
+  }
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  line(x, y1, x, y1 - H); line(x, y2, x, y2 - H); line(x, y1 - H, x, y2 - H);
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 3; line(x, y2, x + d, y2); line(x + d, y2, x + d, y1 - H * 0.6); line(x, y1 - H, x + d, y1 - H * 0.6); line(x, y2 - H, x + d, y2 - H * 0.6);
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.2; line(x - 3, y1, x - 3, y1 - H); line(x - 3, y2, x - 3, y2 - H);
+}
+function drawSoccerBall() {
+  const b = sball;
+  ellipse(b.x, b.y + 2, 11 - Math.min(5, b.z / 10), 4, 'rgba(0,0,0,0.2)');
+  ctx.save(); ctx.translate(b.x, b.y - 10 - b.z); ctx.rotate((b.x + b.y) / 14);
+  ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ink(2); ctx.stroke();
+  ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; ctx.lineTo(Math.cos(a) * 4.5, Math.sin(a) * 4.5); } ctx.closePath(); ctx.fillStyle = INK; ctx.fill();
+  ctx.restore();
+}
+function drawKid(k) {
+  drawTori({ ...k, sayT: k.cheer > 0 ? 1 : 0, say: k.cheer > 0 ? '와아~ 골!' : null });
+}
+function drawToriRide() {
+  const r = tori.ride;
+  if (!r) return drawTori(tori);
+  const o = rideOffset(r);
+  ctx.save(); ctx.translate(o.x, o.y); if (o.tilt) { ctx.translate(tori.x, tori.y); ctx.rotate(o.tilt); ctx.translate(-tori.x, -tori.y); }
+  drawTori(tori); ctx.restore();
+}
+function renderSchool() {
+  const vw = innerWidth, vh = innerHeight;
+  const cam = { x: Math.max(0, Math.min(SCHOOL.w - vw, tori.x - vw / 2)), y: Math.max(0, Math.min(SCHOOL.h - vh, tori.y - 40 - vh / 2)), w: vw, h: vh };
+  if (SCHOOL.w < vw) cam.x = (SCHOOL.w - vw) / 2;
+  if (SCHOOL.h < vh) cam.y = (SCHOOL.h - vh) / 2;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#5a9a4a'; ctx.fillRect(0, 0, vw, vh);
+  ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+  view = { ox: -Math.round(cam.x), oy: -Math.round(cam.y), s: 1 };
+  drawSchoolGround(cam);
+  drawFenceSide();
+  const objs = [
+    { y: SFENCE.y1 + 60, draw: drawFence }, { y: SFENCE.y2, draw: drawFenceBottom }, { y: SROAD + 80, draw: drawGate },
+    { y: SBLD.y2, draw: drawSchoolBuilding }, { y: SBAR.y, draw: drawPullBar }, { y: SJUNGLE.y, draw: drawJungleGym },
+    { y: SSWING.y, draw: drawSwingSet }, { y: SMONKEY.y, draw: drawMonkeyBars }, { y: SBEAM.y, draw: drawBeam }, { y: SHOOP.y, draw: drawHoop },
+    { y: sball.y, draw: drawSoccerBall },
+    { y: tori.y + (tori.ride && tori.ride.k === 'swing' ? 10 : 0), draw: drawToriRide }, { y: npcs[0].y, draw: () => drawRito(npcs[0]) },
+  ];
+  for (const g of SGOALS) { objs.push({ y: SFIELD.y - 61, draw: () => drawGoalPost(g, true) }); objs.push({ y: SFIELD.y + 60, draw: () => drawGoalPost(g) }); }
+  for (const t of schoolTrees) if (onScreen(t.x, t.y, cam)) objs.push({ y: t.y, draw: () => drawTree(t) });
+  for (const k of [...schoolKids, peTeacher, principal]) if (onScreen(k.x, k.y, cam)) objs.push({ y: k.y, draw: () => drawKid(k) });
+  if (tori.sled) objs.push({ y: tori.sled.y, draw: () => drawSled(tori.sled) });
+  if (hoopShot) objs.push({ y: 1e8, draw: () => {
+    const h = hoopShot, k = Math.min(1, h.t / 1.1), ex = SHOOP.x + (h.ok ? 0 : 26), ey = SHOOP.y - 146;
+    let x = h.sx + (ex - h.sx) * k, y = h.sy + (ey - h.sy) * k - Math.sin(k * Math.PI) * 140;
+    if (h.t > 1.1) { const k2 = (h.t - 1.1) / 0.5; x = ex + (h.ok ? 0 : k2 * 40); y = ey + k2 * 110; }
+    ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fillStyle = '#f77f00'; ctx.fill(); ink(1.8); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.2; line(x - 10, y, x + 10, y); line(x, y - 10, x, y + 10);
+  } });
+  pushOthers(objs);
+  objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
+  if (goalFx > 0) {
+    ctx.save(); ctx.font = 'bold 54px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 8; ctx.strokeStyle = '#fff'; ctx.lineJoin = 'round';
+    const gy = SFIELD.y - 120 - (2.2 - goalFx) * 20; ctx.strokeText('⚽ 골인!', SFIELD.x, gy); ctx.fillStyle = '#e63946'; ctx.fillText('⚽ 골인!', SFIELD.x, gy); ctx.restore();
+  }
+  if (!talk && !uiOpen && tori.sayT <= 0 && !tori.ride) { const tg = nearestTarget(); if (tg) drawPrompt(tg); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawSchoolMinimap();
+}
+function drawSchoolMinimap() {
+  const mw = isTouch ? Math.round(Math.min(110, innerWidth * 0.26)) : 170, s = mw / SCHOOL.w, mh = SCHOOL.h * s;
+  let x0 = innerWidth - mw - 14, y0 = innerHeight - mh - 14;
+  if (isTouch) { x0 = innerWidth - 208 - 14 - mw; y0 = innerHeight - 30 - mh; if (x0 < 10) { x0 = innerWidth - 208; y0 = innerHeight - 130 - mh; } }
+  ctx.save(); ctx.translate(x0, y0);
+  ctx.beginPath(); ctx.roundRect(-6, -6, mw + 12, mh + 12, 12); ctx.fillStyle = 'rgba(255,248,231,0.92)'; ctx.fill(); ctx.strokeStyle = '#c9a46a'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#b7e0a5'; ctx.fillRect(0, 0, mw, mh);
+  ellipse(SFIELD.x * s, SFIELD.y * s, (SFIELD.rx + 40) * s, (SFIELD.ry + 40) * s, '#d8b98a');
+  ctx.fillStyle = '#e07a5f'; ctx.fillRect(SBLD.x1 * s, SBLD.y1 * s, (SBLD.x2 - SBLD.x1) * s, (SBLD.y2 - SBLD.y1) * s);
+  ctx.strokeStyle = '#ead6a4'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(SFENCE.x2 * s, SROAD * s); ctx.lineTo(mw, SROAD * s); ctx.stroke();
+  ctx.fillStyle = INK; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('학교', SFIELD.x * s, SFIELD.y * s + 3);
+  for (const o of others.values()) if (o.scene === 'school') ellipse(o.x * s, o.y * s, 3.5, 3.5, '#4cc9f0');
+  ellipse(tori.x * s, tori.y * s, 4, 4, '#fff'); ctx.beginPath(); ctx.arc(tori.x * s, tori.y * s, 4, 0, Math.PI * 2); ink(1.5); ctx.stroke();
+  ctx.restore();
+}
 
 const sNow = () => (room && typeof room.now === 'function' ? room.now() : Date.now());
 function seeded(sd) { let a = sd >>> 0 || 7; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
