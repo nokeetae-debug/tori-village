@@ -3686,11 +3686,11 @@ function makePostCard() {
 document.getElementById('cardPost').onclick = () => { if (!posting && !posted) postCard(makePostCard(), false); };
 // 📤 공유하기: 트리에 걸면서 바로 공유 창을 열어요 (누른 순간에 열어야 휴대폰이 막지 않아요)
 document.getElementById('cardShare').onclick = () => {
-  if (posted && lastPostedCard && lastPostedCard.uid !== 'local') { shareCardLink(lastPostedCard, cardNote); return; }
+  if (posted && lastPostedCard && lastPostedCard.uid !== 'local') { shareCardLink(lastPostedCard, cardNote, draftKey); return; }
   if (xdb && myId && !posting) {
     const c = makePostCard();
     lastPostedCard = { ...c, uid: myId };
-    shareCardLink(lastPostedCard, cardNote);
+    shareCardLink(lastPostedCard, cardNote, draftKey);
     postCard(c, true);
     return;
   }
@@ -3971,20 +3971,28 @@ function copyCardLink(all, noteEl, why) {
   try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(all).then(done, ask); return; } } catch (e) {}
   ask();
 }
-function shareCardLink(c, noteEl) {
+function shareCardLink(c, noteEl, fileKey) {
   if (!c) return;
   const url = cardUrl(c), text = `💌 ${c.from}의 크리스마스 카드가 도착했어요! 눌러서 봉투를 열어 보세요 🎄`;
+  // 카드 그림 + 링크를 같이 보내요 (휴대폰 공유 창에 "이미지 1개"로 떠요)
+  const file = fileKey && fileCache.get(fileKey);
+  let data = { title: '토리 마을 크리스마스 카드', text, url };
+  if (file && navigator.canShare) {
+    const withPic = { files: [file], text: text + '\n' + url };
+    if (navigator.canShare(withPic)) data = withPic;
+    else if (navigator.canShare({ files: [file] })) data = { files: [file] };
+  }
   const fallback = why => {
     copyCardLink(text + '\n' + url, noteEl, why);
     if (IN_APP) { toast('🌐 여기를 누르면 사파리·크롬으로 열려요. 거기서는 공유 창이 떠요!'); toastEl.onclick = () => { toastEl.style.display = 'none'; toastEl.onclick = () => { toastEl.style.display = 'none'; }; openOutside(); }; }
   };
   if (!navigator.share) { fallback(IN_APP ? '카카오톡 안 화면이라 공유 창이 없어요' : '이 브라우저에는 공유 창이 없어요'); return; }
   let p;
-  try { p = navigator.share({ title: '토리 마을 크리스마스 카드', text, url }); } catch (e) { p = Promise.reject(e); }
+  try { p = navigator.share(data); } catch (e) { p = Promise.reject(e); }
   p.then(() => { noteEl.textContent = '💬 카드 링크를 보냈어요!'; })
    .catch(er => { if (er && er.name === 'AbortError') noteEl.textContent = '보내기를 취소했어요.'; else fallback('공유 창이 막혔어요: ' + (er && er.name || '알 수 없음')); });
 }
-document.getElementById('oneShare').onclick = () => { const c = openCard; if (!c) return; if (xdb && c.uid && c.uid !== 'local' && c.id) shareCardLink(c, cardsMsg); else saveCardImage(c, cardsMsg, 'c' + c.id); };
+document.getElementById('oneShare').onclick = () => { const c = openCard; if (!c) return; if (xdb && c.uid && c.uid !== 'local' && c.id) shareCardLink(c, cardsMsg, 'c' + c.id); else saveCardImage(c, cardsMsg, 'c' + c.id); };
 
 // 주소에 #card=... 가 있으면 그 카드를 바로 열어요
 let wantCard = null, waitingStart = false;
