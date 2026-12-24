@@ -74,6 +74,7 @@
     addEventListener('pagehide', () => { me.remove(); });
     return {
       presence(p) { lastP = clean(p); return push(); },
+      now() { return Date.now() + offset; },
       onPeers(cb, err) {
         fb.rtdb.ref('presence').on('value', s => {
           const now = Date.now() + offset, peers = [];
