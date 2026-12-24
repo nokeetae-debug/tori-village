@@ -4056,7 +4056,7 @@ const KID_SPOTS = [
   { x: SHOOP.x - 60, y: SHOOP.y + 180, r: 80, say: '키가 크려면 농구를 해야 한대!' },
   { x: SMONKEY.x, y: SMONKEY.y - 60, r: 90, say: '구름사다리 끝까지 건너가 봤어?' },
   { x: SBEAM.x, y: SBEAM.y - 60, r: 80, say: '평균대 위에서는 팔을 쫙 펴야 안 떨어져!' },
-  { x: 1000, y: 560, r: 120, say: '우리 학교 이름은 토리 초등학교야! 🏫' },
+  { x: 760, y: 640, r: 90, say: '우리 학교 이름은 토리 초등학교야! 🏫 현관으로 들어가면 교실이 있어!' },
   { x: 1150, y: 640, r: 110, say: '쉬는 시간이 제일 좋아! 헤헤' },
   { x: 800, y: 620, r: 110, say: '오늘 급식은 피자래! 리토 피자만큼 맛있을까?' },
   { x: 1500, y: 720, r: 100, say: '토리 마을에서 왔어? 반가워! 👋' },
@@ -4095,7 +4095,9 @@ function blockedInSchool(x, y) {
 }
 const schoolTargets = [
   peTeacher, principal, ...schoolKids,
-  { kind: 'furn', name: '학교 현관', x: 1000, y: SBLD.y2 + 20, range: 60, promptH: 70, label: '🏫 Space 학교 안으로',
+  { kind: 'door', name: '학교 현관', x: 1000, y: SBLD.y2 + 20, range: 80, promptH: 110, label: '🏫 Space 학교 안으로',
+    hit: (x, y) => inSchoolBuilding(x, y) || (Math.abs(x - 1000) < 80 && y > SBLD.y2 - 100 && y < SBLD.y2 + 60),
+    dist: () => Math.abs(tori.x - 1000) < 70 && tori.y > SBLD.y2 && tori.y < SBLD.y2 + 90 ? 1 : Math.hypot(1000 - tori.x, SBLD.y2 + 20 - tori.y),
     action: () => enterHall() },
   { kind: 'furn', name: '철봉', x: SBAR.x, y: SBAR.y + 18, range: 60, promptH: 110, label: '🤸 Space 철봉 매달리기', action: () => startRide('bar') },
   { kind: 'furn', name: '정글짐', x: SJUNGLE.x, y: SJUNGLE.y + 20, range: 70, promptH: 150, label: '🧗 Space 정글짐 오르기', action: () => startRide('jungle') },
