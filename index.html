@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-24.2330';
+window.TORI_BUILD = '2026-12-25.1100';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -865,6 +865,7 @@ function update(dt) {
   beachTick(dt);
   mtTick(dt);
   hutTick(dt);
+  salonTick(dt);
 
   // 눈썰매는 토리 뒤를 졸졸 따라와요
   if (tori.sled) {
@@ -1274,6 +1275,7 @@ function drawToriBase(p) {
   ctx.lineTo(BW / 2 + 2, bodyTop);
   ctx.closePath();
   ctx.fillStyle = p.roof || PAPER; ctx.fill(); ink(2.4); ctx.stroke();
+  if (p.hair) drawHair(p.hair, hairOutline(0, p.dir, bodyTop), p.dir);
 
   if (fit) drawFitHat(fit, G);
   // 얼굴
@@ -1392,6 +1394,7 @@ function drawFriend(p) {
   if (st.acc === 'star' && !hatOn) { starPath(apex, bodyTop - RH - 4, 9, 4); ctx.fillStyle = '#ffd166'; ctx.fill(); ink(1.6); ctx.stroke(); }
   if (st.roof === 'trap') { ctx.beginPath(); ctx.ellipse(0, bodyTop - RH + 1, BW * 0.32, 5, 0, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill(); ink(1.6); ctx.stroke(); }
   if (st.roof === 'dome') ellipse(0, bodyTop - RH * 0.5, 4, 4, 'rgba(255,255,255,0.7)');
+  if (p.hair) drawHair(p.hair, hairOutline(p.t, p.dir, bodyTop), p.dir);
 
   if (fit) drawFitHat(fit, G);
   // 얼굴
@@ -1837,6 +1840,7 @@ function render() {
   if (scene === 'shall') return renderHall();
   if (scene === 'culture') return renderCulture();
   if (scene === 'police') return renderPolice();
+  if (scene === 'salon') return renderSalon();
   if (scene === 'beach') return renderBeach();
   if (scene === 'hatshop') return renderHatShop();
   if (scene === 'mtbase') return renderMtBase();
@@ -3112,8 +3116,8 @@ let myChar = null;
 try { myChar = JSON.parse(localStorage.getItem('tori-char') || 'null'); } catch (e) {}
 function applyChar(c) {
   myChar = { n: cleanName(c.n) || '토리', r: safeColor(c.r, ROOF_COLORS), b: safeColor(c.b, BODY_COLORS), t: cleanType(c.t),
-    fit: cleanOutfit(c.fit !== undefined ? c.fit : myChar && myChar.fit) };
-  tori.name = myChar.n; tori.roof = myChar.r; tori.body = myChar.b; tori.t = myChar.t; tori.fit = myChar.fit;
+    fit: cleanOutfit(c.fit !== undefined ? c.fit : myChar && myChar.fit), hair: cleanHair(c.hair !== undefined ? c.hair : myChar && myChar.hair) };
+  tori.name = myChar.n; tori.roof = myChar.r; tori.body = myChar.b; tori.t = myChar.t; tori.fit = myChar.fit; tori.hair = myChar.hair;
 }
 const hadLocalChar = !!myChar;
 if (myChar) applyChar(myChar);
@@ -3451,8 +3455,8 @@ function exitHome() {
   if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y - 30; }
   goalEl.textContent = savedGoal;
 }
-function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : scene === 'school' ? schoolTargets : scene === 'shall' ? hallTargets : scene.startsWith('cls') ? clsTargets() : scene === 'culture' ? cultTargets : scene === 'police' ? policeTargets : scene === 'beach' ? beachTargets : scene === 'hatshop' ? hatTargets : isMt() ? mtSceneTargets() : scene === 'hut' ? hutTargets : []; }
-function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : scene === 'school' ? blockedInSchool : scene === 'shall' ? blockedInHall : scene.startsWith('cls') ? blockedInClass : scene === 'culture' ? blockedInCulture : scene === 'police' ? blockedInPolice : scene === 'beach' ? blockedInBeach : scene === 'hatshop' ? blockedInHat : isMt() ? blockedInMt : scene === 'hut' ? blockedInHut : blockedForTori; }
+function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : scene === 'school' ? schoolTargets : scene === 'shall' ? hallTargets : scene.startsWith('cls') ? clsTargets() : scene === 'culture' ? cultTargets : scene === 'police' ? policeTargets : scene === 'beach' ? beachTargets : scene === 'hatshop' ? hatTargets : isMt() ? mtSceneTargets() : scene === 'hut' ? hutTargets : scene === 'salon' ? salonTargets : []; }
+function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : scene === 'school' ? blockedInSchool : scene === 'shall' ? blockedInHall : scene.startsWith('cls') ? blockedInClass : scene === 'culture' ? blockedInCulture : scene === 'police' ? blockedInPolice : scene === 'beach' ? blockedInBeach : scene === 'hatshop' ? blockedInHat : isMt() ? blockedInMt : scene === 'hut' ? blockedInHut : scene === 'salon' ? blockedInSalon : blockedForTori; }
 
 function homeLabel(text, x, y) {
   ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3645,7 +3649,7 @@ function updateFriendsUI() {
   const h = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; friendsPanel.appendChild(e); return e; };
   h('b', '지금 마을에 있는 친구');
   h('div', `⭐ ${tori.name} (나)`);
-  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원', school: '학교', shall: '학교 복도', cls0: '영어반', cls1: '수학반', cls2: '한자반', cls3: '한글반', cls4: '과학반', culture: '문화센터', police: '경찰서', beach: '바닷가', hatshop: '모자 가게', mtbase: '토리산', shelter: '산속 대피소', summit: '토리산 정상', hut: '대피소 안' };
+  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원', school: '학교', shall: '학교 복도', cls0: '영어반', cls1: '수학반', cls2: '한자반', cls3: '한글반', cls4: '과학반', culture: '문화센터', police: '경찰서', beach: '바닷가', hatshop: '모자 가게', mtbase: '토리산', shelter: '산속 대피소', summit: '토리산 정상', hut: '대피소 안', salon: '미용실' };
   for (const o of here) h('div', `🙂 ${o.name} · ${where[o.scene] || '마을'}${o.old ? ' · ⚠️ 예전 화면 (새로 고침 필요)' : ''}`);
   if (!room) h('div', '지금은 친구와 연결할 수 없어요. 인터넷 연결을 확인하거나 잠시 후 다시 들어와 봐요.', 'dim');
   else if (!here.length) h('div', '아직 아무도 없어요. 친구를 초대해 봐요!', 'dim');
@@ -3662,7 +3666,7 @@ function sendPresence(force) {
   if (!room || !myChar) return;
   const p = { v: 1, n: tori.name, r: tori.roof || PAPER, b: tori.body || PAPER, t: tori.t || 0, sc: scene,
     x: Math.round(tori.x), y: Math.round(tori.y), d: tori.dir, m: tori.moving ? (tori.running ? 2 : 1) : 0,
-    sled: tori.hasSled ? 1 : 0, vh: scene === 'village' && tori.veh ? (tori.veh === 'bike' ? 1 : 2) : 0, say: mySay, g: myG || null, fit: tori.fit || null, bv: window.TORI_BUILD || '' };
+    sled: tori.hasSled ? 1 : 0, vh: scene === 'village' && tori.veh ? (tori.veh === 'bike' ? 1 : 2) : 0, say: mySay, g: myG || null, fit: tori.fit || null, hr: tori.hair || null, bv: window.TORI_BUILD || '' };
   const key = JSON.stringify(p);
   if (!force && key === lastSent) return;
   lastSent = key;
@@ -3681,7 +3685,7 @@ function syncPeers(peers) {
       o = { x: s.x, y: s.y, walkT: 0, idleT: Math.random() * 5, blink: 0, blinkT: 2, hop: 0, say: null, sayT: 0, sayAt: 0, sled: null };
       others.set(pe.peer, o);
     }
-    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp', 'school', 'shall', 'cls0', 'cls1', 'cls2', 'cls3', 'cls4', 'culture', 'police', 'beach', 'hatshop', 'mtbase', 'shelter', 'summit', 'hut'].includes(s.sc) ? s.sc : 'village';
+    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp', 'school', 'shall', 'cls0', 'cls1', 'cls2', 'cls3', 'cls4', 'culture', 'police', 'beach', 'hatshop', 'mtbase', 'shelter', 'summit', 'hut', 'salon'].includes(s.sc) ? s.sc : 'village';
     if (sc !== o.scene) { o.x = s.x; o.y = s.y; }   // 다른 곳으로 들어가면 바로 그 자리로
     o.scene = sc;
     o.tx = Math.max(0, Math.min(WORLD.w, s.x)); o.ty = Math.max(0, Math.min(WORLD.h, s.y));
@@ -3692,7 +3696,7 @@ function syncPeers(peers) {
     o.hasSled = s.sled === 1;
     o.veh = s.vh === 1 ? 'bike' : s.vh === 2 ? 'kick' : null;
     o.old = s.bv !== window.TORI_BUILD;
-    o.id = pe.peer; o.g = cleanG(s.g); o.fit = cleanOutfit(s.fit); noticeWaiting(o);
+    o.id = pe.peer; o.g = cleanG(s.g); o.fit = cleanOutfit(s.fit); o.hair = cleanHair(s.hr); noticeWaiting(o);
     if (o.hasSled && !o.sled) o.sled = { x: o.x, y: o.y + 30 };
     if (!o.hasSled) o.sled = null;
     if (s.say && typeof s.say.t === 'string' && s.say.at !== o.sayAt) {
@@ -3847,7 +3851,7 @@ async function saveVillager() {
   if (!reviewsLoaded) { // 다른 기기에서 쓴 후기를 지우지 않게 먼저 읽어 와요
     try { const sn = await db.doc('villagers/' + myId).get(); if (sn.exists) { myReviews = { ...cleanReviews((sn.data() || {}).rv), ...myReviews }; mySchool = mergeSchool(cleanSchool((sn.data() || {}).sb), mySchool); } reviewsLoaded = true; } catch (e) {}
   }
-  try { await db.doc('villagers/' + myId).set({ n: myChar.n, r: myChar.r, b: myChar.b, t: myChar.t, fit: myChar.fit || cleanOutfit(null), seen: Date.now(), rv: myReviews, sb: mySchool }); } catch (e) {}
+  try { await db.doc('villagers/' + myId).set({ n: myChar.n, r: myChar.r, b: myChar.b, t: myChar.t, fit: myChar.fit || cleanOutfit(null), hr: myChar.hair || null, seen: Date.now(), rv: myReviews, sb: mySchool }); } catch (e) {}
 }
 
 async function initOnline() {
@@ -3866,7 +3870,7 @@ async function initOnline() {
       db.collection('villagers').onSnapshot(snap => {
         villagers = snap.docs.map(doc => {
           const v = doc.data() || {};
-          return { id: doc.id, n: cleanName(v.n) || '주민', r: safeColor(v.r, ROOF_COLORS), b: safeColor(v.b, BODY_COLORS), t: cleanType(v.t), fit: cleanOutfit(v.fit), seen: Number(v.seen) || 0, rv: cleanReviews(v.rv), sb: cleanSchool(v.sb) };
+          return { id: doc.id, n: cleanName(v.n) || '주민', r: safeColor(v.r, ROOF_COLORS), b: safeColor(v.b, BODY_COLORS), t: cleanType(v.t), fit: cleanOutfit(v.fit), hair: cleanHair(v.hr), seen: Number(v.seen) || 0, rv: cleanReviews(v.rv), sb: cleanSchool(v.sb) };
         }).sort((a, b) => b.seen - a.seen);
         // 이 기기에 캐릭터가 없는데 명부에 내 캐릭터가 있으면 불러와요
         const mine = myId && villagers.find(v => v.id === myId);
@@ -4905,7 +4909,7 @@ const PW = 600, PH = 400;
 let play = null, playRAF = 0, playLast = 0;
 const playKeys = {};
 
-function meInfo() { return { id: myId, name: tori.name, roof: tori.roof || PAPER, body: tori.body || PAPER, t: tori.t || 0, fit: tori.fit }; }
+function meInfo() { return { id: myId, name: tori.name, roof: tori.roof || PAPER, body: tori.body || PAPER, t: tori.t || 0, fit: tori.fit, hair: tori.hair }; }
 function infoOf(id) {
   if (id === myId) return meInfo();
   const o = others.get(id);
@@ -9732,6 +9736,292 @@ renderShelter = function () {
   for (const [x, y] of [[100, 1100], [1700, 1150], [520, 1170], [1350, 1180], [1700, 800]]) objs.push({ y, draw: () => mtPine(x, y, 1, '#1b4332') });
   mtBigFinish(objs, cam);
 };
+
+
+// ================= 머리 스타일 (머리카락 12가닥) =================
+const HAIR_N = 12, HAIR_U = 6, HAIR_MAX = 15;
+const HAIR_COLORS = ['#2b2b2b', '#6d4c41', '#a0522d', '#f4d58d', '#e63946', '#ff8fab', '#9d4edd', '#3a86ff', '#57cc99', '#f1f1f1'];
+const HAIR_COLOR_NAMES = ['검정', '갈색', '밤색', '금발', '빨강', '분홍', '보라', '파랑', '민트', '하양'];
+const HAIR_PINS = ['🎀', '⭐', '🌸', '💎', '🍓'];
+function cleanHair(h) {
+  if (!h || typeof h !== 'object') return null;
+  const ok = (s, re) => typeof s === 'string' && s.length === HAIR_N && re.test(s);
+  if (!ok(h.l, /^[0-9a-f]+$/) || !ok(h.c, /^[0-9]+$/) || !ok(h.k, /^[0-2]+$/)) return null;
+  const f = Number.isInteger(h.f) && h.f >= 0 && h.f <= 3 ? h.f : 0;
+  const p = typeof h.p === 'string' && h.p.length <= 15 && h.p.length % 3 === 0 && /^[0-9a-f]*$/.test(h.p) ? h.p : '';
+  return { l: h.l, c: h.c, k: h.k, f, p };
+}
+function hairOutline(t, dir, top) {
+  const side = dir === 'left' || dir === 'right', apex = side ? -3 : 0;
+  if (!t) { const BW = side ? 30 : 40; return [[-BW / 2 - 2, top], [apex, top - 26], [BW / 2 + 2, top]]; }
+  const st = CHAR_TYPES[t] || CHAR_TYPES[1], BW = side ? Math.round(st.bw * 0.78) : st.bw, RH = st.rh, L = -BW / 2 - 3, R = BW / 2 + 3;
+  if (st.roof === 'dome') { const pts = []; for (let a = 0; a <= 16; a++) { const th = Math.PI + a / 16 * Math.PI; pts.push([R * Math.cos(th), top + RH * Math.sin(th)]); } return pts; }
+  if (st.roof === 'trap') return [[L - 2, top], [-BW * 0.28, top - RH], [BW * 0.28, top - RH], [R + 2, top]];
+  const tall = st.roof === 'tall' ? 1 : 0; return [[L + tall, top], [apex, top - RH], [R - tall, top]];
+}
+const hairCache = new Map();
+function hairPaths(out) {   // 가닥마다 최대 길이까지 점들 (2px 간격) + 지붕 위 거리
+  const key = out.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(';');
+  if (hairCache.has(key)) return hairCache.get(key);
+  const seg = []; let tot = 0; for (let i = 1; i < out.length; i++) { const d = Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1]); seg.push(d); tot += d; }
+  const at = s => { let a = 0; for (let i = 0; i < seg.length; i++) { if (s <= a + seg[i] || i === seg.length - 1) { const k = Math.max(0, Math.min(1, (s - a) / seg[i])); return [out[i][0] + (out[i + 1][0] - out[i][0]) * k, out[i][1] + (out[i + 1][1] - out[i][1]) * k]; } a += seg[i]; } return out[out.length - 1]; };
+  const res = [];
+  for (let i = 0; i < HAIR_N; i++) {
+    const s0 = tot * (i + 0.5) / HAIR_N, left = i < HAIR_N / 2, slope = left ? s0 : tot - s0, off = 1 + slope / (tot / 2) * 6, eave = left ? out[0] : out[out.length - 1], sgn = left ? -1 : 1;
+    const pts = [], maxL = HAIR_MAX * HAIR_U;
+    for (let d = 0; d <= maxL; d += 2) {
+      if (d <= slope) pts.push([...at(left ? s0 - d : s0 + d), d, 0]);
+      else { const h = d - slope, k = Math.min(1, h / 4); pts.push([eave[0] + sgn * off * k, eave[1] + h, d, h]); }
+    }
+    res.push({ pts, slope, sgn });
+  }
+  hairCache.set(key, res); return res;
+}
+function strandPts(P, n, k) {   // 길이 n칸, 곱슬 k
+  const L = n * HAIR_U, out = [];
+  for (const [x, y, d, h] of P.pts) { if (d > L) break; let dx = 0; if (h > 0) { if (k === 1) dx = Math.sin(h / 4.5) * 2.6 * Math.min(1, h / 8); else if (k === 2) dx = Math.sin(h / 1.8) * 3.6 * Math.min(1, h / 5); } out.push([x + dx * P.sgn * 1, y]); }
+  return out;
+}
+function drawHair(hair, out, dir) {
+  const P = hairPaths(out), H = hair;
+  const strands = [];
+  for (let i = 0; i < HAIR_N; i++) { const n = parseInt(H.l[i], 16); if (!n) continue; strands.push({ i, pts: strandPts(P[i], n, +H.k[i]), col: HAIR_COLORS[+H.c[i]] }); }
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const stroke = (pts, w, col) => { if (pts.length < 2) { ellipse(pts[0][0], pts[0][1], w / 2, w / 2, col); return; } ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); };
+  for (const s of strands) stroke(s.pts, 7, INK);
+  for (const s of strands) stroke(s.pts, 4.6, s.col);
+  for (const s of strands) if (s.pts.length > 3) { const q = s.pts.slice(0, Math.min(s.pts.length, 6)); ctx.globalAlpha = 0.35; stroke(q, 1.4, '#fff'); ctx.globalAlpha = 1; }
+  // 앞머리
+  if (H.f && dir === 'down') {
+    const l = out[0], r = out[out.length - 1], y = l[1], w = r[0] - l[0] - 4, n = 5, dep = 3 + H.f * 3.2, col = HAIR_COLORS[+H.c[5]];
+    ctx.beginPath(); ctx.moveTo(l[0] + 2, y - 2);
+    for (let k = 0; k < n; k++) { const x0 = l[0] + 2 + w * k / n, x1 = l[0] + 2 + w * (k + 1) / n; ctx.quadraticCurveTo((x0 + x1) / 2, y + dep * 2, x1, y - 1); }
+    ctx.lineTo(r[0] - 2, y - 4); ctx.lineTo(l[0] + 2, y - 4); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ink(1.8); ctx.stroke();
+  }
+  // 핀
+  for (let j = 0; j + 2 < H.p.length; j += 3) {
+    const i = parseInt(H.p[j], 16), t = parseInt(H.p[j + 1], 16), pos = parseInt(H.p[j + 2], 16);
+    const s = strands.find(q => q.i === i); if (!s) continue; const pt = s.pts[Math.min(s.pts.length - 1, Math.round(pos * HAIR_U / 2))];
+    ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.save(); if (dir === 'left') { ctx.translate(pt[0], pt[1]); ctx.scale(-1, 1); ctx.fillText(HAIR_PINS[t] || '🎀', 0, 0); } else ctx.fillText(HAIR_PINS[t] || '🎀', pt[0], pt[1]); ctx.restore();
+  }
+  ctx.restore();
+}
+function hairPreset(name, t) {
+  const P = hairPaths(hairOutline(t || 0, 'down', -70)), len = hang => P.map(p => Math.max(1, Math.min(HAIR_MAX, Math.round((p.slope + hang) / HAIR_U))).toString(16)).join('');
+  const one = (v) => v.repeat(HAIR_N);
+  const base = { c: one('1'), k: one('0'), f: 0, p: '' };
+  if (name === '없음') return { ...base, l: one('0') };
+  if (name === '짧은 머리') return { ...base, l: len(4) };
+  if (name === '단발') return { ...base, l: len(22) };
+  if (name === '앞머리 단발') return { ...base, l: len(22), f: 2 };
+  if (name === '긴 머리') return { ...base, l: len(56) };
+  if (name === '웨이브') return { ...base, l: len(40), k: one('1') };
+  if (name === '뽀글뽀글') return { ...base, l: len(16), k: one('2'), f: 1 };
+  if (name === '양갈래') { const l = len(2).split(''), lg = len(56); for (const i of [0, 1, 10, 11]) l[i] = lg[i]; return { ...base, l: l.join(''), p: '140' + 'a40'.replace('a', 'a') }; }
+  return { ...base, l: len(22) };
+}
+const HAIR_PRESETS = ['없음', '짧은 머리', '단발', '앞머리 단발', '긴 머리', '웨이브', '뽀글뽀글', '양갈래'];
+
+// ----- 머리 만들기 창 -----
+const hairUI = document.createElement('div');
+hairUI.id = 'hairUI'; hairUI.className = 'overlay';
+hairUI.innerHTML = `<div class="panel" style="max-width:780px;width:96vw;padding:12px 12px">
+  <h2 style="margin:0 0 6px">💇 토리 미용실 · 내 머리 만들기</h2>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:flex-start">
+    <canvas id="hairCv" width="360" height="420" style="width:min(340px,86vw,52vh);height:auto;border-radius:18px;border:3px solid #c9a46a;background:#e0fbfc;touch-action:none"></canvas>
+    <div style="flex:1;min-width:240px;max-width:380px">
+      <div id="hairTools" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px"></div>
+      <div id="hairOpts" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;min-height:40px"></div>
+      <div class="msg" id="hairMsg" style="margin:4px 0 8px;font-size:13px"></div>
+      <div style="font:bold 13px sans-serif;color:#6b4a2b;margin-bottom:4px">✨ 추천 스타일</div>
+      <div id="hairPresets" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+    </div>
+  </div>
+  <div class="tools" style="margin-top:10px;flex-wrap:wrap">
+    <button class="btn" id="hairTurn">👀 돌려 보기</button><button class="btn" id="hairSym">🪞 양쪽 똑같이: 켬</button><button class="btn" id="hairUndo">↩️ 되돌리기</button>
+    <button class="btn" id="hairClose">닫기</button><button class="btn main" id="hairSave">💾 이 머리로 하기</button>
+  </div></div>`;
+document.body.appendChild(hairUI);
+const hairCv = document.getElementById('hairCv'), hcx = hairCv.getContext('2d');
+const HAIR_TOOLS = [['cut', '✂️ 자르기', '머리카락을 손가락으로 쓱~ 그으면 거기서 싹둑 잘려요!'], ['grow', '🪮 기르기', '머리 끝에서 아래로 쭉 끌어내리면 머리가 길어져요!'], ['curl', '🌀 고데기', '머리카락을 문지르면 웨이브나 뽀글 파마가 돼요!'],
+  ['dye', '🎨 염색', '색을 고르고 머리카락을 문지르면 그 색으로 물들어요!'], ['bang', '✨ 앞머리', '앞머리 길이를 골라요!'], ['pin', '🎀 머리핀', '핀을 고르고 머리카락을 톡 누르면 꽂혀요! (5개까지)']];
+let hairEd = null, hairRAF = 0;
+const HS = 3.5, HOX = 180, HOY = 382;
+function openHair() {
+  if (!myChar) return;
+  const cur = cleanHair(tori.hair) || hairPreset('짧은 머리', tori.t);
+  hairEd = { h: { ...cur }, undo: [], tool: 'cut', color: +cur.c[0], curl: 1, pin: 0, sym: true, dir: 'down', ptr: null, cursor: null };
+  openUI('hairUI'); hairBuild();
+  cancelAnimationFrame(hairRAF); hairRAF = requestAnimationFrame(hairLoop);
+}
+function hairBuild() {
+  const E = hairEd, T = document.getElementById('hairTools'); T.innerHTML = '';
+  for (const [k, label] of HAIR_TOOLS) { const b = document.createElement('button'); b.className = 'btn' + (E.tool === k ? ' main' : ''); b.textContent = label; b.style.cssText = 'padding:8px 2px;font-size:14px'; b.onclick = () => { E.tool = k; hairBuild(); }; T.appendChild(b); }
+  const O = document.getElementById('hairOpts'); O.innerHTML = '';
+  const opt = (label, on, fn, css) => { const b = document.createElement('button'); b.className = 'btn' + (on ? ' main' : ''); b.innerHTML = label; b.style.cssText = 'padding:6px 9px;font-size:13px;' + (css || ''); b.onclick = () => { fn(); hairBuild(); }; O.appendChild(b); };
+  if (E.tool === 'curl') [['➖ 쭉 펴기', 0], ['🌊 웨이브', 1], ['🌀 뽀글', 2]].forEach(([l, v]) => opt(l, E.curl === v, () => E.curl = v));
+  if (E.tool === 'dye') HAIR_COLORS.forEach((c, i) => opt(`<span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${c};border:2px solid #3b2a1e;vertical-align:middle"></span>`, E.color === i, () => E.color = i, 'padding:4px 6px'));
+  if (E.tool === 'dye') opt('🪣 전체 염색', false, () => { hairPush(); E.h.c = String(E.color).repeat(HAIR_N); });
+  if (E.tool === 'bang') ['없음', '짧게', '중간', '길게'].forEach((l, v) => opt(l, E.h.f === v, () => { hairPush(); E.h.f = v; }));
+  if (E.tool === 'pin') { HAIR_PINS.forEach((p, i) => opt(p, E.pin === i, () => E.pin = i)); opt('🧹 핀 빼기', false, () => { hairPush(); E.h.p = ''; }); }
+  if (E.tool === 'grow') opt('📏 전체 1칸 길게', false, () => { hairPush(); E.h.l = E.h.l.split('').map(v => Math.min(HAIR_MAX, parseInt(v, 16) + 1).toString(16)).join(''); });
+  if (E.tool === 'cut') opt('📏 전체 1칸 짧게', false, () => { hairPush(); E.h.l = E.h.l.split('').map(v => Math.max(0, parseInt(v, 16) - 1).toString(16)).join(''); });
+  const P = document.getElementById('hairPresets'); P.innerHTML = '';
+  for (const n of [...HAIR_PRESETS, '🎲 랜덤']) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = n; b.style.cssText = 'padding:6px 9px;font-size:13px';
+    b.onclick = () => { hairPush(); if (n === '🎲 랜덤') { const r = hairPreset(pick(HAIR_PRESETS.slice(1)), tori.t); r.c = String(Math.floor(Math.random() * 10)).repeat(HAIR_N); E.h = r; } else { const r = hairPreset(n, tori.t); r.c = E.h.c; E.h = r; } jingle(); hairBuild(); }; P.appendChild(b); }
+  document.getElementById('hairMsg').textContent = HAIR_TOOLS.find(x => x[0] === E.tool)[2];
+  document.getElementById('hairSym').textContent = '🪞 양쪽 똑같이: ' + (E.sym ? '켬' : '끔');
+}
+function hairPush() { hairEd.undo.push(JSON.stringify(hairEd.h)); if (hairEd.undo.length > 40) hairEd.undo.shift(); }
+function hairCharOut() { return hairOutline(tori.t || 0, hairEd.dir, -30 - (tori.t ? (CHAR_TYPES[tori.t] || CHAR_TYPES[1]).bh : 40)); }
+function hairLocal(e) { const r = hairCv.getBoundingClientRect(); let x = ((e.clientX - r.left) / r.width * hairCv.width - HOX) / HS, y = ((e.clientY - r.top) / r.height * hairCv.height - HOY) / HS; if (hairEd.dir === 'left') x = -x; return [x, y]; }
+function hairSetAt(arrKey, i, v) { const a = hairEd.h[arrKey].split(''); a[i] = v; if (hairEd.sym) a[HAIR_N - 1 - i] = v; hairEd.h[arrKey] = a.join(''); }
+function hairApply(x, y, first) {
+  const E = hairEd, P = hairPaths(hairCharOut()), R = 6.5;
+  let changed = false;
+  for (let i = 0; i < HAIR_N; i++) {
+    const n = parseInt(E.h.l[i], 16), cur = strandPts(P[i], n, +E.h.k[i]);
+    if (E.tool === 'cut') { for (let j = 0; j < cur.length; j++) if (Math.hypot(cur[j][0] - x, cur[j][1] - y) < R) { const nn = Math.floor(j * 2 / HAIR_U); if (nn < n) { hairSetAt('l', i, nn.toString(16)); changed = true; } break; } }
+    else if (E.tool === 'grow') { const full = strandPts(P[i], HAIR_MAX, +E.h.k[i]); for (let j = 0; j < full.length; j++) if (Math.hypot(full[j][0] - x, full[j][1] - y) < R) { const nn = Math.min(HAIR_MAX, Math.ceil(j * 2 / HAIR_U) + 1); if (nn > n) { hairSetAt('l', i, nn.toString(16)); changed = true; } break; } }
+    else if (E.tool === 'curl' || E.tool === 'dye') { if (cur.some(p => Math.hypot(p[0] - x, p[1] - y) < R)) { const key = E.tool === 'curl' ? 'k' : 'c', v = String(E.tool === 'curl' ? E.curl : E.color); if (E.h[key][i] !== v) { hairSetAt(key, i, v); changed = true; } } }
+    else if (E.tool === 'pin' && first) { for (let j = 0; j < cur.length; j++) if (Math.hypot(cur[j][0] - x, cur[j][1] - y) < R) { let p = E.h.p; const parts = []; for (let q = 0; q + 2 < p.length; q += 3) if (parseInt(p[q], 16) !== i) parts.push(p.slice(q, q + 3)); parts.push(i.toString(16) + E.pin.toString(16) + Math.min(15, Math.round(j * 2 / HAIR_U)).toString(16)); E.h.p = parts.slice(-5).join(''); changed = true; return changed; } }
+  }
+  return changed;
+}
+hairCv.addEventListener('pointerdown', e => { if (!hairEd) return; e.preventDefault(); try { hairCv.setPointerCapture(e.pointerId); } catch (er) {} hairPush(); hairEd.ptr = e.pointerId; const [x, y] = hairLocal(e); hairEd.cursor = [x, y]; if (hairApply(x, y, true)) hairSnip(); });
+hairCv.addEventListener('pointermove', e => { if (!hairEd) return; const [x, y] = hairLocal(e); hairEd.cursor = [x, y]; if (hairEd.ptr !== e.pointerId) return; if (hairApply(x, y, false)) hairSnip(); });
+for (const ev of ['pointerup', 'pointercancel']) hairCv.addEventListener(ev, e => { if (hairEd && hairEd.ptr === e.pointerId) { hairEd.ptr = null; const last = hairEd.undo[hairEd.undo.length - 1]; if (last === JSON.stringify(hairEd.h)) hairEd.undo.pop(); } });
+hairCv.addEventListener('pointerleave', () => { if (hairEd && hairEd.ptr === null) hairEd.cursor = null; });
+let hairSnipT = 0;
+function hairSnip() { const now = performance.now(); if (now - hairSnipT < 70 || !music.ac) return; hairSnipT = now; const t = hairEd.tool; pluck(t === 'cut' ? 90 : t === 'grow' ? 74 : t === 'curl' ? 80 : 84, music.ac.currentTime + 0.01, 0.05); }
+document.getElementById('hairTurn').onclick = () => { const order = ['down', 'right', 'up', 'left']; hairEd.dir = order[(order.indexOf(hairEd.dir) + 1) % 4]; };
+document.getElementById('hairSym').onclick = () => { hairEd.sym = !hairEd.sym; hairBuild(); };
+document.getElementById('hairUndo').onclick = () => { const u = hairEd.undo.pop(); if (u) { hairEd.h = JSON.parse(u); hairBuild(); } };
+document.getElementById('hairClose').onclick = () => { closeAllUI(); hairEd = null; };
+document.getElementById('hairSave').onclick = () => {
+  if (!hairEd || !myChar) return;
+  const h = cleanHair(hairEd.h); myChar.hair = h; tori.hair = h;
+  try { localStorage.setItem('tori-char', JSON.stringify(myChar)); } catch (e) {}
+  saveVillager(); sendPresence(true); closeAllUI(); hairEd = null;
+  tori.say = '새 머리 어때? 💇✨'; tori.sayT = 3; tori.hop = 1; jingle();
+  toast('💇 새 머리 완성! 친구들도 내 머리를 볼 수 있어요.');
+};
+function hairLoop(now) {
+  if (!hairEd || !hairUI.classList.contains('show')) { hairEd = null; return; }
+  hairRAF = requestAnimationFrame(hairLoop);
+  const W = hairCv.width, H = hairCv.height, g = hcx;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = '#e0fbfc'; g.fillRect(0, 0, W, H); g.fillStyle = '#c8f1f3'; for (let x = 0; x < W; x += 40) g.fillRect(x, 0, 20, H);
+  g.strokeStyle = '#c9a46a'; g.lineWidth = 10; g.beginPath(); g.roundRect(14, 10, W - 28, H - 20, 30); g.stroke();
+  for (let k = 0; k < 8; k++) { g.fillStyle = `rgba(255,236,170,${0.7 + Math.sin(now / 300 + k) * 0.3})`; g.beginPath(); g.arc(30 + k * (W - 60) / 7, 12, 7, 0, Math.PI * 2); g.fill(); }
+  const saved = ctx; ctx = g;
+  try { g.translate(HOX, HOY); g.scale(HS, HS); drawTori(dressChar(tori.fit, { dir: hairEd.dir, idleT: 0, hair: hairEd.h })); } finally { ctx = saved; }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const c = hairEd.cursor;
+  if (c) { const sx = HOX + (hairEd.dir === 'left' ? -c[0] : c[0]) * HS, sy = HOY + c[1] * HS; g.beginPath(); g.arc(sx, sy, 6.5 * HS, 0, Math.PI * 2); g.strokeStyle = 'rgba(59,42,30,0.5)'; g.lineWidth = 2; g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]);
+    g.font = '26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText({ cut: '✂️', grow: '🪮', curl: '🌀', dye: '🖌️', bang: '', pin: HAIR_PINS[hairEd.pin] }[hairEd.tool], sx + 26, sy - 22); }
+  g.fillStyle = 'rgba(59,42,30,0.7)'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.fillText({ down: '앞모습', right: '옆모습', up: '뒷모습', left: '옆모습' }[hairEd.dir], W / 2, H - 22);
+}
+
+// ================= 미용실 안 =================
+const salonBuilding = buildings.find(b => b.name === '미용실');
+salonBuilding.sign.splice(0, salonBuilding.sign.length, '미용실은 머리를 예쁘게 해 주는 곳이에요 ✂️', '안에 들어가서 의자에 앉으면 내 머리를 마음대로 만들 수 있어요!');
+doors.push({ kind: 'door', name: '미용실', x: salonBuilding.x, y: salonBuilding.y + 22, label: '🚪 Space 들어가기', promptH: 75, action: () => enterSalon() });
+const SALON_CH = [180, 400, 620];
+const salonGuest = mkPerson('머리 하는 손님', 180, 398, 23, ['디자이너 선생님이 머리를 예쁘게 해 주고 있어요 ✨', '이번엔 웨이브로 해 볼까 해요! 🌊'], { dir: 'down', hair: (() => { const h = hairPreset('웨이브', 23 % 8); h.c = '5'.repeat(HAIR_N); return h; })() });
+const salonPro = mkPerson('헤어 디자이너 미미', 245, 425, 6, ['어서 오세요~ 토리 미용실이에요! 💇', '빈 의자에 앉으면 거울 앞에서 내 머리를 직접 만들 수 있어요!', '✂️로 자르고, 🪮로 기르고, 🌀로 파마, 🎨로 염색까지!', '양쪽 똑같이를 끄면 한쪽만 다르게 할 수도 있어요 😉'], { dir: 'left', fit: { c: 0, h: 0, s: 5, a: 3 }, hair: (() => { const h = hairPreset('앞머리 단발', 6); h.c = '6'.repeat(HAIR_N); return h; })() });
+const salonWait = [
+  mkPerson('기다리는 친구', 110, 560, 31, ['내 차례 언제 오지? 두근두근!', '뽀글뽀글 파마 하고 싶어요 🌀'], { dir: 'down', hair: (() => { const h = hairPreset('뽀글뽀글', 31 % 8); h.c = '3'.repeat(HAIR_N); return h; })() }),
+  mkPerson('잡지 보는 친구', 220, 560, 35, ['이 잡지에 요즘 유행 머리가 다 나와요!', '양갈래 머리 귀엽지 않아요? 🎀'], { dir: 'down', hair: (() => { const h = hairPreset('양갈래', 35 % 8); h.c = '1'.repeat(HAIR_N); return h; })() }),
+];
+const salonTargets = [
+  salonPro, salonGuest, ...salonWait,
+  ...SALON_CH.slice(1).map((x, i) => ({ kind: 'furn', name: i ? '미용 의자 3' : '미용 의자 2', x, y: 440, range: 70, promptH: 120, label: '💇 Space 앉아서 머리 만들기', action: () => openHair(), hit: (px, py) => Math.abs(px - x) < 90 && py > 60 && py < 445 })),
+  { kind: 'furn', name: '샴푸대', x: 800, y: 455, range: 65, promptH: 80, label: '🫧 Space 머리 감기', hit: (x, y) => x > 735 && x < 870 && y > 280 && y < 455,
+    action: () => { tori.say = pick(['샴푸 거품 보글보글~ 🫧', '시원하다! 머리가 뽀득뽀득 ✨', '드라이기 바람 슝~ 🌬️']); tori.sayT = 2.4; tori.hop = 1; } },
+  { kind: 'furn', name: '머리 잡지', x: 165, y: 610, range: 55, promptH: 50, label: '📖 Space 유행 잡지 보기',
+    action: () => { tori.say = pick(['이번 달 유행: 분홍 웨이브 💗', '요즘 대유행! 민트색 뽀글 파마 🌀', '양갈래에 🎀 핀 두 개가 귀여워요!', '긴 생머리는 언제나 인기 최고!']); tori.sayT = 2.8; } },
+  { kind: 'door', name: '문', x: 930, y: 345, range: 60, promptH: 60, label: '🚪 Space 나가기', action: () => exitSalon(), hit: (x, y) => x > 880 && y > 120 && y < 360 },
+];
+function blockedInSalon(x, y) {
+  for (const cx of SALON_CH) if (Math.abs(x - cx) < 40 && y > 360 && y < 412) return true;
+  if (x > 740 && x < 870 && y < 452) return true;
+  if (x > 40 && x < 300 && y > 532 && y < 590) return true;
+  return false;
+}
+function enterSalon() {
+  scene = 'salon'; moveTo = null;
+  tori.worldX = tori.x; tori.worldY = tori.y;
+  tori.x = 900; tori.y = 420; tori.dir = 'left';
+  const rito = npcs[0]; rito.x = 950; rito.y = 450;
+  if (tori.sled) { tori.sled.x = tori.x + 30; tori.sled.y = tori.y + 30; }
+  savedGoal = goalEl.textContent;
+  goalEl.textContent = '💇 빈 미용 의자에 앉아서 내 머리를 마음대로 만들어 보자!';
+  tori.say = '와, 반짝반짝 미용실이다! ✂️'; tori.sayT = 2.2;
+}
+function exitSalon() {
+  scene = 'village'; moveTo = null;
+  tori.x = salonBuilding.x; tori.y = salonBuilding.y + 40; tori.dir = 'down';
+  const rito = npcs[0]; rito.x = tori.x - 55; rito.y = tori.y + 10;
+  if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y - 30; }
+  goalEl.textContent = savedGoal;
+}
+for (const k of [salonGuest, ...salonWait]) k.fit = { ...k.fit, h: 0 };
+function salonTick(dt) { if (scene !== 'salon') return; for (const k of [salonPro, salonGuest, ...salonWait]) { blinkTick(k, dt); k.idleT += dt; k.hop = Math.max(0, (k.hop || 0) - dt * 3); } salonPro.dir = Math.sin(performance.now() / 1400) > 0.6 ? 'down' : 'left'; }
+function drawSalonChair(x, y) {
+  ctx.fillStyle = '#adb5bd'; ctx.beginPath(); ctx.ellipse(x, y + 10, 30, 7, 0, 0, Math.PI * 2); ctx.fill(); ink(1.6); ctx.stroke();
+  ctx.fillStyle = '#6c757d'; ctx.fillRect(x - 4, y - 14, 8, 24);
+  ctx.beginPath(); ctx.roundRect(x - 30, y - 30, 60, 20, 8); ctx.fillStyle = '#ff8fab'; ctx.fill(); ink(2); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(x - 26, y - 78, 52, 52, 12); ctx.fillStyle = '#ff8fab'; ctx.fill(); ink(2); ctx.stroke();
+  ctx.fillStyle = '#ffc8dd'; ctx.beginPath(); ctx.roundRect(x - 18, y - 70, 36, 36, 8); ctx.fill();
+}
+function renderSalon() {
+  const vw = innerWidth, vh = innerHeight, t = performance.now() / 1000;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#1d3557'; ctx.fillRect(0, 0, vw, vh);
+  const s = Math.min(vw / ROOM.w, vh / ROOM.h);
+  ctx.translate((vw - ROOM.w * s) / 2, (vh - ROOM.h * s) / 2); ctx.scale(s, s);
+  view = { ox: (vw - ROOM.w * s) / 2, oy: (vh - ROOM.h * s) / 2, s };
+  ctx.fillStyle = '#e0fbfc'; ctx.fillRect(0, 0, ROOM.w, ROOM.floorY); ctx.fillStyle = '#c8f1f3'; for (let x = 0; x < ROOM.w; x += 50) ctx.fillRect(x, 0, 25, ROOM.floorY);
+  for (let y = ROOM.floorY; y < ROOM.h; y += 40) for (let x = 0; x < ROOM.w; x += 40) { ctx.fillStyle = ((x + y) / 40) % 2 ? '#f8f9fa' : '#ced4da'; ctx.fillRect(x, y, 40, 40); }
+  ctx.fillStyle = '#4ecdc4'; ctx.fillRect(0, ROOM.floorY - 12, ROOM.w, 14); ink(2.5); line(0, ROOM.floorY + 2, ROOM.w, ROOM.floorY + 2);
+  ctx.beginPath(); ctx.roundRect(360, 6, 280, 38, 14); ctx.fillStyle = '#4ecdc4'; ctx.fill(); ink(2.4); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 21px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✂️ 토리 미용실 💇', 500, 33);
+  // 거울 3개 + 선반
+  for (const cx of SALON_CH) {
+    for (let k = 0; k < 6; k++) { const a = k / 5; ellipse(cx - 78 + a * 156, 60, 6, 6, `rgba(255,236,170,${0.8 + Math.sin(t * 3 + k + cx) * 0.2})`); }
+    ctx.beginPath(); ctx.roundRect(cx - 75, 70, 150, 150, 18); ctx.fillStyle = '#dff3ff'; ctx.fill(); ctx.strokeStyle = '#c9a46a'; ctx.lineWidth = 7; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 5; line(cx - 50, 90, cx - 66, 130); line(cx - 30, 86, cx - 56, 150);
+    ctx.fillStyle = '#9c6644'; ctx.fillRect(cx - 85, 232, 170, 14); ink(2); ctx.strokeRect(cx - 85, 232, 170, 14);
+    ctx.font = '20px sans-serif'; ctx.fillText('✂️', cx - 55, 228); ctx.fillText('🪮', cx - 20, 228); ctx.fillText('🧴', cx + 20, 228); ctx.fillText('💨', cx + 55, 228);
+  }
+  // 거울 속 모습 (어렴풋이)
+  ctx.save(); ctx.globalAlpha = 0.35; ctx.translate(SALON_CH[0], 210); ctx.scale(0.9, 0.9); drawTori({ ...salonGuest, x: 0, y: 0, dir: 'down' }); ctx.restore();
+  // 샴푸대 + 포스터
+  ctx.beginPath(); ctx.roundRect(735, 60, 130, 150, 10); ctx.fillStyle = '#fff'; ctx.fill(); ink(2.2); ctx.stroke();
+  ctx.fillStyle = '#e76f51'; ctx.font = 'bold 13px "Malgun Gothic", sans-serif'; ctx.fillText('이달의 머리', 800, 82);
+  const mini = [['웨이브', '5'], ['뽀글뽀글', '8'], ['양갈래', '3']];
+  mini.forEach(([n, c], i) => { ctx.save(); ctx.translate(760 + i * 40, 196); ctx.scale(0.42, 0.42); const h = hairPreset(n, 0); h.c = c.repeat(HAIR_N); drawTori({ x: 0, y: 0, dir: 'down', t: 0, roof: '#fff', body: '#fff', idleT: 0, walkT: 0, hop: 0, blink: 0, name: '', hair: h }); ctx.restore(); });
+  ctx.fillStyle = '#9c6644'; ctx.fillRect(745, 250, 110, 50);
+  for (const [x, c] of [[760, '#ff8fab'], [785, '#4cc9f0'], [810, '#ffd166'], [835, '#57cc99']]) { ctx.beginPath(); ctx.roundRect(x - 8, 226, 16, 26, 4); ctx.fillStyle = c; ctx.fill(); ink(1.4); ctx.stroke(); }
+  ctx.beginPath(); ctx.roundRect(890, 120, 90, 182, [8, 8, 0, 0]); ctx.fillStyle = '#4ecdc4'; ctx.fill(); ink(3); ctx.stroke();
+  ctx.beginPath(); ctx.arc(935, 175, 24, 0, Math.PI * 2); ctx.fillStyle = '#dff3ff'; ctx.fill(); ink(2); ctx.stroke(); ellipse(968, 220, 5, 5, '#ffd166');
+  ctx.font = '40px sans-serif'; ctx.fillText('🪴', 60, 290);
+  const objs = [];
+  for (const cx of SALON_CH) objs.push({ y: 396, draw: () => drawSalonChair(cx, 400) });
+  objs.push({ y: 452, draw: () => { ctx.beginPath(); ctx.ellipse(800, 330, 50, 18, 0, 0, Math.PI * 2); ctx.fillStyle = '#f8f9fa'; ctx.fill(); ink(2); ctx.stroke(); ctx.fillStyle = '#adb5bd'; ctx.fillRect(785, 330, 30, 60);
+    ctx.beginPath(); ctx.roundRect(752, 380, 96, 66, 14); ctx.fillStyle = '#4cc9f0'; ctx.fill(); ink(2); ctx.stroke(); ctx.strokeStyle = '#6c757d'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(830, 300); ctx.quadraticCurveTo(850, 280, 840, 318); ctx.stroke();
+    for (let k = 0; k < 4; k++) { const p = (t * 0.5 + k / 4) % 1; ellipse(790 + Math.sin(k * 2 + t) * 20, 320 - p * 40, 5 + k, 5 + k, `rgba(255,255,255,${0.9 - p})`); } } });
+  objs.push({ y: 590, draw: () => { ctx.beginPath(); ctx.roundRect(40, 540, 260, 50, 14); ctx.fillStyle = '#c77dff'; ctx.fill(); ink(2.4); ctx.stroke(); ctx.beginPath(); ctx.roundRect(40, 500, 260, 46, 14); ctx.fillStyle = '#b388eb'; ctx.fill(); ink(2.4); ctx.stroke(); } });
+  objs.push({ y: 600, draw: () => { ctx.beginPath(); ctx.ellipse(165, 610, 34, 10, 0, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ink(1.6); ctx.stroke(); ctx.font = '18px sans-serif'; ctx.fillText('📖', 160, 610); } });
+  for (const k of [salonGuest, ...salonWait]) objs.push({ y: k === salonGuest ? 399 : 591, draw: () => drawTori(k) });
+  objs.push({ y: salonPro.y, draw: () => { drawTori(salonPro); ctx.font = '16px sans-serif'; ctx.fillText('✂️', salonPro.x - 22, salonPro.y - 50 + Math.sin(t * 8) * 3); } });
+  objs.push({ y: tori.y, draw: () => drawTori(tori) }, { y: npcs[0].y, draw: () => drawRito(npcs[0]) });
+  if (tori.sled) objs.push({ y: tori.sled.y, draw: () => drawSled(tori.sled) });
+  pushOthers(objs);
+  objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
+  if (!talk && tori.sayT <= 0) { const tg = nearestTarget(); if (tg) drawPrompt(tg); }
+}
 
 // ================= 소방서 안 + 불끄기 =================
 const fireBuilding = buildings.find(b => b.name === '소방서');
