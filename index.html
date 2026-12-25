@@ -826,7 +826,10 @@ function update(dt) {
     const blocked = sceneBlocked();
     if (!blocked(nx, tori.y)) tori.x = nx;
     if (!blocked(tori.x, ny)) tori.y = ny;
-    if (scene === 'beach') {
+    if (MTW[scene]) {
+      tori.x = Math.max(24, Math.min(MTW[scene].w - 24, tori.x));
+      tori.y = Math.max(40, Math.min(MTW[scene].h - 10, tori.y));
+    } else if (scene === 'beach') {
       tori.x = Math.max(24, Math.min(BEACH.w - 24, tori.x));
       tori.y = Math.max(40, Math.min(BEACH.h - 10, tori.y));
     } else if (scene === 'school') {
@@ -8778,8 +8781,9 @@ function mtTick(dt) {
     if (mtSlide.t > 1.8) { mtSlide = null; enterMt('mtbase', 'slide'); }
     return;
   }
-  if (scene === 'mtbase' && tori.y > ROOM.maxY - 4 && !uiOpen) exitMt();
-  else if (scene === 'shelter' && tori.y > ROOM.maxY - 4 && !uiOpen) enterMt('mtbase', 'down');
+  mtWander(dt);
+  if (scene === 'mtbase' && tori.y > MTW.mtbase.h - 30 && Math.abs(tori.x - 1000) < 140 && !uiOpen) exitMt();
+  else if (scene === 'shelter' && tori.y > MTW.shelter.h - 30 && Math.abs(tori.x - 900) < 140 && !uiOpen) enterMt('mtbase', 'down');
 }
 // 사람들
 const mtFolk = [
@@ -9489,6 +9493,244 @@ APT.ramen = {
       pg.restore();
     }
   },
+};
+
+
+// ================= 토리산 입구 · 대피소 넓은 지도 =================
+const MTW = { mtbase: { w: 2000, h: 1300, gy: 520 }, shelter: { w: 1800, h: 1200, gy: 470 } };
+const MT_STREAM = { y1: 860, y2: 920, bx: 1000 };
+const MT_CABIN = { x1: 720, x2: 1080, y: 650 };
+const MT_FIRE = { x: 480, y: 820 };
+const MT_TENTS = [[230, 640, '#f4a261'], [360, 590, '#4cc9f0'], [1320, 980, '#c77dff']];
+MT_START.mtbase = [1000, 1130, 'up']; MT_START.shelter = [560, 600, 'right'];
+// 친구들 다시 배치
+mtFolk.length = 0;
+const mtLine = { mtbase: ['산에 오니까 공기가 맑아요~ 🌲', '등산로 입구에서 1단계를 시작할 수 있어요!', '도토리를 많이 모으면 점수가 높아져요 🌰', '계곡물이 차가워요! 발 담가 봤어요 💦', '약수터 물 마셔 봤어? 엄청 시원해!', '다람쥐가 도토리를 물고 갔어요 🐿️', '우리 반 친구들이랑 소풍 왔어요!', '고슴도치는 위에서 꾹 밟으면 돼요!', '정상에 가면 마을이 다 보인대!', '등산화 끈 꽉 묶었어요 🥾'],
+  shelter: ['휴~ 여기까지 오느라 힘들었어요 😮‍💨', '대피소 안에서 라면 끓여 먹을 수 있대요! 🍜', '구름이 발 아래에 있어요! ☁️', '정상까지 조금만 더 힘내요 💪', '2단계는 움직이는 발판을 조심해요!', '모닥불 앞이 제일 따뜻해 🔥', '텐트에서 하룻밤 자고 갈 거예요 ⛺', '전망대에서 보는 경치가 최고예요!', '벌이 날아다니면 위에서 밟아요 🐝', '물 많이 마셔야 해요 🚰'] };
+let mtK = 40;
+function mtAdd(sc, name, x, y, extra) { const lines = extra && extra.lines ? extra.lines : [pick(mtLine[sc]), pick(mtLine[sc])]; const k = mkPerson(name, x, y, mtK++, lines, { sc, ...extra }); k.lines = lines; mtFolk.push(k); return k; }
+mtAdd('mtbase', '등산 대장', 870, 640, { fit: { c: 3, h: 3, s: 3, a: 0 }, dir: 'right', lines: () => { const top = localStorage.getItem('tori-mt-top'); return ['안녕! 나는 토리산 등산 대장이야 🥾', '산길은 험해서 점프를 잘해야 해! 고슴도치는 위에서 밟고, 낭떠러지는 조심!', '1단계를 지나면 산 중턱 대피소, 2단계를 지나면 정상이야.', top ? '벌써 정상에 다녀왔구나! 대단해 👍' : '정상에 가면 우리 마을이 한눈에 보인단다!']; } });
+mtAdd('mtbase', '약수터 할머니', 1480, 660, { fit: { c: 0, h: 4, s: 0, a: 4 }, lines: ['약수 한 바가지 마시고 가렴 💧', '이 물 마시면 산도 단숨에 오른단다, 허허!'] });
+['소풍 친구', '소풍 친구', '소풍 친구'].forEach((n, i) => mtAdd('mtbase', KID_NAMES[(i * 5 + 2) % KID_NAMES.length], 400 + i * 55, 1070 + (i % 2) * 10, { sit: 1, dir: 'down' }));
+[[500, 700, 160], [1500, 780, 150], [700, 1010, 130], [1350, 1060, 150], [1700, 1150, 110], [300, 820, 110], [1200, 650, 120], [1750, 640, 100]].forEach(([x, y, r], i) => {
+  mtAdd('mtbase', KID_NAMES[(i * 3 + 7) % KID_NAMES.length], x, y, { sp: { x, y, r } });
+  if (i % 2 === 0) mtAdd('mtbase', KID_NAMES[(i * 3 + 11) % KID_NAMES.length], x + 40, y + 30, { sp: { x, y, r } });
+});
+mtAdd('shelter', '대피소 관리인', 1000, 700, { fit: { c: 7, h: 4, s: 3, a: 4 }, lines: ['어서 와요! 여기는 토리산 대피소예요 🏕️', '대피소 안에 들어가면 라면을 끓여 먹을 수 있어요 🍜', '정상 가는 길은 더 험해요. 움직이는 발판과 벌을 조심해요! 🐝', '정상에는 마을로 바로 내려가는 지름길 미끄럼틀이 있어요!'] });
+[[0, -70], [70, 0], [0, 70], [-70, 0]].forEach(([dx, dy], i) => mtAdd('shelter', ['쉬는 등산객', '노래하는 친구', '마시멜로 친구', '졸린 친구'][i], MT_FIRE.x + dx * 1.3, MT_FIRE.y + dy * 0.8 + 20, { sit: 1, dir: dx > 0 ? 'left' : dx < 0 ? 'right' : 'down',
+  lines: [['다리가 후들후들… 조금만 쉬었다 갈래 😮‍💨', '김밥 먹으니까 힘이 난다!'], ['♪ 산 위에서 부는 바람~ 시원한 바람~ ♪', '같이 노래 부를래? 🎵'], ['마시멜로 구워 먹으니 꿀맛이야 🍡', '하나 줄까? 노릇노릇해!'], ['하아암~ 모닥불 앞은 졸려… 😴', '정상 갔다 와서 너무 피곤해요']][i] }));
+mtAdd('shelter', '전망대 친구', 170, 560, { dir: 'left', lines: ['와~ 구름바다가 발 아래에 있어! ☁️', '망원경으로 보면 토리 마을이 살짝 보여!'] });
+[[1250, 760, 150], [650, 1000, 150], [1100, 1050, 140], [1500, 900, 140], [300, 900, 110], [1600, 650, 90]].forEach(([x, y, r], i) => {
+  mtAdd('shelter', KID_NAMES[(i * 4 + 3) % KID_NAMES.length], x, y, { sp: { x, y, r } });
+  if (i < 4) mtAdd('shelter', KID_NAMES[(i * 4 + 13) % KID_NAMES.length], x - 40, y + 30, { sp: { x, y, r } });
+});
+// 할 수 있는 것
+mtTargets.mtbase = [
+  { kind: 'furn', name: '등산로 입구', x: 1000, y: 565, range: 90, promptH: 60, label: '🥾 Space 1단계 산길 출발!', action: () => openPlay('mt1'), hit: (x, y) => x > 870 && x < 1130 && y > 260 && y < 570 },
+  { kind: 'furn', name: '등산 안내도', x: 740, y: 610, range: 60, promptH: 110, label: '🗺️ Space 안내도 보기', hit: (x, y) => Math.abs(x - 740) < 70 && y > 470 && y < 615,
+    action: () => { tori.say = '안내도: 입구 → 1단계 숲길 → 🏕️ 대피소 → 2단계 바위 능선 → 🚩 정상!'; tori.sayT = 3.5; } },
+  { kind: 'furn', name: '약수터', x: 1400, y: 680, range: 60, promptH: 90, label: '💧 Space 약수 마시기', hit: (x, y) => Math.abs(x - 1400) < 55 && y > 580 && y < 680,
+    action: () => { tori.say = '꿀꺽꿀꺽~ 시원하다! 힘이 불끈 💪'; tori.sayT = 2.4; tori.hop = 1; } },
+  { kind: 'furn', name: '계곡', x: 760, y: 940, range: 60, promptH: 50, label: '💦 Space 계곡물에 손 담그기', hit: (x, y) => y > MT_STREAM.y1 - 10 && y < MT_STREAM.y2 + 10 && Math.abs(x - 1000) > 60,
+    action: () => { tori.say = pick(['앗 차가워! 💦', '물고기가 헤엄쳐요 🐟', '졸졸졸~ 계곡물 소리 좋다']); tori.sayT = 2.2; tori.hop = 1; } },
+  { kind: 'door', name: '마을로 가는 길', x: 1000, y: 1265, range: 70, promptH: 60, label: '🏘️ Space 토리 마을로', action: () => exitMt() },
+];
+mtTargets.shelter = [
+  { kind: 'furn', name: '대피소', x: 900, y: 665, range: 90, promptH: 60, label: '🚪 Space 대피소 들어가기', hit: (x, y) => x > MT_CABIN.x1 - 20 && x < MT_CABIN.x2 + 20 && y > 260 && y < MT_CABIN.y + 12, action: () => enterHut() },
+  { kind: 'furn', name: '정상 가는 길', x: 1520, y: 545, range: 90, promptH: 60, label: '🧗 Space 2단계 정상 도전!', action: () => openPlay('mt2'), hit: (x, y) => x > 1420 && y > 100 && y < 550 },
+  { kind: 'furn', name: '전망대 망원경', x: 120, y: 560, range: 60, promptH: 100, label: '🔭 Space 망원경 보기', hit: (x, y) => x < 260 && y > 430 && y < 565,
+    action: () => { tori.say = pick(['구름바다가 발 아래에 있어! ☁️', '저 멀리 바다가 반짝반짝 🌊', '독수리가 날아가요 🦅']); tori.sayT = 2.4; } },
+  { kind: 'furn', name: '물 마시는 곳', x: 1250, y: 680, range: 55, promptH: 90, label: '🚰 Space 물 마시기', hit: (x, y) => Math.abs(x - 1250) < 45 && y > 590 && y < 680,
+    action: () => { tori.say = '꿀꺽! 산에서 마시는 물은 꿀맛 💧'; tori.sayT = 2.2; tori.hop = 1; } },
+  { kind: 'furn', name: '텐트', x: 300, y: 660, range: 60, promptH: 100, label: '⛺ Space 텐트 구경', hit: (x, y) => Math.abs(x - 295) < 130 && y > 510 && y < 660,
+    action: () => { tori.say = '텐트 안이 아늑해! 침낭도 있어 ⛺'; tori.sayT = 2.4; } },
+  { kind: 'door', name: '내려가는 길', x: 900, y: 1165, range: 70, promptH: 60, label: '⬇️ Space 산 입구로 내려가기', action: () => enterMt('mtbase', 'down') },
+];
+// 막힌 곳
+blockedInMt = function (x, y) {
+  if (scene === 'mtbase') {
+    if (y < MTW.mtbase.gy + 30) return true;
+    if (x > 870 && x < 1130 && y < 565) return true;
+    if (y > MT_STREAM.y1 - 4 && y < MT_STREAM.y2 + 4 && Math.abs(x - MT_STREAM.bx) > 55) return true;
+    if (Math.abs(x - 1400) < 50 && y > 640 && y < 672) return true;
+    if (Math.abs(x - 1300) < 66 && y > 1090 && y < 1112) return true;
+    return false;
+  }
+  if (scene === 'shelter') {
+    if (y < MTW.shelter.gy + 30) return true;
+    if (x > MT_CABIN.x1 - 4 && x < MT_CABIN.x2 + 4 && y < MT_CABIN.y + 8) return true;
+    if (x > 1440 && y < 535) return true;
+    if (Math.hypot((x - MT_FIRE.x) / 46, (y - MT_FIRE.y) / 20) < 1) return true;
+    for (const [tx, ty] of MT_TENTS) if (Math.abs(x - tx) < 62 && y > ty - 30 && y < ty + 6) return true;
+    if (x < 250 && y < 548) return true;
+    return false;
+  }
+  if (scene === 'summit') return (Math.abs(x - 560) < 50 && y < 420 && y > 330) || (x > 800 && y < 420);
+  return false;
+};
+enterMt = function (sc, from) {
+  if (from === 'village') { mtSaved = goalEl.textContent; tori.worldX = tori.x; tori.worldY = tori.y; }
+  scene = sc; moveTo = null;
+  const [x, y, d] = from === 'slide' ? [1000, 640, 'down'] : from === 'down' ? (sc === 'mtbase' ? [1000, 610, 'down'] : [900, 690, 'down']) : MT_START[sc];
+  tori.x = x; tori.y = y; tori.dir = d;
+  const rito = npcs[0]; rito.x = x - 50; rito.y = y + 20;
+  if (tori.sled) { tori.sled.x = x; tori.sled.y = y + 40; }
+  goalEl.textContent = MT_GOALS[sc];
+  tori.say = { mtbase: from === 'slide' ? '슝~! 지름길로 금방 내려왔다! 😆' : '우와, 토리산이다! ⛰️', shelter: '휴~ 대피소 도착! 🏕️', summit: '야호~! 정상이다!! 🚩' }[sc]; tori.sayT = 2.5;
+  if (sc === 'summit' && from !== 'down') { try { localStorage.setItem('tori-mt-top', '1'); } catch (e) {} }
+};
+exitHut = function () {
+  scene = 'shelter'; moveTo = null;
+  tori.x = 900; tori.y = 685; tori.dir = 'down';
+  const rito = npcs[0]; rito.x = tori.x - 50; rito.y = tori.y + 15;
+  if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y + 40; }
+  goalEl.textContent = MT_GOALS.shelter;
+};
+function mtWander(dt) {
+  for (const k of mtFolk) {
+    if (k.sc !== scene || !k.sp || k.talking) { k.moving = false; continue; }
+    if (k.wait > 0) { k.wait -= dt; k.moving = false; continue; }
+    if (k.tx === undefined) { k.tx = k.x; k.ty = k.y; }
+    const dx = k.tx - k.x, dy = k.ty - k.y, d = Math.hypot(dx, dy);
+    if (d < 5) { k.wait = 1 + Math.random() * 3; for (let n = 0; n < 8; n++) { const a = Math.random() * Math.PI * 2, r = Math.random() * k.sp.r, tx = k.sp.x + Math.cos(a) * r, ty = k.sp.y + Math.sin(a) * r * 0.6; if (!blockedInMt(tx, ty)) { k.tx = tx; k.ty = ty; break; } } continue; }
+    const sp = 50 * dt, nx = k.x + dx / d * sp, ny = k.y + dy / d * sp;
+    if (blockedInMt(nx, ny) || Math.hypot(nx - tori.x, (ny - tori.y) * 1.5) < 24) { k.moving = false; k.tx = k.x; k.ty = k.y; continue; }
+    k.x = nx; k.y = ny; k.moving = true; k.walkT += dt * 9; k.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  }
+}
+// ----- 넓은 지도 그리기 -----
+function mtCamStart(sc, skyTop, skyBot) {
+  const M = MTW[sc], vw = innerWidth, vh = innerHeight;
+  const cam = { x: Math.max(0, Math.min(M.w - vw, tori.x - vw / 2)), y: Math.max(0, Math.min(M.h - vh, tori.y - 40 - vh / 2)), w: vw, h: vh };
+  if (M.w < vw) cam.x = (M.w - vw) / 2; if (M.h < vh) cam.y = (M.h - vh) / 2;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = skyTop; ctx.fillRect(0, 0, vw, vh);
+  ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+  view = { ox: -Math.round(cam.x), oy: -Math.round(cam.y), s: 1 };
+  const g = ctx.createLinearGradient(0, 0, 0, M.gy); g.addColorStop(0, skyTop); g.addColorStop(1, skyBot); ctx.fillStyle = g; ctx.fillRect(Math.min(0, cam.x), Math.min(0, cam.y), Math.max(M.w, vw) + 400, M.gy + 20 - Math.min(0, cam.y));
+  return cam;
+}
+function mtBigFinish(objs, cam) {
+  for (const k of mtFolk) if (k.sc === scene && onScreen(k.x, k.y, cam)) objs.push({ y: k.y, draw: () => { drawTori(k); if (k.sit) { ctx.fillStyle = 'rgba(0,0,0,0)'; } } });
+  objs.push({ y: tori.y, draw: () => drawTori(tori) }, { y: npcs[0].y, draw: () => drawRito(npcs[0]) });
+  if (tori.sled) objs.push({ y: tori.sled.y, draw: () => drawSled(tori.sled) });
+  pushOthers(objs);
+  objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
+  if (!talk && tori.sayT <= 0) { const tg = nearestTarget(); if (tg) drawPrompt(tg); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawMtMinimap();
+}
+function drawMtMinimap() {
+  const M = MTW[scene], mw = isTouch ? Math.round(Math.min(110, innerWidth * 0.26)) : 160, s = mw / M.w, mh = M.h * s;
+  let x0 = innerWidth - mw - 14, y0 = innerHeight - mh - 14;
+  if (isTouch) { x0 = innerWidth - 208 - 14 - mw; y0 = innerHeight - 30 - mh; if (x0 < 10) { x0 = innerWidth - 208; y0 = innerHeight - 130 - mh; } }
+  ctx.save(); ctx.translate(x0, y0);
+  ctx.beginPath(); ctx.roundRect(-6, -6, mw + 12, mh + 12, 12); ctx.fillStyle = 'rgba(255,248,231,0.92)'; ctx.fill(); ctx.strokeStyle = '#c9a46a'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#a2d2ff'; ctx.fillRect(0, 0, mw, M.gy * s); ctx.fillStyle = scene === 'shelter' ? '#b7b7a4' : '#95d5b2'; ctx.fillRect(0, M.gy * s, mw, mh - M.gy * s);
+  if (scene === 'mtbase') { ctx.fillStyle = '#4cc9f0'; ctx.fillRect(0, MT_STREAM.y1 * s, mw, (MT_STREAM.y2 - MT_STREAM.y1) * s); }
+  else { ctx.fillStyle = '#9c6644'; ctx.fillRect(MT_CABIN.x1 * s, 430 * s, (MT_CABIN.x2 - MT_CABIN.x1) * s, 220 * s); }
+  for (const k of mtFolk) if (k.sc === scene) ellipse(k.x * s, k.y * s, 1.8, 1.8, '#f2a541');
+  for (const o of others.values()) if (o.scene === scene) ellipse(o.x * s, o.y * s, 3.5, 3.5, '#4cc9f0');
+  ellipse(tori.x * s, tori.y * s, 4, 4, '#fff'); ctx.beginPath(); ctx.arc(tori.x * s, tori.y * s, 4, 0, Math.PI * 2); ink(1.5); ctx.stroke();
+  ctx.fillStyle = INK; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(scene === 'shelter' ? '대피소' : '토리산', mw / 2, 12);
+  ctx.restore();
+}
+function mtFlowers(seed, x1, x2, y1, y2, n) { const r = seeded(seed); for (let i = 0; i < n; i++) { const x = x1 + r() * (x2 - x1), y = y1 + r() * (y2 - y1), c = ['#ff8fab', '#ffd166', '#fff', '#c77dff'][i % 4]; for (let k = 0; k < 5; k++) ellipse(x + Math.cos(k * 1.26) * 3, y + Math.sin(k * 1.26) * 3, 2.2, 2.2, c); ellipse(x, y, 1.6, 1.6, '#f77f00'); } }
+renderMtBase = function () {
+  const t = performance.now() / 1000, M = MTW.mtbase, cam = mtCamStart('mtbase', '#8ecae6', '#e0fbfc');
+  for (let i = 0; i < 5; i++) mtCloud(((i * 430 + t * 10) % 2300) - 150, 60 + (i % 3) * 40, 1.2);
+  // 큰 토리산
+  ctx.beginPath(); ctx.moveTo(150, 540); ctx.lineTo(560, 230); ctx.lineTo(720, 280); ctx.lineTo(1000, 70); ctx.lineTo(1280, 260); ctx.lineTo(1450, 210); ctx.lineTo(1850, 540); ctx.closePath();
+  ctx.fillStyle = '#52b788'; ctx.fill(); ink(3); ctx.stroke();
+  ctx.fillStyle = '#40916c'; ctx.beginPath(); ctx.moveTo(560, 230); ctx.lineTo(720, 280); ctx.lineTo(620, 540); ctx.lineTo(420, 540); ctx.fill(); ctx.beginPath(); ctx.moveTo(1450, 210); ctx.lineTo(1280, 260); ctx.lineTo(1400, 540); ctx.lineTo(1620, 540); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(930, 122); ctx.lineTo(1000, 70); ctx.lineTo(1072, 124); ctx.lineTo(1036, 114); ctx.lineTo(1000, 136); ctx.lineTo(966, 114); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3; line(1000, 70, 1000, 30); ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.moveTo(1000, 30); ctx.lineTo(1030, 40); ctx.lineTo(1000, 50); ctx.fill();
+  ctx.strokeStyle = '#d4a373'; ctx.lineWidth = 5; ctx.setLineDash([12, 10]); ctx.beginPath(); ctx.moveTo(1000, 300); ctx.lineTo(860, 260); ctx.lineTo(1080, 200); ctx.lineTo(920, 160); ctx.lineTo(1040, 110); ctx.lineTo(1000, 80); ctx.stroke(); ctx.setLineDash([]);
+  ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🏕️', 1090, 200);
+  ctx.fillStyle = '#1b4332'; ctx.font = 'bold 40px "Malgun Gothic", sans-serif'; ctx.fillText('토리산', 640, 420);
+  for (let x = 60; x < M.w; x += 130) if (Math.abs(x - 1000) > 180) mtPine(x + (x % 3) * 10, M.gy + 10, 0.9 + (x % 5) * 0.08, '#2d6a4f');
+  // 땅
+  ctx.fillStyle = '#95d5b2'; ctx.fillRect(0, M.gy, M.w, M.h - M.gy);
+  ctx.fillStyle = '#74c69d'; const r = seeded(9); for (let i = 0; i < 160; i++) { const x = r() * M.w, y = M.gy + 20 + r() * (M.h - M.gy); ctx.fillRect(x, y, 3, 7); ctx.fillRect(x + 4, y + 2, 3, 5); }
+  mtFlowers(3, 100, 700, 650, 840, 26); mtFlowers(5, 1200, 1900, 950, 1250, 26); mtFlowers(8, 100, 700, 1150, 1280, 14);
+  // 흙길
+  ctx.fillStyle = '#e9c46a'; ctx.beginPath(); ctx.moveTo(950, M.h); ctx.quadraticCurveTo(930, 900, 960, M.gy + 40); ctx.lineTo(1040, M.gy + 40); ctx.quadraticCurveTo(1070, 900, 1050, M.h); ctx.closePath(); ctx.fill();
+  // 계곡과 다리
+  ctx.fillStyle = '#48b5e8'; ctx.beginPath(); ctx.moveTo(0, MT_STREAM.y1); for (let x = 0; x <= M.w; x += 40) ctx.lineTo(x, MT_STREAM.y1 + Math.sin(x / 120) * 6); ctx.lineTo(M.w, MT_STREAM.y2); for (let x = M.w; x >= 0; x -= 40) ctx.lineTo(x, MT_STREAM.y2 + Math.sin(x / 120 + 1) * 6); ctx.closePath(); ctx.fill(); ink(2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2.5; for (let i = 0; i < 30; i++) { const x = ((i * 97 + t * 50) % (M.w + 60)) - 30, y = MT_STREAM.y1 + 15 + (i % 3) * 14; line(x, y, x + 22, y); }
+  ctx.fillStyle = '#adb5bd'; for (let i = 0; i < 14; i++) { const x = (i * 157) % M.w; ctx.beginPath(); ctx.ellipse(x, MT_STREAM.y2 + 6, 16, 8, 0, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#b08968'; ctx.fillRect(940, MT_STREAM.y1 - 14, 120, MT_STREAM.y2 - MT_STREAM.y1 + 28); ink(2.2); ctx.strokeRect(940, MT_STREAM.y1 - 14, 120, MT_STREAM.y2 - MT_STREAM.y1 + 28);
+  ctx.strokeStyle = '#7f5539'; ctx.lineWidth = 2; for (let y = MT_STREAM.y1 - 4; y < MT_STREAM.y2 + 14; y += 12) line(940, y, 1060, y);
+  ctx.strokeStyle = '#7f5539'; ctx.lineWidth = 5; line(940, MT_STREAM.y1 - 24, 940, MT_STREAM.y2 + 14); line(1060, MT_STREAM.y1 - 24, 1060, MT_STREAM.y2 + 14);
+  // 등산로 입구 문
+  ctx.fillStyle = '#9c6644'; ctx.fillRect(890, 330, 24, 230); ctx.fillRect(1086, 330, 24, 230); ink(2.4); ctx.strokeRect(890, 330, 24, 230); ctx.strokeRect(1086, 330, 24, 230);
+  ctx.beginPath(); ctx.roundRect(860, 300, 280, 56, 12); ctx.fillStyle = '#7f5539'; ctx.fill(); ink(3); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 26px "Malgun Gothic", sans-serif'; ctx.fillText('⛰️ 토리산 등산로', 1000, 338);
+  for (let k = 0; k < 6; k++) { ctx.fillStyle = '#b08968'; ctx.fillRect(930 + k * 3, 545 - k * 30, 140 - k * 6, 12); ink(1.5); ctx.strokeRect(930 + k * 3, 545 - k * 30, 140 - k * 6, 12); }
+  const objs = [];
+  // 안내도
+  objs.push({ y: 605, draw: () => { ctx.fillStyle = '#9c6644'; ctx.fillRect(705, 540, 9, 66); ctx.fillRect(766, 540, 9, 66);
+    ctx.beginPath(); ctx.roundRect(675, 470, 130, 84, 8); ctx.fillStyle = '#fefae0'; ctx.fill(); ink(2.2); ctx.stroke();
+    ctx.fillStyle = INK; ctx.font = 'bold 12px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('등산 안내도', 740, 488); ctx.font = '12px "Malgun Gothic", sans-serif';
+    ['🚩 정상', '🧗 2단계', '🏕️ 대피소', '🥾 1단계'].forEach((s2, i) => ctx.fillText(s2, 740, 504 + i * 13)); } });
+  // 약수터
+  objs.push({ y: 668, draw: () => { ctx.beginPath(); ctx.ellipse(1400, 660, 52, 16, 0, 0, Math.PI * 2); ctx.fillStyle = '#6c757d'; ctx.fill(); ink(2); ctx.stroke(); ctx.beginPath(); ctx.ellipse(1400, 656, 40, 10, 0, 0, Math.PI * 2); ctx.fillStyle = '#90e0ef'; ctx.fill();
+    ctx.beginPath(); ctx.roundRect(1380, 590, 40, 56, 8); ctx.fillStyle = '#adb5bd'; ctx.fill(); ink(2); ctx.stroke(); ctx.strokeStyle = '#495057'; ctx.lineWidth = 4; line(1400, 606, 1420, 606);
+    ctx.strokeStyle = '#4cc9f0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(1421, 606); ctx.quadraticCurveTo(1428, 620, 1426, 650); ctx.stroke(); ctx.fillStyle = INK; ctx.font = 'bold 12px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💧 약수터', 1400, 584); } });
+  // 소풍 돗자리, 벤치
+  objs.push({ y: 1040, draw: () => { ctx.save(); ctx.translate(455, 1070); ctx.beginPath(); ctx.rect(-110, -40, 220, 80); ctx.fillStyle = '#ffafcc'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; for (let k = -90; k < 110; k += 36) line(k, -40, k, 40); ink(2); ctx.strokeRect(-110, -40, 220, 80); ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🍙', -70, -10); ctx.fillText('🧃', 80, -14); ctx.fillText('🍎', 70, 22); ctx.restore(); } });
+  objs.push({ y: 1112, draw: () => { ctx.beginPath(); ctx.roundRect(1236, 1080, 128, 14, 4); ctx.fillStyle = '#b08968'; ctx.fill(); ink(1.8); ctx.stroke(); ctx.fillStyle = '#7f5539'; ctx.fillRect(1246, 1094, 8, 18); ctx.fillRect(1346, 1094, 8, 18); } });
+  objs.push({ y: M.h - 10, draw: () => { ctx.fillStyle = '#1b4332'; ctx.font = 'bold 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⬇ 토리 마을', 1000, M.h - 12); } });
+  for (const [x, y] of [[180, 980], [1800, 820], [620, 1240], [1580, 640], [300, 1180], [1880, 1240]]) objs.push({ y, draw: () => mtPine(x, y, 1, '#2d6a4f') });
+  ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🐿️', 1700 + Math.sin(t) * 20, 1000);
+  mtBigFinish(objs, cam);
+};
+renderShelter = function () {
+  const t = performance.now() / 1000, M = MTW.shelter, cam = mtCamStart('shelter', '#a2d2ff', '#f1faee');
+  ctx.fillStyle = '#b7c9e2'; ctx.beginPath(); ctx.moveTo(0, 420); [[200, 250], [420, 360], [700, 210], [980, 340], [1240, 230], [1520, 330], [1800, 260]].forEach(([x, y]) => ctx.lineTo(x, y)); ctx.lineTo(1800, 480); ctx.lineTo(0, 480); ctx.fill();
+  ctx.fillStyle = '#fff'; for (const [x, y] of [[700, 210], [1240, 230], [200, 250]]) { ctx.beginPath(); ctx.moveTo(x - 30, y + 26); ctx.lineTo(x, y); ctx.lineTo(x + 30, y + 26); ctx.fill(); }
+  for (let i = 0; i < 10; i++) mtCloud(((i * 210 + t * 8) % 2000) - 120, 400 + (i % 2) * 25, 1.4);
+  ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🦅', ((t * 30) % 2000) - 100, 140 + Math.sin(t) * 20);
+  ctx.fillStyle = '#b7b7a4'; ctx.fillRect(0, M.gy, M.w, M.h - M.gy);
+  ctx.fillStyle = '#a5a58d'; const r = seeded(4); for (let i = 0; i < 90; i++) { ctx.beginPath(); ctx.ellipse(r() * M.w, M.gy + 30 + r() * (M.h - M.gy), 10 + r() * 16, 5 + r() * 6, 0, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#95a383'; for (let i = 0; i < 70; i++) { const x = r() * M.w, y = M.gy + 30 + r() * (M.h - M.gy); ctx.fillRect(x, y, 3, 6); ctx.fillRect(x + 4, y + 2, 3, 4); }
+  ctx.fillStyle = '#d4a373'; ctx.beginPath(); ctx.moveTo(860, M.h); ctx.lineTo(870, MT_CABIN.y); ctx.lineTo(930, MT_CABIN.y); ctx.lineTo(940, M.h); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(930, 700); ctx.quadraticCurveTo(1300, 640, 1500, 560); ctx.lineTo(1540, 580); ctx.quadraticCurveTo(1320, 680, 940, 740); ctx.fill();
+  for (let x = 40; x < M.w; x += 150) if ((x < 640 || x > 1160) && x < 1400) mtPine(x, M.gy + 12, 0.9 + (x % 4) * 0.08, '#1b4332');
+  // 대피소 오두막 (크게)
+  const C = MT_CABIN, cw = C.x2 - C.x1;
+  ctx.fillStyle = '#9c6644'; ctx.fillRect(C.x1, C.y - 230, cw, 230); ink(3); ctx.strokeRect(C.x1, C.y - 230, cw, 230);
+  ctx.strokeStyle = '#7f5539'; ctx.lineWidth = 2.5; for (let y = C.y - 206; y < C.y; y += 24) line(C.x1, y, C.x2, y);
+  ctx.beginPath(); ctx.moveTo(C.x1 - 34, C.y - 220); ctx.lineTo(900, C.y - 360); ctx.lineTo(C.x2 + 34, C.y - 220); ctx.closePath(); ctx.fillStyle = '#bc4749'; ctx.fill(); ink(3); ctx.stroke();
+  ctx.fillStyle = '#6c757d'; ctx.fillRect(1000, C.y - 340, 36, 76); ink(2); ctx.strokeRect(1000, C.y - 340, 36, 76);
+  for (let k = 0; k < 5; k++) { const p = (t * 0.45 + k / 5) % 1; ctx.fillStyle = `rgba(240,240,240,${0.8 - p * 0.8})`; ctx.beginPath(); ctx.arc(1018 + Math.sin(p * 6 + k) * 10, C.y - 350 - p * 90, 10 + p * 14, 0, Math.PI * 2); ctx.fill(); }
+  ctx.beginPath(); ctx.roundRect(850, C.y - 115, 100, 115, [12, 12, 0, 0]); ctx.fillStyle = '#6d4c41'; ctx.fill(); ink(2.5); ctx.stroke(); ellipse(935, C.y - 58, 5, 5, '#ffd166');
+  for (const wx of [755, 985]) { ctx.beginPath(); ctx.rect(wx, C.y - 170, 62, 54); ctx.fillStyle = `rgba(255,209,102,${0.75 + Math.sin(t * 3 + wx) * 0.15})`; ctx.fill(); ink(2.2); ctx.stroke(); line(wx + 31, C.y - 170, wx + 31, C.y - 116); line(wx, C.y - 143, wx + 62, C.y - 143); }
+  ctx.beginPath(); ctx.roundRect(790, C.y - 222, 220, 38, 10); ctx.fillStyle = '#fefae0'; ctx.fill(); ink(2.2); ctx.stroke();
+  ctx.fillStyle = INK; ctx.font = 'bold 20px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🏕️ 토리산 대피소', 900, C.y - 196);
+  ctx.font = 'bold 12px "Malgun Gothic", sans-serif'; ctx.fillText('🍜 라면 있어요!', 900, C.y - 125);
+  // 정상 가는 길
+  ctx.fillStyle = '#8d99ae'; ctx.beginPath(); ctx.moveTo(1420, 540); ctx.lineTo(1560, 120); ctx.lineTo(1800, 80); ctx.lineTo(1800, 540); ctx.closePath(); ctx.fill(); ink(2.5); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(1560, 120); ctx.lineTo(1800, 80); ctx.lineTo(1800, 130); ctx.lineTo(1600, 150); ctx.fill();
+  for (let k = 0; k < 9; k++) { ctx.fillStyle = '#d6ccc2'; ctx.fillRect(1480 + k * 14, 520 - k * 44, 90, 12); ink(1.5); ctx.strokeRect(1480 + k * 14, 520 - k * 44, 90, 12); }
+  ctx.fillStyle = '#9c6644'; ctx.fillRect(1420, 430, 9, 110);
+  ctx.beginPath(); ctx.moveTo(1360, 410); ctx.lineTo(1480, 410); ctx.lineTo(1500, 432); ctx.lineTo(1480, 454); ctx.lineTo(1360, 454); ctx.closePath(); ctx.fillStyle = '#fefae0'; ctx.fill(); ink(2); ctx.stroke();
+  ctx.fillStyle = INK; ctx.font = 'bold 15px "Malgun Gothic", sans-serif'; ctx.fillText('🚩 정상 가는 길', 1428, 438);
+  // 전망대
+  ctx.fillStyle = '#b08968'; ctx.fillRect(0, 470, 250, 70); ink(2.2); ctx.strokeRect(-2, 470, 252, 70); ctx.strokeStyle = '#7f5539'; ctx.lineWidth = 4; line(0, 470, 250, 470); for (let x = 10; x < 250; x += 30) line(x, 470, x, 440); line(0, 440, 250, 440);
+  ctx.fillStyle = INK; ctx.font = 'bold 13px "Malgun Gothic", sans-serif'; ctx.fillText('☁️ 구름 전망대', 125, 430);
+  const objs = [];
+  objs.push({ y: 540, draw: () => { ctx.strokeStyle = '#495057'; ctx.lineWidth = 4; line(120, 540, 110, 505); line(120, 540, 132, 505); ctx.save(); ctx.translate(120, 498); ctx.rotate(-0.35); ctx.beginPath(); ctx.roundRect(-22, -7, 44, 14, 6); ctx.fillStyle = '#3a86ff'; ctx.fill(); ink(2); ctx.stroke(); ctx.restore(); } });
+  objs.push({ y: MT_FIRE.y + 8, draw: () => { const F = MT_FIRE;
+    ctx.beginPath(); ctx.ellipse(F.x, F.y, 46, 18, 0, 0, Math.PI * 2); ctx.fillStyle = '#6c757d'; ctx.fill(); ink(2); ctx.stroke();
+    ctx.strokeStyle = '#6d4c41'; ctx.lineWidth = 8; line(F.x - 24, F.y + 2, F.x + 24, F.y - 6); line(F.x - 24, F.y - 6, F.x + 24, F.y + 2);
+    for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(F.x + (k - 1.5) * 11, F.y - 14 - Math.abs(Math.sin(t * 8 + k)) * 8, 9, 22, 0, 0, Math.PI * 2); ctx.fillStyle = ['#f77f00', '#ffd166', '#e63946', '#ffd166'][k]; ctx.fill(); }
+    ctx.fillStyle = 'rgba(255,180,80,0.18)'; ctx.beginPath(); ctx.ellipse(F.x, F.y, 160, 70, 0, 0, Math.PI * 2); ctx.fill(); } });
+  for (const [x, y, c] of MT_TENTS) objs.push({ y, draw: () => { ellipse(x, y + 2, 66, 10, 'rgba(0,0,0,0.15)'); ctx.beginPath(); ctx.moveTo(x - 62, y); ctx.lineTo(x, y - 90); ctx.lineTo(x + 62, y); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ink(2.4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 16, y); ctx.lineTo(x, y - 50); ctx.lineTo(x + 16, y); ctx.closePath(); ctx.fillStyle = '#3b2a1e'; ctx.fill(); ctx.strokeStyle = '#3b2a1e'; ctx.lineWidth = 2; line(x, y - 90, x, y - 104); } });
+  objs.push({ y: 672, draw: () => { ctx.beginPath(); ctx.roundRect(1230, 610, 40, 60, 6); ctx.fillStyle = '#4cc9f0'; ctx.fill(); ink(2); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🚰', 1250, 645); } });
+  objs.push({ y: M.h - 10, draw: () => { ctx.fillStyle = '#fff'; ctx.font = 'bold 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⬇ 산 입구', 900, M.h - 12); } });
+  for (const [x, y] of [[100, 1100], [1700, 1150], [520, 1170], [1350, 1180], [1700, 800]]) objs.push({ y, draw: () => mtPine(x, y, 1, '#1b4332') });
+  mtBigFinish(objs, cam);
 };
 
 // ================= 소방서 안 + 불끄기 =================
