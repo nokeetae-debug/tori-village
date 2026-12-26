@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-26.2100';
+window.TORI_BUILD = '2026-12-26.2200';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -826,7 +826,10 @@ function update(dt) {
     const blocked = sceneBlocked();
     if (!blocked(nx, tori.y)) tori.x = nx;
     if (!blocked(tori.x, ny)) tori.y = ny;
-    if (scene === 'kart') {
+    if (scene === 'heaven') {
+      tori.x = Math.max(24, Math.min(HEAVEN.w - 24, tori.x));
+      tori.y = Math.max(40, Math.min(HEAVEN.h - 10, tori.y));
+    } else if (scene === 'kart') {
       tori.x = Math.max(24, Math.min(KW.w - 24, tori.x));
       tori.y = Math.max(60, Math.min(KW.h - 10, tori.y));
     } else if (MTW[scene]) {
@@ -868,7 +871,7 @@ function update(dt) {
   beachTick(dt);
   mtTick(dt);
   hutTick(dt);
-  salonTick(dt);
+  salonTick(dt); heavenTick(dt);
   kartTickAll(dt);
 
   // 눈썰매는 토리 뒤를 졸졸 따라와요
@@ -1845,6 +1848,7 @@ function render() {
   if (scene === 'culture') return renderCulture();
   if (scene === 'police') return renderPolice();
   if (scene === 'salon') return renderSalon();
+  if (scene === 'heaven') return renderHeaven();
   if (scene === 'kart') return renderKart();
   if (scene === 'beach') return renderBeach();
   if (scene === 'hatshop') return renderHatShop();
@@ -3460,8 +3464,8 @@ function exitHome() {
   if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y - 30; }
   goalEl.textContent = savedGoal;
 }
-function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : scene === 'school' ? schoolTargets : scene === 'shall' ? hallTargets : scene.startsWith('cls') ? clsTargets() : scene === 'culture' ? cultTargets : scene === 'police' ? policeTargets : scene === 'beach' ? beachTargets : scene === 'hatshop' ? hatTargets : isMt() ? mtSceneTargets() : scene === 'hut' ? hutTargets : scene === 'salon' ? salonTargets : scene === 'kart' ? kartTargets : []; }
-function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : scene === 'school' ? blockedInSchool : scene === 'shall' ? blockedInHall : scene.startsWith('cls') ? blockedInClass : scene === 'culture' ? blockedInCulture : scene === 'police' ? blockedInPolice : scene === 'beach' ? blockedInBeach : scene === 'hatshop' ? blockedInHat : isMt() ? blockedInMt : scene === 'hut' ? blockedInHut : scene === 'salon' ? blockedInSalon : scene === 'kart' ? blockedInKart : blockedForTori; }
+function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : scene === 'school' ? schoolTargets : scene === 'shall' ? hallTargets : scene.startsWith('cls') ? clsTargets() : scene === 'culture' ? cultTargets : scene === 'police' ? policeTargets : scene === 'beach' ? beachTargets : scene === 'hatshop' ? hatTargets : isMt() ? mtSceneTargets() : scene === 'hut' ? hutTargets : scene === 'heaven' ? heavenTargets : scene === 'salon' ? salonTargets : scene === 'kart' ? kartTargets : []; }
+function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : scene === 'school' ? blockedInSchool : scene === 'shall' ? blockedInHall : scene.startsWith('cls') ? blockedInClass : scene === 'culture' ? blockedInCulture : scene === 'police' ? blockedInPolice : scene === 'beach' ? blockedInBeach : scene === 'hatshop' ? blockedInHat : isMt() ? blockedInMt : scene === 'hut' ? blockedInHut : scene === 'heaven' ? blockedInHeaven : scene === 'salon' ? blockedInSalon : scene === 'kart' ? blockedInKart : blockedForTori; }
 
 function homeLabel(text, x, y) {
   ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3654,7 +3658,7 @@ function updateFriendsUI() {
   const h = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; friendsPanel.appendChild(e); return e; };
   h('b', '지금 마을에 있는 친구');
   h('div', `⭐ ${tori.name} (나)`);
-  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원', school: '학교', shall: '학교 복도', cls0: '영어반', cls1: '수학반', cls2: '한자반', cls3: '한글반', cls4: '과학반', culture: '문화센터', police: '경찰서', beach: '바닷가', hatshop: '모자 가게', mtbase: '토리산', shelter: '산속 대피소', summit: '토리산 정상', hut: '대피소 안', salon: '미용실', kart: '카트 경기장' };
+  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원', school: '학교', shall: '학교 복도', cls0: '영어반', cls1: '수학반', cls2: '한자반', cls3: '한글반', cls4: '과학반', culture: '문화센터', police: '경찰서', beach: '바닷가', hatshop: '모자 가게', mtbase: '토리산', shelter: '산속 대피소', summit: '토리산 정상', hut: '대피소 안', salon: '미용실', heaven: '하늘나라', kart: '카트 경기장' };
   for (const o of here) h('div', `🙂 ${o.name} · ${where[o.scene] || '마을'}${o.old ? ' · ⚠️ 예전 화면 (새로 고침 필요)' : ''}`);
   if (!room) h('div', '지금은 친구와 연결할 수 없어요. 인터넷 연결을 확인하거나 잠시 후 다시 들어와 봐요.', 'dim');
   else if (!here.length) h('div', '아직 아무도 없어요. 친구를 초대해 봐요!', 'dim');
@@ -3690,7 +3694,7 @@ function syncPeers(peers) {
       o = { x: s.x, y: s.y, walkT: 0, idleT: Math.random() * 5, blink: 0, blinkT: 2, hop: 0, say: null, sayT: 0, sayAt: 0, sled: null };
       others.set(pe.peer, o);
     }
-    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp', 'school', 'shall', 'cls0', 'cls1', 'cls2', 'cls3', 'cls4', 'culture', 'police', 'beach', 'hatshop', 'mtbase', 'shelter', 'summit', 'hut', 'salon', 'kart'].includes(s.sc) ? s.sc : 'village';
+    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp', 'school', 'shall', 'cls0', 'cls1', 'cls2', 'cls3', 'cls4', 'culture', 'police', 'beach', 'hatshop', 'mtbase', 'shelter', 'summit', 'hut', 'salon', 'kart', 'heaven'].includes(s.sc) ? s.sc : 'village';
     if (sc !== o.scene) { o.x = s.x; o.y = s.y; }   // 다른 곳으로 들어가면 바로 그 자리로
     o.scene = sc;
     o.tx = Math.max(0, Math.min(WORLD.w, s.x)); o.ty = Math.max(0, Math.min(WORLD.h, s.y));
@@ -3749,7 +3753,7 @@ function cleanReviews(rv) {
   const o = {};
   if (!rv || typeof rv !== 'object') return o;
   for (const k of Object.keys(rv)) {
-    if (!/^b\d{1,2}$/.test(k)) continue;
+    if (!/^[bm]\d{1,2}$/.test(k)) continue;
     const r = rv[k] || {}, t = String(r.t || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim().slice(0, REVIEW_MAX);
     if (t) o[k] = { t, at: Number(r.at) || 0, s: Math.max(1, Math.min(5, Number(r.s) | 0 || 5)) };
   }
@@ -3773,10 +3777,12 @@ function timeAgo(at) {
 }
 const rvEl = id => document.getElementById(id);
 let rvStars = 5;
-function openReviews(rk, name) {
-  reviewAt = { rk, name };
+function openReviews(rk, name, memo) {
+  reviewAt = { rk, name, memo: !!memo };
   openUI('reviewUI');
-  rvEl('rvTitle').textContent = `📋 ${name} 후기`;
+  rvEl('rvTitle').textContent = memo ? `🕊️ ${name} · 추모 글` : `📋 ${name} 후기`;
+  rvEl('rvStars').style.display = memo ? 'none' : '';
+  rvEl('rvText').placeholder = memo ? '그리운 마음, 하고 싶은 말을 남겨 주세요 (100자까지) 🕊️' : '이 건물은 어땠나요? 느낀 점을 자유롭게 써 주세요 (100자까지)';
   const mine = myReviews[rk];
   rvEl('rvText').value = mine ? mine.t : '';
   rvStars = mine ? mine.s : 5; drawStars();
@@ -3792,14 +3798,17 @@ function renderReviews() {
   const list = reviewsFor(reviewAt.rk), el = rvEl('rvList');
   el.innerHTML = '';
   const mine = myReviews[reviewAt.rk];
-  rvEl('rvPost').textContent = mine ? '✏️ 후기 고치기' : '✍️ 후기 남기기';
+  const memo = reviewAt.memo, W = memo ? '추모 글' : '후기';
+  rvEl('rvPost').textContent = mine ? `✏️ ${W} 고치기` : memo ? '🕊️ 추모 글 남기기' : '✍️ 후기 남기기';
+  rvEl('rvDel').textContent = `🗑️ 내 ${W} 지우기`;
   rvEl('rvDel').style.display = mine ? '' : 'none';
-  if (!list.length) { const p = document.createElement('div'); p.className = 'rvEmpty'; p.textContent = '아직 후기가 없어요. 첫 후기를 남겨 보세요!'; el.appendChild(p); }
+  if (memo) { const p = document.createElement('div'); p.className = 'rvEmpty'; p.style.whiteSpace = 'pre-line'; p.textContent = reviewAt.rk === 'm1' ? '✝ 성도 김도판 之堂\n1957. 2. 24 (음) ~ 2006. 12. 21\n妻 박정숙 · 子 김지윤 · 女 김지인\n"우리 지윤이, 지인이 늘 보고 싶구나"' : '하늘나라에 계신 그리운 분께 마음을 전해요'; el.appendChild(p); }
+  if (!list.length) { const p = document.createElement('div'); p.className = 'rvEmpty'; p.textContent = memo ? '첫 추모 글을 남겨 주세요 🕊️' : '아직 후기가 없어요. 첫 후기를 남겨 보세요!'; el.appendChild(p); }
   for (const r of list) {
     const it = document.createElement('div'); it.className = 'rvItem' + (r.uid === (myId || 'me') ? ' mine' : '');
     const hd = document.createElement('div'); hd.className = 'rvHead';
     const nm = document.createElement('b'); nm.textContent = r.n + (r.uid === (myId || 'me') ? ' (나)' : '');
-    const st = document.createElement('span'); st.className = 'rvS'; st.textContent = '★'.repeat(r.s) + '☆'.repeat(5 - r.s);
+    const st = document.createElement('span'); st.className = 'rvS'; st.textContent = reviewAt.memo ? '🕊️' : '★'.repeat(r.s) + '☆'.repeat(5 - r.s);
     const tm = document.createElement('small'); tm.textContent = r.at ? timeAgo(r.at) : '';
     hd.append(nm, st, tm);
     if (amOwner && r.uid !== (myId || 'me') && db) {
@@ -3821,18 +3830,19 @@ rvEl('rvText').addEventListener('keydown', e => e.stopPropagation());
 rvEl('rvPost').onclick = async () => {
   if (!reviewAt) return;
   const t = rvEl('rvText').value.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim().slice(0, REVIEW_MAX);
-  if (!t) { rvEl('rvNote').textContent = '후기를 한 글자 이상 써 주세요 ✏️'; rvEl('rvText').focus(); return; }
+  if (!t) { rvEl('rvNote').textContent = reviewAt.memo ? '한 글자 이상 써 주세요 🕊️' : '후기를 한 글자 이상 써 주세요 ✏️'; rvEl('rvText').focus(); return; }
   if (!myChar) { rvEl('rvNote').textContent = '먼저 내 캐릭터를 만들어 주세요!'; return; }
   const was = !!myReviews[reviewAt.rk];
   myReviews[reviewAt.rk] = { t, at: Date.now(), s: rvStars };
   await storeMyReviews();
-  rvEl('rvNote').textContent = was ? '✏️ 후기를 고쳤어요!' : '🎉 후기를 남겼어요! 마을 친구들도 볼 수 있어요.';
-  if (!was) jingle();
+  rvEl('rvNote').textContent = reviewAt.memo ? (was ? '✏️ 추모 글을 고쳤어요.' : '🕊️ 마음이 하늘나라에 전해졌어요. 친구들도 함께 볼 수 있어요.') : was ? '✏️ 후기를 고쳤어요!' : '🎉 후기를 남겼어요! 마을 친구들도 볼 수 있어요.';
+  if (!was && !reviewAt.memo) jingle();
+  if (!was && reviewAt.memo && reviewAt.rk === 'm1' && scene === 'heaven') { dopan.say = '고맙구나… 꼭 간직할게 ❤️'; dopan.sayT = 3; }
   renderReviews();
 };
 rvEl('rvDel').onclick = async () => {
   if (!reviewAt || !myReviews[reviewAt.rk]) return;
-  if (!confirm('내 후기를 지울까요?')) return;
+  if (!confirm(reviewAt.memo ? '내 추모 글을 지울까요?' : '내 후기를 지울까요?')) return;
   delete myReviews[reviewAt.rk];
   rvEl('rvText').value = '';
   await storeMyReviews();
@@ -10779,6 +10789,304 @@ function kartHUD(t) {
   if (kr.ph === 'count') { const n = Math.ceil(kr.t - 0.5); const txt = n > 0 ? String(n) : '출발!'; ctx.font = 'bold 110px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 10; ctx.strokeStyle = '#3b2a1e'; ctx.fillStyle = n > 0 ? '#ffd166' : '#57cc99'; ctx.strokeText(txt, vw / 2, vh / 2); ctx.fillText(txt, vw / 2, vh / 2); }
   if (kr.msgT > 0 && kr.ph !== 'count') { ctx.globalAlpha = Math.min(1, kr.msgT * 2); pill(vw / 2 - 150, iy + 104, 300, 38, kr.msg, 17, '#fff3b0'); ctx.globalAlpha = 1; }
   if (!isTouch) { ctx.fillStyle = 'rgba(59,42,30,0.75)'; ctx.font = '13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left'; ctx.fillText('← → 방향 · ↓ 천천히 · Space 아이템 · Shift 기술 · Esc 그만', 14, vh - 14); }
+}
+
+
+// ================= 하늘나라 (토리산 엘리베이터) =================
+const HEAVEN = { w: 2200, h: 1300, gy: 300 };
+const SKY_LIFT = { x: 1720, y: 650 };            // 토리산 입구에 있는 엘리베이터
+const HV_LIFT = { x: 1100, y: 1190 };           // 하늘나라에 도착하는 곳
+const HV_NICHE = { x: 640, y: 760 };            // 김도판 님 비석
+const HV_STONE2 = { x: 300, y: 800 };           // 그리운 분께
+const HV_BOARD = { x: 930, y: 780 };            // 추모 글 게시판
+const HV_FOUNT = { x: 1620, y: 720 };
+const HEAVEN_BGM = { bpm: 72, inst: 'bell', mel: [72, 0, 76, 0, 79, 0, 77, 76, 74, 0, 72, 0, 74, 0, 0, 0, 76, 0, 79, 0, 84, 0, 83, 81, 79, 0, 77, 76, 72, 0, 0, 0,
+  69, 0, 72, 0, 76, 0, 74, 72, 71, 0, 72, 74, 76, 0, 0, 0, 77, 0, 76, 74, 72, 0, 74, 76, 72, 0, 0, 0, 0, 0, 0, 0], bass: [48, 53, 55, 48, 45, 53, 43, 48] };
+// 하늘나라에 계신 분들
+const dopan = mkPerson('김도판', 820, 820, 3, [
+  '어서 오렴. 나는 김도판이란다. 이곳 하늘나라에서 평안하게 잘 지내고 있어 🕊️',
+  '우리 아들 지윤이, 우리 딸 지인이… 오늘도 참 많이 보고 싶구나.',
+  '지윤아, 지인아. 아빠는 언제나 하늘에서 너희를 지켜보고 있단다. 늘 건강하고 행복하렴 ❤️',
+  '손주들이 써 준 편지랑 가족사진, 매일매일 꺼내 본단다. 정말 고맙다.',
+  '비석 앞에서 추모 글을 남겨 주면, 하나도 빠짐없이 다 읽어 볼게.',
+], { dir: 'down', roof: '#dee2e6', body: '#ffffff', t: 0, fit: { c: 0, h: 0, s: 5, a: 3 }, halo: 1 });
+dopan.hair = (() => { const h = hairPreset('짧은 머리', 0); h.c = '0'.repeat(HAIR_N); return h; })();
+const heavenFolk = [dopan,
+  mkPerson('정원사 할머니', 1500, 900, 11, ['여기 하늘나라 꽃은 사계절 내내 시들지 않는단다 🌷', '보고 싶은 사람이 있으면 비석에 마음을 남겨 보렴. 꼭 전해질 거야.'], { halo: 1, fit: { c: 1, h: 7, s: 0, a: 0 }, sp: { x: 1500, y: 900, r: 160 } }),
+  mkPerson('구름 할아버지', 1800, 640, 26, ['여기는 아프지도 않고, 늘 따뜻하고 포근한 곳이란다 ☁️', '구름 위에서 내려다보면 토리 마을이 반짝반짝 보여.'], { halo: 1, fit: { c: 0, h: 3, s: 0, a: 2 }, sp: { x: 1800, y: 640, r: 140 } }),
+  mkPerson('하프 켜는 친구', 1320, 560, 17, ['♪ 랄랄라~ 하늘나라 노래를 들려줄게 🎵', '마음이 슬플 땐 노래를 불러 봐. 조금 괜찮아질 거야.'], { halo: 1, dir: 'down' }),
+  mkPerson('별 지기', 450, 560, 33, ['밤이 되면 내가 별을 하나하나 닦아서 반짝이게 한단다 ⭐', '그리운 사람 생각이 나면 밤하늘의 별을 보렴.'], { halo: 1, fit: { c: 0, h: 6, s: 0, a: 7 }, sp: { x: 450, y: 560, r: 120 } }),
+];
+const HV_LINES_DOVE = ['구구~ 🕊️'];
+// 엘리베이터 효과
+const liftFx = document.createElement('div');
+liftFx.id = 'liftFx';
+liftFx.style.cssText = 'position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(#fff3c4,#e0f0ff 60%,#ffffff);opacity:0;transition:opacity .45s;font:bold 26px "Malgun Gothic",sans-serif;color:#6b4a2b;text-align:center';
+liftFx.innerHTML = '<div id="liftIco" style="font-size:64px">🛗</div><div id="liftTxt">하늘나라로 올라가는 중…</div><div id="liftFl" style="font-size:44px;margin-top:10px">☁️ 1</div>';
+document.body.appendChild(liftFx);
+function skyLift(up) {
+  if (liftFx.style.display === 'flex') return;
+  uiOpen = true; moveTo = null; for (const k in keys) keys[k] = false;
+  document.getElementById('liftTxt').textContent = up ? '하늘나라로 올라가는 중… ☁️' : '토리산으로 내려가는 중…';
+  liftFx.style.display = 'flex'; requestAnimationFrame(() => { liftFx.style.opacity = '1'; });
+  try { const t = music.ac.currentTime + 0.05; (up ? [72, 76, 79, 84, 88] : [88, 84, 79, 76, 72]).forEach((m, i) => pluck(m, t + i * 0.22, 0.12)); } catch (e) {}
+  let f = up ? 1 : 99; const fl = document.getElementById('liftFl');
+  const iv = setInterval(() => { f = up ? Math.min(99, f + 7) : Math.max(1, f - 7); fl.textContent = (up ? '☁️ ' : '⛰️ ') + f + '층'; }, 90);
+  setTimeout(() => { clearInterval(iv); uiOpen = false; if (up) enterHeaven(); else exitHeaven(); liftFx.style.opacity = '0'; setTimeout(() => { liftFx.style.display = 'none'; }, 460); }, 1700);
+}
+function enterHeaven() {
+  scene = 'heaven'; moveTo = null;
+  tori.x = HV_LIFT.x; tori.y = HV_LIFT.y - 40; tori.dir = 'up';
+  const rito = npcs[0]; rito.x = tori.x - 50; rito.y = tori.y + 15;
+  if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y + 40; }
+  goalEl.textContent = '☁️ 하늘나라: 추모의 정원 비석에 그리운 마음을 남겨 보자 🕊️';
+  tori.say = '와… 여기가 하늘나라구나 ☁️'; tori.sayT = 2.6;
+  music.book = HEAVEN_BGM; music.bstep = 0; if (music.ac) music.nextTime = music.ac.currentTime + 0.2;
+}
+function exitHeaven() {
+  if (music.book === HEAVEN_BGM) { music.book = null; if (music.ac) music.nextTime = music.ac.currentTime + 0.2; }
+  scene = 'mtbase'; moveTo = null;
+  tori.x = SKY_LIFT.x + 10; tori.y = SKY_LIFT.y + 60; tori.dir = 'down';
+  const rito = npcs[0]; rito.x = tori.x + 50; rito.y = tori.y + 10;
+  if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y + 40; }
+  goalEl.textContent = MT_GOALS.mtbase;
+}
+// 토리산 입구에 엘리베이터 놓기
+mtTargets.mtbase.push({ kind: 'furn', name: '하늘나라 엘리베이터', x: SKY_LIFT.x, y: SKY_LIFT.y + 14, range: 80, promptH: 200, label: '🛗 Space 하늘나라 엘리베이터 타기',
+  hit: (x, y) => Math.abs(x - SKY_LIFT.x) < 70 && y > 120 && y < SKY_LIFT.y + 16, action: () => skyLift(true) });
+{ const _b = blockedInMt; blockedInMt = function (x, y) { if (scene === 'mtbase' && Math.abs(x - SKY_LIFT.x) < 66 && y > SKY_LIFT.y - 40 && y < SKY_LIFT.y + 8) return true; return _b(x, y); }; }
+{ const _f = mtBigFinish; mtBigFinish = function (objs, cam) { if (scene === 'mtbase') objs.push({ y: SKY_LIFT.y + 6, draw: () => drawSkyLift(SKY_LIFT.x, SKY_LIFT.y, true) }); _f(objs, cam); }; }
+function drawSkyLift(x, y, tall) {
+  const t = performance.now() / 1000, H = tall ? 560 : 210;
+  // 빛기둥
+  const g = ctx.createLinearGradient(0, y - H, 0, y); g.addColorStop(0, 'rgba(255,240,180,0)'); g.addColorStop(1, 'rgba(255,240,180,0.55)');
+  ctx.fillStyle = g; ctx.fillRect(x - 70, y - H, 140, H);
+  if (tall) { ctx.strokeStyle = 'rgba(255,215,0,0.6)'; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { const yy = y - ((t * 120 + i * 180) % H); line(x - 40, yy, x + 40, yy); }
+    for (let i = 0; i < 4; i++) mtCloud(x - 90 + (i % 2) * 120, y - H + 40 + i * 30, 0.8); }
+  // 엘리베이터 상자
+  ctx.beginPath(); ctx.roundRect(x - 62, y - 170, 124, 176, [24, 24, 6, 6]); ctx.fillStyle = '#fff8e1'; ctx.fill(); ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 6; ctx.stroke(); ink(2); ctx.stroke();
+  ctx.fillStyle = '#ffe8a3'; ctx.fillRect(x - 48, y - 140, 46, 140); ctx.fillRect(x + 2, y - 140, 46, 140); ink(2); ctx.strokeRect(x - 48, y - 140, 46, 140); ctx.strokeRect(x + 2, y - 140, 46, 140);
+  ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(x - 40, y - 132, 8, 120); ctx.fillRect(x + 10, y - 132, 8, 120);
+  ctx.fillStyle = '#c9a227'; ctx.font = 'bold 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(tall ? '☁️ 하늘나라 ▲' : '⛰️ 토리산 ▼', x, y - 150);
+  ellipse(x + 54, y - 76, 6, 6, tall ? '#ffd166' : '#a2d2ff');
+  ctx.beginPath(); ctx.arc(x, y - 186, 16 + Math.sin(t * 2) * 1.5, 0, Math.PI * 2); ctx.fillStyle = '#fff3b0'; ctx.fill(); ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 3; ctx.stroke(); ctx.font = '16px sans-serif'; ctx.fillText('🕊️', x, y - 180);
+}
+// 할 수 있는 것
+const heavenTargets = [
+  ...heavenFolk,
+  { kind: 'furn', name: '성도 김도판 비석', x: HV_NICHE.x, y: HV_NICHE.y + 12, range: 110, promptH: 360, label: '🕊️ Space 추모 글 남기기 · 보기',
+    hit: (x, y) => Math.abs(x - HV_NICHE.x) < 200 && y > HV_NICHE.y - 400 && y < HV_NICHE.y + 14, action: () => openReviews('m1', '성도 김도판', true) },
+  { kind: 'furn', name: '그리운 분께', x: HV_STONE2.x, y: HV_STONE2.y + 10, range: 80, promptH: 150, label: '💌 Space 그리운 분께 마음 남기기',
+    hit: (x, y) => Math.abs(x - HV_STONE2.x) < 60 && y > HV_STONE2.y - 150 && y < HV_STONE2.y + 12, action: () => openReviews('m2', '그리운 분께', true) },
+  { kind: 'furn', name: '추모 게시판', x: HV_BOARD.x, y: HV_BOARD.y + 10, range: 70, promptH: 160, label: '📜 Space 추모 글 모두 보기',
+    hit: (x, y) => Math.abs(x - HV_BOARD.x) < 80 && y > HV_BOARD.y - 170 && y < HV_BOARD.y + 12, action: () => openReviews('m1', '성도 김도판', true) },
+  { kind: 'furn', name: '하늘 분수', x: HV_FOUNT.x, y: HV_FOUNT.y + 40, range: 90, promptH: 120, label: '⛲ Space 소원 빌기',
+    hit: (x, y) => Math.hypot(x - HV_FOUNT.x, (y - HV_FOUNT.y) * 1.6) < 110,
+    action: () => { tori.say = pick(['보고 싶은 사람들이 모두 행복하게 해 주세요 🙏', '하늘나라 분들이 늘 평안하시길 🕊️', '사랑하는 사람들, 늘 건강하세요 ❤️']); tori.sayT = 3; tori.hop = 1; } },
+  { kind: 'door', name: '엘리베이터', x: HV_LIFT.x, y: HV_LIFT.y + 10, range: 90, promptH: 60, label: '🛗 Space 토리산으로 내려가기', action: () => skyLift(false),
+    hit: (x, y) => Math.abs(x - HV_LIFT.x) < 70 && y > HV_LIFT.y - 180 && y < HV_LIFT.y + 12 },
+];
+function blockedInHeaven(x, y) {
+  if (y < HEAVEN.gy + 40) return true;
+  if (Math.abs(x - HV_NICHE.x) < 196 && y > HV_NICHE.y - 40 && y < HV_NICHE.y + 6) return true;
+  if (Math.abs(x - HV_STONE2.x) < 55 && y > HV_STONE2.y - 26 && y < HV_STONE2.y + 6) return true;
+  if (Math.abs(x - HV_BOARD.x) < 72 && y > HV_BOARD.y - 22 && y < HV_BOARD.y + 6) return true;
+  if (Math.hypot(x - HV_FOUNT.x, (y - HV_FOUNT.y) * 1.8) < 96) return true;
+  if (Math.abs(x - HV_LIFT.x) < 64 && y > HV_LIFT.y - 30 && y < HV_LIFT.y + 6) return true;
+  if (Math.abs(x - 1100) < 150 && y < 430) return true;
+  return false;
+}
+function heavenTick(dt) {
+  if (scene !== 'heaven') return;
+  for (const k of heavenFolk) {
+    blinkTick(k, dt); k.idleT += dt; k.hop = Math.max(0, (k.hop || 0) - dt * 3); if (k.sayT > 0) k.sayT -= dt;
+    if (!k.sp || k.talking) { k.moving = false; continue; }
+    if (k.wait > 0) { k.wait -= dt; k.moving = false; continue; }
+    if (k.tx === undefined) { k.tx = k.x; k.ty = k.y; }
+    const dx = k.tx - k.x, dy = k.ty - k.y, d = Math.hypot(dx, dy);
+    if (d < 4) { k.wait = 2 + Math.random() * 3; const a = Math.random() * Math.PI * 2, r = Math.random() * k.sp.r, tx = k.sp.x + Math.cos(a) * r, ty = k.sp.y + Math.sin(a) * r * 0.6; if (!blockedInHeaven(tx, ty)) { k.tx = tx; k.ty = ty; } continue; }
+    const sp = 34 * dt; k.x += dx / d * sp; k.y += dy / d * sp; k.moving = true; k.walkT += dt * 7; k.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  }
+  dopan.dir = Math.hypot(tori.x - dopan.x, tori.y - dopan.y) < 220 ? (tori.x < dopan.x - 40 ? 'left' : tori.x > dopan.x + 40 ? 'right' : 'down') : 'down';
+}
+// ----- 그리기 도우미 -----
+function vtext(str, x, y, size, gap, color) {
+  ctx.fillStyle = color || '#2b2b2b'; ctx.font = `${size}px "Batang", "Nanum Myeongjo", "Malgun Gothic", serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let yy = y; for (const ch of str) { if (ch === ' ') { yy += gap * 0.45; continue; } ctx.fillText(ch, x, yy); yy += gap; }
+  ctx.textBaseline = 'alphabetic';
+}
+function heavenCloud(x, y, s, a) { ctx.fillStyle = `rgba(255,255,255,${a == null ? 0.95 : a})`; for (const [dx, dy, r] of [[-40, 6, 26], [-12, -10, 34], [24, -4, 30], [50, 8, 22], [6, 12, 30]]) { ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2); ctx.fill(); } }
+function meander(x, y, w, h, col) {   // 번개무늬 테두리
+  ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+  ctx.strokeRect(x, y, w, h); ctx.strokeRect(x + 8, y + 8, w - 16, h - 16);
+  const step = 22;
+  ctx.beginPath();
+  for (let k = x + 14; k < x + w - 20; k += step) { ctx.moveTo(k, y + 4); ctx.lineTo(k + 10, y + 4); ctx.lineTo(k + 10, y + 7); ctx.moveTo(k, y + h - 4); ctx.lineTo(k + 10, y + h - 4); ctx.lineTo(k + 10, y + h - 7); }
+  for (let k = y + 14; k < y + h - 20; k += step) { ctx.moveTo(x + 4, k); ctx.lineTo(x + 4, k + 10); ctx.lineTo(x + 7, k + 10); ctx.moveTo(x + w - 4, k); ctx.lineTo(x + w - 4, k + 10); ctx.lineTo(x + w - 7, k + 10); }
+  ctx.stroke();
+}
+function goldCorner(x, y, sx, sy) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(sx, sy);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(70, 0); ctx.lineTo(0, 70); ctx.closePath(); ctx.fillStyle = '#d4af37'; ctx.fill(); ctx.strokeStyle = '#9c7a1c'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = '#fff1b8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(20, 20, 10, 0, Math.PI * 1.6); ctx.stroke(); ctx.beginPath(); ctx.arc(36, 12, 6, 0, Math.PI * 1.5); ctx.stroke(); ctx.beginPath(); ctx.arc(12, 38, 6, 0, Math.PI * 1.5); ctx.stroke();
+  ctx.restore();
+}
+function miniBottle(x, y, body, label, cap, wide) {
+  const w = wide ? 22 : 14, h = wide ? 30 : 44;
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - h, w, h, 4); ctx.fillStyle = body; ctx.fill(); ink(1.4); ctx.stroke();
+  ctx.fillStyle = cap; ctx.fillRect(x - 3, y - h - 12, 6, 12); ink(1.2); ctx.strokeRect(x - 3, y - h - 12, 6, 12);
+  ctx.fillStyle = '#fff'; ctx.fillRect(x - w / 2 + 2, y - h * 0.62, w - 4, h * 0.32); ctx.fillStyle = '#2b2b2b'; ctx.font = 'bold 7px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(label, x, y - h * 0.42);
+}
+function miniPhoto(x, y, w, h, people, bg) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-0.02);
+  ctx.fillStyle = '#fff'; ctx.fillRect(-3, -3, w + 6, h + 6); ink(1.4); ctx.strokeRect(-3, -3, w + 6, h + 6);
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+  people.forEach((c, i) => { const px = w * (i + 0.5) / people.length, ph = h * 0.5; ellipse(px, h - ph - 4, 5, 5, '#f1c27d'); ctx.fillStyle = c; ctx.fillRect(px - 6, h - ph + 1, 12, ph - 2); });
+  ctx.restore();
+}
+function drawDopanMemorial(cx, by) {
+  const t = performance.now() / 1000;
+  // 뒤쪽 하얀 안치단 (번개무늬)
+  const W = 400, H = 400, x0 = cx - W / 2, y0 = by - H;
+  ellipse(cx, by + 4, W / 2 + 10, 16, 'rgba(120,110,160,0.18)');
+  ctx.fillStyle = '#f1efe8'; ctx.fillRect(x0, y0, W, H); ink(2.4); ctx.strokeRect(x0, y0, W, H);
+  ctx.fillStyle = 'rgba(0,0,0,0.04)'; for (let i = 0; i < 160; i++) { const r = (i * 7919) % 997 / 997, q = (i * 104729) % 991 / 991; ctx.fillRect(x0 + r * W, y0 + q * H, 2, 2); }
+  meander(x0 + 10, y0 + 10, W - 20, H - 20, '#c8c3b4');
+  goldCorner(x0 + 22, y0 + 22, 1, 1); goldCorner(x0 + 22, by - 22, 1, -1); goldCorner(x0 + W - 22, by - 22, -1, -1);
+  // 왼쪽: 작은 술병들
+  miniBottle(x0 + 62, y0 + 160, '#f6c445', 'X.O', '#d4af37', true);
+  miniBottle(x0 + 88, y0 + 168, '#5c2c16', '맥주', '#c9a227');
+  miniBottle(x0 + 114, y0 + 160, '#2d6a4f', '소주', '#1b4332');
+  // 왼쪽: "하늘나라 사랑해요" 종이와 손주 편지
+  ctx.save(); ctx.translate(x0 + 34, y0 + 232); ctx.rotate(-0.04);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 112, 104); ink(1.4); ctx.strokeRect(0, 0, 112, 104);
+  ctx.fillStyle = '#222'; ctx.font = 'bold 17px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left'; ctx.fillText('하늘나라', 8, 26); ctx.fillText('사랑해요', 8, 50);
+  ctx.beginPath(); ctx.arc(70, 82, 16, 0, Math.PI * 2); ctx.strokeStyle = '#222'; ctx.lineWidth = 2; ctx.stroke(); ellipse(70, 82, 6, 6, '#222'); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; line(70 + Math.cos(a) * 17, 82 + Math.sin(a) * 17, 70 + Math.cos(a) * 23, 82 + Math.sin(a) * 23); }
+  ctx.restore();
+  ctx.save(); ctx.translate(x0 + 118, y0 + 214); ctx.rotate(0.1);
+  ctx.fillStyle = '#fff4c7'; ctx.fillRect(0, 0, 74, 120); ink(1.2); ctx.strokeRect(0, 0, 74, 120);
+  ctx.fillStyle = '#5a4632'; ctx.font = '10px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left'; ['할아버지', '하늘에서', '행복하세요', '♡ 사랑해요'].forEach((s, i) => ctx.fillText(s, 6, 40 + i * 15));
+  ctx.font = '13px sans-serif'; ctx.fillText('💌', 46, 20); ctx.fillText('🧒', 8, 108); ctx.restore();
+  // 오른쪽: 가족사진, 회 접시와 김밥 자석
+  miniPhoto(x0 + W - 150, y0 + 40, 118, 80, ['#2b2b2b', '#adb5bd', '#6c757d', '#3a5a8c', '#e9ecef'], '#a3b18a');
+  ctx.beginPath(); ctx.arc(x0 + W - 120, y0 + 150, 16, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ink(1.4); ctx.stroke(); ellipse(x0 + W - 120, y0 + 150, 11, 7, '#57cc99'); ctx.fillStyle = '#e5383b'; ctx.fillRect(x0 + W - 128, y0 + 145, 16, 9);
+  ctx.beginPath(); ctx.roundRect(x0 + W - 92, y0 + 132, 22, 34, 5); ctx.fillStyle = '#111'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(x0 + W - 89, y0 + 136, 16, 26); ctx.fillStyle = '#f77f00'; for (let k = 0; k < 3; k++) ellipse(x0 + W - 81, y0 + 143 + k * 7, 5, 3, '#f77f00'); ellipse(x0 + W - 81, y0 + 138, 5, 2.5, '#57cc99');
+  miniPhoto(x0 + W - 154, y0 + 196, 122, 62, ['#e63946', '#2b2b2b', '#2b2b2b', '#3a86ff'], '#ced4da');
+  miniPhoto(x0 + W - 150, y0 + 270, 112, 74, ['#adb5bd', '#2b2b2b', '#f8f9fa', '#343a40'], '#dee2e6');
+  // 가운데: 하얀 도자기 위패
+  const px = cx, top = by - 360;
+  ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.beginPath(); ctx.roundRect(px - 76, top + 6, 160, 356, 18); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(px - 80, top + 14); ctx.quadraticCurveTo(px - 80, top, px - 64, top); ctx.lineTo(px + 64, top); ctx.quadraticCurveTo(px + 80, top, px + 80, top + 14); ctx.lineTo(px + 80, top + 132);
+  ctx.lineTo(px + 56, top + 146); ctx.lineTo(px + 56, top + 312); ctx.lineTo(px + 76, top + 322); ctx.lineTo(px + 76, top + 358); ctx.lineTo(px - 76, top + 358); ctx.lineTo(px - 76, top + 322); ctx.lineTo(px - 56, top + 312); ctx.lineTo(px - 56, top + 146); ctx.lineTo(px - 80, top + 132); ctx.closePath();
+  const pg = ctx.createLinearGradient(px - 80, 0, px + 80, 0); pg.addColorStop(0, '#f3f3f3'); pg.addColorStop(0.5, '#ffffff'); pg.addColorStop(1, '#e9e9e9');
+  ctx.fillStyle = pg; ctx.fill(); ink(2); ctx.stroke();
+  // 포도 덩굴 무늬
+  ctx.fillStyle = '#e4e4e4'; ctx.strokeStyle = '#d0d0d0'; ctx.lineWidth = 1.2;
+  for (const [gx, gy] of [[-56, 70], [52, 70], [-60, 112], [58, 112]]) for (let r = 0; r < 4; r++) for (let c = 0; c <= 3 - r; c++) { ctx.beginPath(); ctx.arc(px + gx + (c - (3 - r) / 2) * 7, top + gy + r * 7, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  for (const [lx, ly] of [[-50, 30], [48, 30], [-66, 92], [66, 92], [-36, 130], [36, 130]]) { ctx.beginPath(); ctx.ellipse(px + lx, top + ly, 11, 7, lx > 0 ? -0.5 : 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  // 금색 십자가
+  ctx.fillStyle = '#c9a227'; ctx.fillRect(px - 2.5, top + 8, 5, 24); ctx.fillRect(px - 9, top + 14, 18, 4.5);
+  // 둥근 사진 칸 (그림으로 그린 모습)
+  ctx.save(); ctx.beginPath(); ctx.moveTo(px - 32, top + 134); ctx.lineTo(px - 32, top + 64); ctx.arc(px, top + 64, 32, Math.PI, 0); ctx.lineTo(px + 32, top + 134); ctx.closePath();
+  ctx.fillStyle = '#e8eef6'; ctx.fill(); ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 3; ctx.stroke(); ctx.clip();
+  ctx.fillStyle = '#2b2d42'; ctx.beginPath(); ctx.moveTo(px - 34, top + 136); ctx.quadraticCurveTo(px, top + 104, px + 34, top + 136); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(px - 7, top + 112); ctx.lineTo(px, top + 124); ctx.lineTo(px + 7, top + 112); ctx.fill(); ctx.fillStyle = '#6c757d'; ctx.fillRect(px - 2, top + 114, 4, 14);
+  ctx.beginPath(); ctx.ellipse(px, top + 84, 17, 21, 0, 0, Math.PI * 2); ctx.fillStyle = '#f2d1b3'; ctx.fill(); ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = '#2b2b2b'; ctx.beginPath(); ctx.ellipse(px, top + 68, 18, 9, 0, Math.PI, 0); ctx.fill();
+  ellipse(px - 6, top + 84, 1.8, 1.4, '#3b2a1e'); ellipse(px + 6, top + 84, 1.8, 1.4, '#3b2a1e'); ctx.strokeStyle = '#a1665e'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(px, top + 92, 4, 0.2, Math.PI - 0.2); ctx.stroke();
+  ctx.restore();
+  // 글씨 칸 (금테)
+  const fx = px - 46, fy = top + 156, fw = 92, fh = 150;
+  ctx.fillStyle = '#fff'; ctx.fillRect(fx, fy, fw, fh); ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 2; ctx.strokeRect(fx, fy, fw, fh); ctx.lineWidth = 1; ctx.strokeRect(fx + 3, fy + 3, fw - 6, fh - 6);
+  vtext('성도 김도판 之堂', px, fy + 18, 15, 17.5, '#111');
+  vtext('妻 박정숙 子 김지윤 女 지인', fx + 13, fy + 14, 7.5, 8.8, '#333');
+  vtext('陰 一九五七年 二月 二十四日 生', fx + fw - 18, fy + 12, 6.6, 7.6, '#333');
+  vtext('二〇〇六年 十二月 二十一日 亡', fx + fw - 9, fy + 12, 6.6, 7.6, '#333');
+  ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(fx + 10, fy + fh + 6); ctx.quadraticCurveTo(px, fy + fh + 18, fx + fw - 10, fy + fh + 6); ctx.stroke();
+  // 은은한 빛
+  ctx.globalAlpha = 0.22 + Math.sin(t * 1.5) * 0.08; ctx.beginPath(); ctx.ellipse(px, top + 70, 110, 90, 0, 0, Math.PI * 2); ctx.fillStyle = '#fff6cc'; ctx.fill(); ctx.globalAlpha = 1;
+  // 앞에 놓인 꽃
+  for (let k = 0; k < 7; k++) { const fx2 = cx - 90 + k * 30, c = ['#ffafcc', '#ffffff', '#ffd166', '#cdb4db', '#ffafcc', '#ffffff', '#bde0fe'][k]; ctx.strokeStyle = '#52b788'; ctx.lineWidth = 2; line(fx2, by + 8, fx2 + 2, by - 10); for (let p = 0; p < 5; p++) ellipse(fx2 + 2 + Math.cos(p * 1.26) * 5, by - 14 + Math.sin(p * 1.26) * 5, 4, 4, c); ellipse(fx2 + 2, by - 14, 2.5, 2.5, '#f4a261'); }
+}
+function drawStone2(x, y) {
+  ellipse(x, y + 3, 56, 10, 'rgba(120,110,160,0.18)');
+  ctx.beginPath(); ctx.moveTo(x - 46, y); ctx.lineTo(x - 46, y - 110); ctx.quadraticCurveTo(x, y - 150, x + 46, y - 110); ctx.lineTo(x + 46, y); ctx.closePath(); ctx.fillStyle = '#f8f9fa'; ctx.fill(); ink(2.2); ctx.stroke();
+  ctx.fillStyle = '#6c757d'; ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🕊️', x, y - 104); ctx.fillText('그리운', x, y - 74); ctx.fillText('분께', x, y - 54);
+  ctx.font = '10px "Malgun Gothic", sans-serif'; ctx.fillText('누구에게나', x, y - 30); ctx.fillText('마음을 전해요', x, y - 16);
+  for (let k = 0; k < 3; k++) { const fx = x - 26 + k * 26; for (let p = 0; p < 5; p++) ellipse(fx + Math.cos(p * 1.26) * 4, y + 4 + Math.sin(p * 1.26) * 4, 3.5, 3.5, ['#ffafcc', '#fff', '#cdb4db'][k]); }
+}
+function drawMemoBoard(x, y) {
+  ctx.fillStyle = '#c9a227'; ctx.fillRect(x - 60, y - 20, 8, 22); ctx.fillRect(x + 52, y - 20, 8, 22);
+  ctx.beginPath(); ctx.roundRect(x - 76, y - 170, 152, 152, 12); ctx.fillStyle = '#fffdf4'; ctx.fill(); ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 4; ctx.stroke(); ink(1.6); ctx.stroke();
+  ctx.fillStyle = '#6b4a2b'; ctx.font = 'bold 13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🕊️ 추모 글', x, y - 150);
+  const list = reviewsFor('m1').slice(0, 5);
+  ctx.font = '11px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+  if (!list.length) { ctx.fillStyle = '#999'; ctx.textAlign = 'center'; ctx.fillText('첫 추모 글을', x, y - 96); ctx.fillText('남겨 주세요', x, y - 80); }
+  list.forEach((r, i) => { const s = r.t.length > 11 ? r.t.slice(0, 11) + '…' : r.t; ctx.fillStyle = '#c9a227'; ctx.fillText('✿', x - 68, y - 126 + i * 23); ctx.fillStyle = '#3b2a1e'; ctx.fillText(s, x - 56, y - 126 + i * 23); ctx.fillStyle = '#999'; ctx.font = '9px "Malgun Gothic", sans-serif'; ctx.fillText('- ' + r.n, x - 50, y - 114 + i * 23); ctx.font = '11px "Malgun Gothic", sans-serif'; });
+}
+function drawFountain(x, y, t) {
+  ctx.beginPath(); ctx.ellipse(x, y, 110, 46, 0, 0, Math.PI * 2); ctx.fillStyle = '#e9ecef'; ctx.fill(); ink(2.4); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x, y - 4, 92, 34, 0, 0, Math.PI * 2); ctx.fillStyle = '#a2d2ff'; ctx.fill();
+  for (let r = 0; r < 3; r++) { const ph = (t * 0.5 + r / 3) % 1; ctx.beginPath(); ctx.ellipse(x, y - 4, 20 + ph * 70, 8 + ph * 26, 0, 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${0.8 * (1 - ph)})`; ctx.lineWidth = 2; ctx.stroke(); }
+  ctx.fillStyle = '#f8f9fa'; ctx.fillRect(x - 10, y - 80, 20, 76); ink(2); ctx.strokeRect(x - 10, y - 80, 20, 76);
+  ctx.beginPath(); ctx.ellipse(x, y - 82, 40, 12, 0, 0, Math.PI * 2); ctx.fillStyle = '#f8f9fa'; ctx.fill(); ink(2); ctx.stroke();
+  for (let k = 0; k < 8; k++) { const p = (t * 0.9 + k / 8) % 1, a = k / 8 * Math.PI * 2; ellipse(x + Math.cos(a) * p * 60, y - 96 - Math.sin(p * Math.PI) * 30 + p * 80, 3, 3, 'rgba(160,210,255,0.9)'); }
+  ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🕊️', x, y - 104 + Math.sin(t * 2) * 3);
+}
+function renderHeaven() {
+  const t = performance.now() / 1000, M = HEAVEN, vw = innerWidth, vh = innerHeight;
+  const cam = { x: Math.max(0, Math.min(M.w - vw, tori.x - vw / 2)), y: Math.max(0, Math.min(M.h - vh, tori.y - (tori.y < 1000 ? 150 : 40) - vh / 2)), w: vw, h: vh };
+  if (M.w < vw) cam.x = (M.w - vw) / 2; if (M.h < vh) cam.y = (M.h - vh) / 2;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#f3f0ff'; ctx.fillRect(0, 0, vw, vh);
+  ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+  view = { ox: -Math.round(cam.x), oy: -Math.round(cam.y), s: 1 };
+  // 하늘
+  const g = ctx.createLinearGradient(0, -200, 0, M.gy + 40); g.addColorStop(0, '#bde0fe'); g.addColorStop(0.6, '#ffe5ec'); g.addColorStop(1, '#fff3c4');
+  ctx.fillStyle = g; ctx.fillRect(Math.min(0, cam.x) - 10, Math.min(0, cam.y) - 10, Math.max(M.w, vw) + 400, M.gy + 60 - Math.min(0, cam.y));
+  // 햇살과 무지개
+  ctx.save(); ctx.globalAlpha = 0.25; for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI + Math.sin(t * 0.2) * 0.05; ctx.beginPath(); ctx.moveTo(1100, 90); ctx.lineTo(1100 + Math.cos(a) * 1400 - 30, 90 + Math.sin(a) * 1400); ctx.lineTo(1100 + Math.cos(a) * 1400 + 30, 90 + Math.sin(a) * 1400); ctx.closePath(); ctx.fillStyle = '#fff6cc'; ctx.fill(); } ctx.restore();
+  ['#ffadad', '#ffd6a5', '#fdffb6', '#caffbf', '#9bf6ff', '#a0c4ff', '#bdb2ff'].forEach((c, i) => { ctx.beginPath(); ctx.arc(1100, 480, 640 - i * 16, Math.PI, 0); ctx.strokeStyle = c; ctx.globalAlpha = 0.55; ctx.lineWidth = 16; ctx.stroke(); ctx.globalAlpha = 1; });
+  ctx.beginPath(); ctx.arc(1100, 90, 48, 0, Math.PI * 2); ctx.fillStyle = '#fff3b0'; ctx.fill();
+  for (let i = 0; i < 26; i++) { const x = (i * 337) % M.w, y = 20 + (i * 53) % 220, tw = 0.5 + Math.sin(t * 2 + i) * 0.5; ctx.fillStyle = `rgba(255,215,0,${0.3 + tw * 0.6})`; ctx.font = `${10 + (i % 3) * 4}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('✦', x, y); }
+  for (let i = 0; i < 7; i++) heavenCloud(((i * 360 + t * 9) % (M.w + 300)) - 150, 80 + (i % 3) * 60, 1.1 + (i % 2) * 0.4, 0.85);
+  // 구름 바닥
+  ctx.fillStyle = '#fbfaff'; ctx.fillRect(0, M.gy, M.w, M.h - M.gy);
+  for (let x = -40; x < M.w + 60; x += 70) { ctx.beginPath(); ctx.arc(x, M.gy + 6, 48 + Math.sin(x) * 8, Math.PI, 0); ctx.fillStyle = '#fbfaff'; ctx.fill(); }
+  const r = seeded(31); for (let i = 0; i < 90; i++) { const x = r() * M.w, y = M.gy + 60 + r() * (M.h - M.gy - 60); if (y < cam.y - 60 || y > cam.y + cam.h + 60) continue; heavenCloud(x, y, 0.5 + r() * 0.5, 0.55); }
+  // 빛나는 길
+  ctx.fillStyle = 'rgba(255,224,130,0.35)'; ctx.beginPath(); ctx.moveTo(1040, M.h); ctx.lineTo(1060, 430); ctx.lineTo(1140, 430); ctx.lineTo(1160, M.h); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(1060, 900); ctx.quadraticCurveTo(800, 900, 640, 790); ctx.lineTo(640, 830); ctx.quadraticCurveTo(820, 950, 1060, 960); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(1140, 820); ctx.quadraticCurveTo(1400, 800, 1600, 770); ctx.lineTo(1610, 810); ctx.quadraticCurveTo(1400, 850, 1140, 880); ctx.fill();
+  // 꽃밭 (추모의 정원)
+  const fr = seeded(12); for (let i = 0; i < 110; i++) { const x = 160 + fr() * 940, y = 820 + fr() * 300, c = ['#ffafcc', '#ffffff', '#cdb4db', '#ffd6a5', '#bde0fe'][i % 5]; if (Math.abs(x - 640) < 210 && y < 880) continue; for (let p = 0; p < 5; p++) ellipse(x + Math.cos(p * 1.26) * 4, y + Math.sin(p * 1.26) * 4, 3.4, 3.4, c); ellipse(x, y, 2, 2, '#ffd166'); }
+  for (let i = 0; i < 60; i++) { const x = 1250 + fr() * 900, y = 880 + fr() * 380, c = ['#ffd6a5', '#ffffff', '#caffbf'][i % 3]; for (let p = 0; p < 5; p++) ellipse(x + Math.cos(p * 1.26) * 4, y + Math.sin(p * 1.26) * 4, 3.4, 3.4, c); }
+  ctx.fillStyle = '#9c89b8'; ctx.font = 'bold 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🌸 추모의 정원 🌸', 620, 990);
+  const objs = [];
+  // 하늘나라 문
+  objs.push({ y: 430, draw: () => { ctx.fillStyle = '#fff8e1'; for (const px of [960, 1240]) { ctx.beginPath(); ctx.roundRect(px - 18, 230, 36, 200, 8); ctx.fill(); ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 4; ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(1100, 260, 140, Math.PI, 0); ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 16; ctx.stroke(); ctx.strokeStyle = '#fff8e1'; ctx.lineWidth = 8; ctx.stroke();
+    ctx.strokeStyle = 'rgba(212,175,55,0.7)'; ctx.lineWidth = 3; for (let k = 980; k <= 1220; k += 24) line(k, 280, k, 430);
+    ctx.beginPath(); ctx.roundRect(1010, 150, 180, 44, 14); ctx.fillStyle = '#fffdf4'; ctx.fill(); ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#9c7a1c'; ctx.font = 'bold 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('☁️ 하늘나라 ☁️', 1100, 180); } });
+  objs.push({ y: HV_NICHE.y, draw: () => drawDopanMemorial(HV_NICHE.x, HV_NICHE.y) });
+  objs.push({ y: HV_STONE2.y, draw: () => drawStone2(HV_STONE2.x, HV_STONE2.y) });
+  objs.push({ y: HV_BOARD.y, draw: () => drawMemoBoard(HV_BOARD.x, HV_BOARD.y) });
+  objs.push({ y: HV_FOUNT.y + 40, draw: () => drawFountain(HV_FOUNT.x, HV_FOUNT.y, t) });
+  objs.push({ y: HV_LIFT.y, draw: () => drawSkyLift(HV_LIFT.x, HV_LIFT.y, false) });
+  // 하프
+  objs.push({ y: 560, draw: () => { ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(1360, 560); ctx.quadraticCurveTo(1400, 470, 1370, 440); ctx.lineTo(1356, 560); ctx.stroke(); ctx.lineWidth = 1.2; for (let k = 0; k < 6; k++) line(1360 + k * 2, 470 + k * 12, 1372 + k * 3, 556);
+    if (scene === 'heaven') { ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('♪', 1400 + Math.sin(t * 2) * 10, 470 - (t * 20) % 60); ctx.fillText('♫', 1420 + Math.cos(t * 2) * 10, 500 - (t * 24 + 30) % 60); } } });
+  // 벤치
+  for (const [bx, by2] of [[1240, 1010], [1900, 980]]) objs.push({ y: by2, draw: () => { ctx.beginPath(); ctx.roundRect(bx - 60, by2 - 20, 120, 14, 5); ctx.fillStyle = '#fff8e1'; ctx.fill(); ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.fillStyle = '#d4af37'; ctx.fillRect(bx - 52, by2 - 6, 6, 12); ctx.fillRect(bx + 46, by2 - 6, 6, 12); } });
+  for (const k of heavenFolk) if (onScreen(k.x, k.y, cam)) objs.push({ y: k.y, draw: () => { drawTori(k); ctx.beginPath(); ctx.ellipse(k.x, k.y - 112 + Math.sin(t * 2 + k.x) * 2, 15, 5, 0, 0, Math.PI * 2); ctx.strokeStyle = '#f4d35e'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = 'rgba(255,240,180,0.6)'; ctx.lineWidth = 8; ctx.globalAlpha = 0.4; ctx.stroke(); ctx.globalAlpha = 1; } });
+  // 비둘기
+  for (let i = 0; i < 4; i++) { const x = ((t * 40 + i * 600) % (M.w + 200)) - 100, y = 340 + i * 150 + Math.sin(t * 1.5 + i) * 20; objs.push({ y: 1e8, draw: () => { ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🕊️', x, y); } }); }
+  objs.push({ y: tori.y, draw: () => drawTori(tori) }, { y: npcs[0].y, draw: () => drawRito(npcs[0]) });
+  if (tori.sled) objs.push({ y: tori.sled.y, draw: () => drawSled(tori.sled) });
+  pushOthers(objs);
+  objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
+  if (!talk && tori.sayT <= 0) { const tg = nearestTarget(); if (tg) drawPrompt(tg); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
 // ================= 소방서 안 + 불끄기 =================
