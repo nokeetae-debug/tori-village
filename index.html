@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-26.2000';
+window.TORI_BUILD = '2026-12-26.2100';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -10071,7 +10071,18 @@ function kNear(x, y, hint) {
   for (let i = 0; i < KN; i++) { const p = KS[i], d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = i; } }
   return [best, Math.sqrt(bd)];
 }
-const KBOX_ROWS = [70, 250, 430, 620].map(f => Math.round(f / 820 * KN));
+const KBOX_ROWS = [40, 180, 290, 430, 500, 640].map(f => Math.round(f / 820 * KN));
+const KBOX_J = [-2, -1, 0, 1, 2], KBOX_GAP = 32;
+// 카트 종류와 고유 기술
+const KTYPES = {
+  kart: { e: '🚗', n: '기본 카트', vmax: 560, acc: 430, turn: 2.55, cd: 12, sk: '🍀', skn: '행운 뽑기', d: '아이템을 바로 하나 뽑아요 · 아이템이 빨리 나와요' },
+  super: { e: '🏎️', n: '슈퍼카', vmax: 610, acc: 480, turn: 2.4, cd: 9, sk: '🔥', skn: '터보', d: '가장 빨라요! 기술: 엄청 센 터보 부스터' },
+  truck: { e: '🚚', n: '트럭', vmax: 525, acc: 350, turn: 2.2, cd: 10, sk: '📯', skn: '빵빵 돌진', d: '물웅덩이도 끄떡없어요! 기술: 부딪힌 카트를 빙글' },
+  plane: { e: '🛩️', n: '비행기 카트', vmax: 570, acc: 410, turn: 2.75, cd: 11, sk: '🛫', skn: '날아오르기', d: '잘 꺾여요 · 점프가 멀리! 기술: 잠깐 하늘을 날아요' },
+  tank: { e: '🪖', n: '탱크', vmax: 505, acc: 330, turn: 2.25, cd: 8, sk: '💥', skn: '대포', d: '맞아도 빨리 일어나요! 기술: 대포알 발사' },
+};
+const KTYPE_KEYS = Object.keys(KTYPES);
+let kartType = (() => { try { const v = localStorage.getItem('tori-kart-type'); return KTYPES[v] ? v : 'kart'; } catch (e) { return 'kart'; } })();
 const KPADS = [150, 380, 540, 715].map(f => Math.round(f / 820 * KN));
 const kf = f => Math.round(f / 820 * KN) % KN;
 // 오르막·내리막 언덕 (가운데가 꼭대기), 두 번째 언덕 꼭대기에는 점프대
@@ -10106,6 +10117,8 @@ const ksfx = (function () {
     jump() { const t = now(); if (t) osc('sine', 300, 1000, t, 0.35, 0.14); },
     land() { const t = now(); if (t) { osc('sine', 140, 50, t, 0.2, 0.25); noise(t, 0.15, 0.08, 'lowpass', 800, 200); } },
     bump() { const t = now(); if (t) { osc('square', 120, 60, t, 0.12, 0.08); noise(t, 0.1, 0.06, 'highpass', 3000, 2000); } },
+    horn() { const t = now(); if (t) { osc('square', 392, 392, t, 0.18, 0.08); osc('square', 330, 330, t + 0.22, 0.3, 0.08); } },
+    boom() { const t = now(); if (t) { osc('sine', 180, 40, t, 0.4, 0.3); noise(t, 0.35, 0.2, 'lowpass', 1500, 200); } },
     pad() { const t = now(); if (t) osc('triangle', 500, 1500, t, 0.25, 0.1); },
     beep(go) { const t = now(); if (t) osc('square', go ? 1046 : 523, go ? 1046 : 523, t, go ? 0.6 : 0.25, 0.08); },
     finish() { const t = now(); if (t) [72, 76, 79, 84, 79, 84, 88, 91].forEach((m, i) => pluck(m, t + i * 0.1, 0.18)); },
@@ -10185,7 +10198,7 @@ kartUI.innerHTML = `<div class="panel" style="max-width:440px;width:92vw;text-al
 document.body.appendChild(kartUI);
 const kartPad = document.createElement('div');
 kartPad.id = 'kartPad';
-kartPad.innerHTML = `<button data-k="L">◀</button><button data-k="R">▶</button><button data-k="B">🐢<br>천천히</button><button data-k="I" id="kpItem">🎁<br>아이템</button><button data-k="Q" id="kpQuit">✖ 그만</button>`;
+kartPad.innerHTML = `<button data-k="L">◀</button><button data-k="R">▶</button><button data-k="B">🐢<br>천천히</button><button data-k="I" id="kpItem">🎁<br>아이템</button><button data-k="S" id="kpSkill">⚡<br>기술</button><button data-k="Q" id="kpQuit">✖ 그만</button>`;
 document.body.appendChild(kartPad);
 const kst = document.createElement('style');
 kst.textContent = `#kartPad{display:none}body.racing #kartPad{display:block}
@@ -10194,13 +10207,15 @@ body.racing #joy,body.racing #btnA,body.racing #btnRun,body.racing #help,body.ra
 #kartPad button.on{background:#ffd166}
 #kartPad [data-k=L]{left:16px;bottom:22px;width:84px;height:84px;font-size:34px}#kartPad [data-k=R]{left:112px;bottom:22px;width:84px;height:84px;font-size:34px}
 #kartPad [data-k=B]{right:126px;bottom:22px;width:84px;height:84px;font-size:15px}#kartPad [data-k=I]{right:16px;bottom:22px;width:100px;height:100px;font-size:17px;background:#ffe5ec}
+#kartPad [data-k=S]{right:126px;bottom:118px;width:84px;height:72px;font-size:14px;background:#e0f2ff}#kartPad [data-k=S].cool{opacity:.45}
 #kartPad [data-k=Q]{right:14px;top:14px;padding:6px 12px;font-size:14px;border-radius:14px}
-body:not(.touch) #kartPad [data-k=L],body:not(.touch) #kartPad [data-k=R],body:not(.touch) #kartPad [data-k=B]{display:none}`;
+body:not(.touch) #kartPad [data-k=L],body:not(.touch) #kartPad [data-k=R],body:not(.touch) #kartPad [data-k=B]{display:none}
+body:not(.touch) #kartPad [data-k=S]{right:126px;bottom:22px}`;
 document.head.appendChild(kst);
 const kIn = { L: false, R: false, B: false };
 for (const b of kartPad.querySelectorAll('button')) {
   const k = b.dataset.k;
-  const on = e => { e.preventDefault(); if (k === 'I') kartUseItem(kr && kr.me); else if (k === 'Q') kartQuit(); else { kIn[k] = true; b.classList.add('on'); } };
+  const on = e => { e.preventDefault(); if (k === 'S') kartSkill(kr && kr.me); else if (k === 'I') kartUseItem(kr && kr.me); else if (k === 'Q') kartQuit(); else { kIn[k] = true; b.classList.add('on'); } };
   const off = e => { if (k in kIn) { kIn[k] = false; b.classList.remove('on'); } };
   b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off);
 }
@@ -10208,7 +10223,8 @@ addEventListener('keydown', e => {
   if (!kr) return;
   if (/^(Arrow|Key[WASDX]|Space|ShiftLeft|ShiftRight|KeyZ)/.test(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); }
   if (e.repeat) return;
-  if (e.code === 'Space' || e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyZ') kartUseItem(kr.me);
+  if (e.code === 'Space' || e.code === 'KeyX') kartUseItem(kr.me);
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyZ') kartSkill(kr.me);
   if (e.code === 'Escape') kartQuit();
   tkeys[e.code] = true;
 }, true);
@@ -10226,13 +10242,13 @@ function cleanKG(g) {
 function cleanKX(x) {
   if (!x || typeof x !== 'object') return null;
   const arr = v => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : []);
-  const e = arr(x.e).slice(0, 6).map(a => arr(a)).filter(a => KITEMS[a[1]]).map(a => [a[0] | 0, a[1], Number(a[2]) || 0, Number(a[3]) || 0, Number(a[4]) || 0, typeof a[5] === 'string' ? a[5] : '']);
-  return { at: Number(x.at) || 0, s: Number(x.s) || 0, f: x.f | 0, z: Math.max(0, Math.min(140, Number(x.z) || 0)), d: Math.max(0, Number(x.d) || 0), e };
+  const e = arr(x.e).slice(0, 6).map(a => arr(a)).filter(a => KITEMS[a[1]] || a[1] === 'ball').map(a => [a[0] | 0, a[1], Number(a[2]) || 0, Number(a[3]) || 0, Number(a[4]) || 0, typeof a[5] === 'string' ? a[5] : '']);
+  return { at: Number(x.at) || 0, c: KTYPES[x.c] ? x.c : 'kart', s: Number(x.s) || 0, f: x.f | 0, z: Math.max(0, Math.min(140, Number(x.z) || 0)), d: Math.max(0, Number(x.d) || 0), e };
 }
 function kartKX() {
   if (!kr || !kr.multi) return null;
   const m = kr.me;
-  return { at: kr.at, s: m.lap * KN + m.rel, f: (m.spin > 0 ? 1 : 0) | (m.star > 0 ? 2 : 0) | (m.shield > 0 ? 4 : 0) | (m.boost > 0 ? 8 : 0), z: Math.round(m.lift || 0), d: m.done ? Math.round(m.finishT * 100) / 100 : 0, e: kr.myEv.slice(-5) };
+  return { at: kr.at, c: m.type, s: m.lap * KN + m.rel, f: (m.spin > 0 ? 1 : 0) | (m.star > 0 ? 2 : 0) | (m.shield > 0 ? 4 : 0) | (m.boost > 0 ? 8 : 0) | (m.ram > 0 ? 16 : 0), z: Math.round(m.lift || 0), d: m.done ? Math.round(m.finishT * 100) / 100 : 0, e: kr.myEv.slice(-5) };
 }
 function kartJoin(n) {
   if (!room || !myId) { toast('친구와 연결이 안 돼서 지금은 같이 할 수 없어요. 인터넷을 확인해 봐요.'); return; }
@@ -10273,8 +10289,11 @@ function openKartMenu() {
   const b = kartBest();
   const waiting = [2, 3, 4].map(n => [...others.values()].filter(o => o.scene === 'kart' && o.kg && o.kg.st === 'wait' && o.kg.n === n).length);
   document.getElementById('kartBody').innerHTML = `<h2 style="margin:4px 0">🏎️ 토리 카트 레이스</h2>
-   <div style="font-size:14px;line-height:1.6;margin:6px 0 8px">3바퀴를 먼저 도는 친구가 우승! 🏁 카트는 저절로 달려요<br><b>◀ ▶</b> 방향 · <b>🎁 아이템</b> 쓰기 <span style="color:#888">(키보드: 방향키 · Space)</span></div>
-   <div style="font-size:12px;margin-bottom:6px">⛰️ 오르막은 느리고 내리막은 빨라요 · 🦘 점프대 · 💧 물웅덩이 조심!</div>
+   <div style="font-size:14px;line-height:1.6;margin:6px 0 8px">3바퀴를 먼저 도는 친구가 우승! 🏁 카트는 저절로 달려요<br><b>◀ ▶</b> 방향 · <b>🎁 아이템</b> 쓰기 <span style="color:#888">(키보드: 방향키 · Space 아이템 · Shift 기술)</span></div>
+   <div style="font:bold 14px sans-serif;color:#6b4a2b;text-align:left;margin-top:4px">🚗 내 카트 고르기</div>
+   <div style="display:flex;gap:4px">${KTYPE_KEYS.map(key => { const T = KTYPES[key]; return `<button class="btn${key === kartType ? ' main' : ''}" style="flex:1;padding:6px 1px;font-size:12px;line-height:1.3" data-ty="${key}"><span style="font-size:24px">${T.e}</span><br>${T.n}</button>`; }).join('')}</div>
+   <div style="font-size:12px;background:#fff8e7;border-radius:10px;padding:5px 8px;margin-top:4px;text-align:left">${KTYPES[kartType].e} <b>${KTYPES[kartType].n}</b> · 기술 ${KTYPES[kartType].sk} <b>${KTYPES[kartType].skn}</b><br>${KTYPES[kartType].d}
+   <div style="display:grid;grid-template-columns:auto 1fr;gap:1px 6px;margin-top:3px;font-size:11px">${[['빠르기', (KTYPES[kartType].vmax - 480) / 140], ['출발', (KTYPES[kartType].acc - 300) / 200], ['꺾기', (KTYPES[kartType].turn - 2.0) / 0.8]].map(([n, v]) => `<span>${n}</span><span style="display:inline-block;height:9px;margin-top:3px;border-radius:5px;background:linear-gradient(90deg,#f4a261 ${Math.round(Math.max(0.1, Math.min(1, v)) * 100)}%,#eee 0)"></span>`).join('')}</div></div>
    <div style="font:bold 14px sans-serif;color:#6b4a2b;text-align:left;margin-top:8px">🙋 혼자 하기 (친구 카트 5대와)</div>
    <div style="display:flex;gap:6px">${KLV.map((l, i) => `<button class="btn${i === 1 ? ' main' : ''}" style="flex:1;padding:9px 2px;font-size:14px" data-lv="${i}">${l[0]}</button>`).join('')}</div>
    <div style="font:bold 14px sans-serif;color:#6b4a2b;text-align:left;margin-top:10px">👥 친구랑 같이 하기</div>
@@ -10284,6 +10303,7 @@ function openKartMenu() {
   openUI('kartUI');
   for (const bt of kartUI.querySelectorAll('[data-lv]')) bt.onclick = () => { closeAllUI(); kartStart(+bt.dataset.lv); };
   for (const bt of kartUI.querySelectorAll('[data-n]')) bt.onclick = () => kartJoin(+bt.dataset.n);
+  for (const bt of kartUI.querySelectorAll('[data-ty]')) bt.onclick = () => { kartType = bt.dataset.ty; try { localStorage.setItem('tori-kart-type', kartType); } catch (e) {} pluckUI(); openKartMenu(); };
   document.getElementById('kartCancel').onclick = () => closeAllUI();
 }
 // ----- 레이스 -----
@@ -10291,21 +10311,21 @@ let kr = null;
 const KITEMS = { boost: '🥕', acorn: '🌰', honey: '🍯', shield: '🫧', star: '🌟', bee: '🐝' };
 const KITEM_NAMES = { boost: '당근 부스터', acorn: '도토리 슝', honey: '꿀 웅덩이', shield: '비눗방울 방패', star: '별사탕', bee: '벌떼' };
 const KCOLS = ['#e63946', '#3a86ff', '#57cc99', '#ffd166', '#c77dff', '#ff8fab'];
-function kNew(k, i, side) { const p = KS[i]; return Object.assign(k, { x: p.x - Math.sin(p.a) * side * 42, y: p.y + Math.cos(p.a) * side * 42, a: p.a, v: 0, idx: i, lap: 0, rel: (i - KSTART + KN) % KN, item: null, roll: 0, spin: 0, boost: 0, shield: 0, star: 0, done: false, finishT: 0, hitT: 0, bounce: 0, air: 0, airT: 1, z: 0, lift: 0, splT: 0, wob: 0, railT: 0, tickT: 0 }); }
+function kNew(k, i, side) { const p = KS[i]; return Object.assign(k, { x: p.x - Math.sin(p.a) * side * 42, y: p.y + Math.cos(p.a) * side * 42, a: p.a, v: 0, idx: i, lap: 0, rel: (i - KSTART + KN) % KN, item: null, roll: 0, spin: 0, boost: 0, shield: 0, star: 0, done: false, finishT: 0, hitT: 0, bounce: 0, air: 0, airT: 1, z: 0, lift: 0, splT: 0, wob: 0, railT: 0, tickT: 0, cd: 2, ram: 0, fly: false }); }
 function kartStart(lv, g) {
   const lvl = KLV[lv] || KLV[1];
-  const me = { me: true, name: tori.name, info: { name: tori.name, roof: tori.roof, body: tori.body, t: tori.t, fit: tori.fit, hair: tori.hair }, col: KCOLS[0] };
+  const me = { me: true, type: kartType, name: tori.name, info: { name: tori.name, roof: tori.roof, body: tori.body, t: tori.t, fit: tori.fit, hair: tori.hair }, col: KCOLS[0] };
   let ks, order;
   if (g) {
-    ks = g.mem.map((id, i) => id === myId ? Object.assign(me, { col: KCOLS[i], id }) : { remote: true, id, name: infoOf(id).name, info: infoOf(id), col: KCOLS[i], sc: 0 });
+    ks = g.mem.map((id, i) => id === myId ? Object.assign(me, { col: KCOLS[i], id }) : { remote: true, type: 'kart', id, name: infoOf(id).name, info: infoOf(id), col: KCOLS[i], sc: 0 });
     order = ks.map((k, i) => i);
   } else {
     const names = shuffle(KID_NAMES.slice()).slice(0, 5);
-    ks = [me, ...names.map((n, i) => { const p = mkPerson(n, 0, 0, 70 + i * 7, []); return { name: n, info: p, col: KCOLS[i + 1], ai: { skill: lvl[1] * (0.93 + Math.random() * 0.08), off: 0, offT: 0, useT: 2 + Math.random() * 3, look: 7 + Math.floor(Math.random() * 3) } }; })];
+    ks = [me, ...names.map((n, i) => { const p = mkPerson(n, 0, 0, 70 + i * 7, []); return { name: n, type: KTYPE_KEYS[(i + 1 + Math.floor(Math.random() * 5)) % 5], info: p, col: KCOLS[i + 1], ai: { skill: lvl[1] * (0.93 + Math.random() * 0.08), off: 0, offT: 0, useT: 2 + Math.random() * 3, look: 7 + Math.floor(Math.random() * 3) } }; })];
     order = [1, 2, 3, 4, 0, 5];
   }
   order.forEach((ki, slot) => kNew(ks[ki], (KSTART - 6 - Math.floor(slot / 2) * 5 + KN) % KN, slot % 2 ? 1 : -1));
-  const boxes = []; for (const r of KBOX_ROWS) { const p = KS[r]; for (let j = -1.5; j <= 1.5; j++) boxes.push({ x: p.x - Math.sin(p.a) * j * 40, y: p.y + Math.cos(p.a) * j * 40, gone: 0 }); }
+  const boxes = []; for (const r of KBOX_ROWS) { const p = KS[r]; for (const j of KBOX_J) boxes.push({ x: p.x - Math.sin(p.a) * j * KBOX_GAP, y: p.y + Math.cos(p.a) * j * KBOX_GAP, got: new Map() }); }
   kr = { ph: 'count', t: 3.5, time: 0, karts: ks, me, boxes, objs: [], fx: [], laps: 3, order: [], lv, endT: 0, msg: '', msgT: 0, lastBeep: 4,
     multi: !!g, at: g ? g.at : 0, ids: new Set(g ? g.mem.filter(id => id !== myId) : []), myEv: [], evSeq: 0, seen: {} };
   scene = 'kart'; moveTo = null; uiOpen = true; for (const k in keys) keys[k] = false;
@@ -10329,12 +10349,13 @@ function kartPlace(k) { return kr.karts.filter(o => o !== k && kScore(o) > kScor
 function kScore(k) { return k.done ? 1e9 - k.finishT : k.remote ? k.sc : k.lap * KN + k.rel; }
 function kartGetItem(k) {
   const pl = kartPlace(k), bag = pl === 1 ? ['acorn', 'acorn', 'honey', 'honey', 'shield', 'boost'] : pl <= 3 ? ['acorn', 'honey', 'boost', 'shield', 'boost', 'star'] : ['boost', 'boost', 'star', 'bee', 'acorn', 'star', 'bee'];
-  k.roll = 1.0; k.next = pick(bag);
+  k.roll = k.type === 'kart' ? 0.5 : 0.9; k.next = pick(bag);
 }
 function kartSpawn(kind, x, y, a, by, tgt) {
   if (kind === 'acorn') kr.objs.push({ kind, x, y, a, life: 2.2, by, idx: kNear(x, y, by.idx)[0] });
   else if (kind === 'honey') kr.objs.push({ kind, x, y, life: 14, by, born: performance.now() });
   else if (kind === 'bee' && tgt) kr.objs.push({ kind, x, y, tgt, life: 6, by });
+  else if (kind === 'ball') kr.objs.push({ kind, x, y, a, life: 2.4, by, idx: kNear(x, y, by.idx)[0] });
 }
 function kartUseItem(k) {
   if (!kr || !k || k.remote || kr.ph !== 'go' || !k.item || k.done) return;
@@ -10350,20 +10371,31 @@ function kartUseItem(k) {
   if (k.me) { kartMsg(`${KITEMS[it]} ${KITEM_NAMES[it]}!`); ksfx[it](); }
   else if (Math.hypot(k.x - kr.me.x, k.y - kr.me.y) < 900 && (it === 'bee' || it === 'boost')) ksfx[it]();
 }
+function kartSkill(k) {
+  if (!kr || !k || k.remote || kr.ph !== 'go' || k.done || k.cd > 0 || k.spin > 0) return;
+  const T = KTYPES[k.type] || KTYPES.kart; k.cd = T.cd;
+  const near = k.me || Math.hypot(k.x - kr.me.x, k.y - kr.me.y) < 700;
+  if (k.type === 'super') { k.boost = 1.8; k.v = Math.max(k.v, 690); if (near) ksfx.boost(); }
+  else if (k.type === 'truck') { k.ram = 2.6; if (near) ksfx.horn(); }
+  else if (k.type === 'plane') { k.air = k.airT = 2.2; k.fly = true; if (near) ksfx.jump(); }
+  else if (k.type === 'tank') { const x = k.x + Math.cos(k.a) * 46, y = k.y + Math.sin(k.a) * 46; kartSpawn('ball', x, y, k.a, k); if (kr.multi && k.me) kr.myEv.push([++kr.evSeq, 'ball', Math.round(x), Math.round(y), Math.round(k.a * 100) / 100, '']); if (near) ksfx.boom(); }
+  else { if (!k.item && k.roll <= 0) kartGetItem(k); else k.cd = 1; if (k.me) ksfx.get(); }
+  if (k.me) kartMsg(`${T.sk} ${T.skn}!`);
+}
 function kartMsg(t) { kr.msg = t; kr.msgT = 1.6; }
 function kartHit(k, why) {
-  if (k.done || k.spin > 0 || k.hitT > 0 || k.star > 0) return false;
+  if (k.done || k.spin > 0 || k.hitT > 0 || k.star > 0 || k.ram > 0) return false;
   if (k.remote) return true;           // 친구 카트는 친구 화면에서 맞아요
   if (k.shield > 0) { k.shield = 0; k.hitT = 0.5; if (k.me) { kartMsg('🫧 방패가 막아 줬어!'); ksfx.shield(); } return true; }
-  k.spin = 1.1; k.boost = 0; k.hitT = 1.6; kr.fx.push({ x: k.x, y: k.y - 50, t: 0, txt: why === 'bee' ? '🐝 따끔!' : why === 'honey' ? '🍯 끈적!' : '💫 빙글!' });
-  if (k.me) { kartMsg(why === 'bee' ? '🐝 벌떼한테 쏘였어!' : why === 'honey' ? '🍯 꿀 웅덩이에 빠졌어!' : '💫 빙글빙글~'); ksfx.hit(); }
+  k.spin = k.type === 'tank' ? 0.55 : 1.1; k.boost = 0; k.hitT = 1.6; kr.fx.push({ x: k.x, y: k.y - 50, t: 0, txt: why === 'bee' ? '🐝 따끔!' : why === 'honey' ? '🍯 끈적!' : why === 'ball' ? '💥 쾅!' : why === 'ram' ? '📯 쿵!' : '💫 빙글!' });
+  if (k.me) { kartMsg(why === 'bee' ? '🐝 벌떼한테 쏘였어!' : why === 'honey' ? '🍯 꿀 웅덩이에 빠졌어!' : why === 'ball' ? '💥 대포알에 맞았어!' : why === 'ram' ? '📯 쾅! 부딪혔어!' : '💫 빙글빙글~'); ksfx.hit(); }
   return true;
 }
 function kartRemote(k, dt) {
   const o = others.get(k.id);
   if (!o || !o.kx || o.kx.at !== kr.at) { k.lost = (k.lost || 0) + dt; if (k.lost > 8 && !k.done) { k.done = true; k.left = true; k.finishT = 9999; } return; }
   k.lost = 0; k.x = o.x; k.y = o.y; k.a = o.ka || 0;
-  const X = o.kx; k.sc = X.s; k.spin = X.f & 1 ? 0.6 : 0; k.star = X.f & 2 ? 1 : 0; k.shield = X.f & 4 ? 1 : 0; k.boost = X.f & 8 ? 1 : 0; k.lift = X.z;
+  const X = o.kx; k.type = X.c; k.ram = X.f & 16 ? 1 : 0; k.sc = X.s; k.spin = X.f & 1 ? 0.6 : 0; k.star = X.f & 2 ? 1 : 0; k.shield = X.f & 4 ? 1 : 0; k.boost = X.f & 8 ? 1 : 0; k.lift = X.z;
   k.idx = kNear(k.x, k.y, k.idx)[0];
   if (X.d > 0 && !k.done) { k.done = true; k.finishT = X.d; kr.order.push(k); }
   for (const ev of X.e) if (ev[0] > (kr.seen[k.id] || 0)) {
@@ -10392,7 +10424,7 @@ function kartTick(dt) {
   for (const k of kr.karts) {
     if (k.remote) { kartRemote(k, dt); continue; }
     k.hitT = Math.max(0, k.hitT - dt); k.shield = Math.max(0, k.shield - dt); k.star = Math.max(0, k.star - dt); k.boost = Math.max(0, k.boost - dt); k.bounce = Math.max(0, k.bounce - dt);
-    k.splT = Math.max(0, k.splT - dt); k.wob = Math.max(0, k.wob - dt); k.railT = Math.max(0, k.railT - dt);
+    k.splT = Math.max(0, k.splT - dt); k.wob = Math.max(0, k.wob - dt); k.railT = Math.max(0, k.railT - dt); k.cd = Math.max(0, k.cd - dt); k.ram = Math.max(0, k.ram - dt);
     if (k.roll > 0) { k.roll -= dt; if (k.me) { k.tickT -= dt; if (k.tickT <= 0) { k.tickT = 0.08; ksfx.tick(); } }
       if (k.roll <= 0) { k.item = k.next; if (k.me) { kartMsg(`${KITEMS[k.item]} ${KITEM_NAMES[k.item]} 생겼다!`); ksfx.get(); } } }
     const p0 = KS[k.idx], fwd = Math.cos(k.a - p0.a) > 0 ? 1 : -1;
@@ -10407,10 +10439,13 @@ function kartTick(dt) {
       const tp = KS[(k.idx + A.look) % KN], tx = tp.x - Math.sin(tp.a) * A.off, ty = tp.y + Math.cos(tp.a) * A.off;
       let d = Math.atan2(ty - k.y, tx - k.x) - k.a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
       steer = Math.max(-1, Math.min(1, d * 2.6));
+      if (!k.me && racing && !k.done && k.cd <= 0 && Math.random() < dt * 0.25) kartSkill(k);
       if (!k.me && k.item && racing && !k.done) { A.useT -= dt; if (A.useT <= 0) { A.useT = 1.5 + Math.random() * 4; if (k.item !== 'acorn' || kartPlace(k) > 1) kartUseItem(k); } }
     }
     // 빠르기 (오르막은 느리게, 내리막은 빠르게)
-    let vmax = k.me ? 560 : 560 * (k.ai ? k.ai.skill : 0.6);
+    const T = KTYPES[k.type] || KTYPES.kart;
+    let vmax = k.me ? T.vmax : T.vmax * (k.ai ? k.ai.skill : 0.6);
+    if (k.ram > 0) vmax *= 1.1; if (k.fly) vmax *= 1.08;
     if (!k.me && !k.done && !kr.multi) { const gap = kScore(k) - kScore(kr.me); vmax *= gap > 60 ? 0.9 : gap < -60 ? 1.07 : 1; }
     if (k.air <= 0) vmax *= Math.max(0.65, Math.min(1.35, 1 - kSlope(k.idx) * fwd * 1.1));
     if (k.boost > 0) vmax += 300;
@@ -10419,10 +10454,10 @@ function kartTick(dt) {
     if (k.done) vmax = k.me ? 240 : vmax * 0.6;
     if (!racing) vmax = 0;
     if (k.spin > 0) { k.spin -= dt; k.v *= Math.pow(0.08, dt); }
-    else if (k.air > 0) { /* 공중에서는 그대로 */ }
-    else if (k.v < vmax) k.v = Math.min(vmax, k.v + (k.boost > 0 ? 1400 : 420) * dt);
+    else if (k.air > 0 && !k.fly) { }
+    else if (k.v < vmax) k.v = Math.min(vmax, k.v + (k.boost > 0 ? 1400 : T.acc) * dt);
     else k.v = Math.max(vmax, k.v - 700 * dt);
-    if (k.spin <= 0 && racing) { const turn = 2.5 * Math.min(1, k.v / 220) * (brake ? 1.35 : 1) * (k.air > 0 ? 0.35 : 1); k.a += steer * turn * dt; }
+    if (k.spin <= 0 && racing) { const turn = T.turn * Math.min(1, k.v / 220) * (brake ? 1.35 : 1) * (k.air > 0 && !k.fly ? 0.35 : 1); k.a += steer * turn * dt; }
     if (k.wob > 0) k.a += Math.sin(now * 28) * 1.6 * dt;
     k.steer = steer;
     k.x += Math.cos(k.a) * k.v * dt; k.y += Math.sin(k.a) * k.v * dt;
@@ -10434,8 +10469,8 @@ function kartTick(dt) {
         const ta = Math.cos(k.a - p.a) >= 0 ? p.a : p.a + Math.PI; let da = ta - k.a; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; k.a += da * 0.3;
         if (k.railT <= 0) { k.railT = 0.4; const hard = Math.abs(Math.sin(da)); k.v *= 1 - 0.35 * Math.min(1, hard * 2 + 0.2); kr.fx.push({ x: k.x + nx * sg * 14, y: k.y + ny * sg * 14 - 10, t: 0, txt: '✨' }); if (k.me) ksfx.bump(); } } }
     // 점프대
-    for (const H of KHILLS) if (H.jump && k.air <= 0 && kCross(prev, k.idx, H.c) && k.v > 360 && fwd > 0) { k.air = k.airT = 0.5 + Math.min(0.35, (k.v - 360) / 800); kr.fx.push({ x: k.x, y: k.y - 90, t: 0, txt: '🦘 점프!' }); if (k.me) ksfx.jump(); }
-    if (k.air > 0) { k.air -= dt; k.z = Math.sin(Math.PI * Math.max(0, 1 - k.air / k.airT)) * (60 + k.airT * 40); if (k.air <= 0) { k.z = 0; if (k.me) ksfx.land(); kr.fx.push({ x: k.x, y: k.y - 10, t: 0, txt: '💨' }); } }
+    for (const H of KHILLS) if (H.jump && k.air <= 0 && kCross(prev, k.idx, H.c) && k.v > 360 && fwd > 0) { k.air = k.airT = (0.5 + Math.min(0.35, (k.v - 360) / 800)) * (k.type === 'plane' ? 1.4 : 1); k.fly = false; kr.fx.push({ x: k.x, y: k.y - 90, t: 0, txt: '🦘 점프!' }); if (k.me) ksfx.jump(); }
+    if (k.air > 0) { k.air -= dt; k.z = k.fly ? 75 * Math.min(1, (k.airT - k.air) / 0.35, Math.max(0, k.air) / 0.35) : Math.sin(Math.PI * Math.max(0, 1 - k.air / k.airT)) * (60 + k.airT * 40); if (k.air <= 0) { k.z = 0; k.fly = false; if (k.me) ksfx.land(); kr.fx.push({ x: k.x, y: k.y - 10, t: 0, txt: '💨' }); } }
     k.lift = KEL[k.idx] * 26 + k.z + (KBRIDGE_SET.has(k.idx) ? Math.abs(Math.sin(now * 40)) * 1.5 : 0);
     // 바퀴 세기
     const rel = (k.idx - KSTART + KN) % KN;
@@ -10446,21 +10481,23 @@ function kartTick(dt) {
     if (k.air > 0) continue;
     // 물웅덩이
     if (k.splT <= 0) for (const P of KPUD) { const dx = k.x - P.x, dy = k.y - P.y, u = dx * Math.cos(P.a) + dy * Math.sin(P.a), w = -dx * Math.sin(P.a) + dy * Math.cos(P.a);
-      if ((u / 52) ** 2 + (w / 34) ** 2 < 1) { k.splT = 1; k.v *= k.star > 0 ? 0.9 : 0.6; if (k.star <= 0) k.wob = 0.6;
+      if ((u / 52) ** 2 + (w / 34) ** 2 < 1) { k.splT = 1; const tough = k.star > 0 || k.type === 'truck'; k.v *= tough ? 0.93 : 0.6; if (!tough) k.wob = 0.6;
         for (let q = 0; q < 6; q++) kr.fx.push({ x: k.x + (Math.random() - 0.5) * 50, y: k.y - 10 - Math.random() * 30, t: Math.random() * 0.3, txt: '💧' });
         if (k.me) { ksfx.splash(); kartMsg('💦 첨벙! 물웅덩이!'); } else if (Math.hypot(k.x - kr.me.x, k.y - kr.me.y) < 600) ksfx.splash(); break; } }
     // 선물 상자, 발판
-    if (racing) for (const b of kr.boxes) if (!b.gone && Math.hypot(b.x - k.x, b.y - k.y) < 34) { b.gone = 3; if (!k.item && k.roll <= 0 && !k.done) kartGetItem(k); }
+    if (racing) for (const b of kr.boxes) if (!(b.got.get(k) > 0) && Math.hypot(b.x - k.x, b.y - k.y) < 50) { b.got.set(k, 2.5); if (!k.item && k.roll <= 0 && !k.done) kartGetItem(k); else if (k.me && (k.item || k.roll > 0)) kr.fx.push({ x: b.x, y: b.y - 40, t: 0.4, txt: '🎁' }); }
     for (const pi of KPADS) { const p = KS[pi]; if (Math.hypot(p.x - k.x, p.y - k.y) < 60 && k.boost < 0.5) { k.boost = 0.9; k.v = Math.max(k.v, 620); if (k.me) ksfx.pad(); } }
   }
-  for (const b of kr.boxes) if (b.gone > 0) b.gone -= dt;
+  for (const b of kr.boxes) for (const [q, v] of b.got) if (v > 0) b.got.set(q, v - dt);
   // 카트끼리 부딪힘
   const K = kr.karts;
   for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) { const a = K[i], b = K[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
     if (d >= 40 || d < 0.1 || (a.remote && b.remote) || Math.abs((a.lift || 0) - (b.lift || 0)) > 40) continue;
     const ux = dx / d, uy = dy / d, p = 40 - d;
     if (a.remote) { b.x += ux * p; b.y += uy * p; } else if (b.remote) { a.x -= ux * p; a.y -= uy * p; } else { a.x -= ux * p / 2; a.y -= uy * p / 2; b.x += ux * p / 2; b.y += uy * p / 2; }
-    if (a.star > 0 && b.star <= 0) kartHit(b); else if (b.star > 0 && a.star <= 0) kartHit(a);
+    if ((a.star > 0 || a.ram > 0) && b.star <= 0) kartHit(b, 'ram'); else if ((b.star > 0 || b.ram > 0) && a.star <= 0) kartHit(a, 'ram');
+    else if (a.type === 'truck' && b.type !== 'truck') { if (!b.remote) b.v *= 0.75; }
+    else if (b.type === 'truck' && a.type !== 'truck') { if (!a.remote) a.v *= 0.75; }
     else if (a.bounce <= 0) { a.bounce = b.bounce = 0.4; if (!a.remote) a.v *= 0.9; if (!b.remote) b.v *= 0.9; if (a.me || b.me) ksfx.bump(); } }
   // 아이템 물체
   for (const o of kr.objs) {
@@ -10468,6 +10505,9 @@ function kartTick(dt) {
     if (o.kind === 'acorn') { const [ni] = kNear(o.x, o.y, o.idx); o.idx = ni; const tp = KS[(ni + 4) % KN]; let d = Math.atan2(tp.y - o.y, tp.x - o.x) - o.a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; o.a += Math.max(-3 * dt, Math.min(3 * dt, d));
       o.x += Math.cos(o.a) * 950 * dt; o.y += Math.sin(o.a) * 950 * dt;
       for (const k of K) if (k !== o.by && (k.lift || 0) < 40 && Math.hypot(k.x - o.x, k.y - o.y) < 36) { if (kartHit(k, 'acorn')) { o.life = 0; break; } } }
+    else if (o.kind === 'ball') { const [ni] = kNear(o.x, o.y, o.idx); o.idx = ni; const tp = KS[(ni + 4) % KN]; let d = Math.atan2(tp.y - o.y, tp.x - o.x) - o.a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; o.a += Math.max(-3.5 * dt, Math.min(3.5 * dt, d));
+      o.x += Math.cos(o.a) * 1150 * dt; o.y += Math.sin(o.a) * 1150 * dt;
+      for (const k of K) if (k !== o.by && (k.lift || 0) < 50 && Math.hypot(k.x - o.x, k.y - o.y) < 46) { if (kartHit(k, 'ball')) { o.life = 0; kr.fx.push({ x: o.x, y: o.y - 40, t: 0, txt: '💥' }); break; } } }
     else if (o.kind === 'honey') { const age = (performance.now() - o.born) / 1000; for (const k of K) if ((k.lift || 0) < 30 && Math.hypot(k.x - o.x, (k.y - o.y) * 1.3) < 44 && !(k === o.by && age < 1)) { if (kartHit(k, 'honey')) { o.life = Math.min(o.life, 0.01); break; } } }
     else if (o.kind === 'bee') { const t = o.tgt, dx = t.x - o.x, dy = t.y - 30 - o.y, d = Math.hypot(dx, dy), sp = Math.max(900, (t.v || 500) + 400) * dt; if (d < 30 || t.done) { if (!t.done) kartHit(t, 'bee'); o.life = 0; } else { o.x += dx / d * Math.min(d, sp); o.y += dy / d * Math.min(d, sp); } }
   }
@@ -10530,6 +10570,42 @@ function kartTickAll(dt) {
   else if (tori.x < 34 && Math.abs(tori.y - KENTRY_Y) < 130 && !uiOpen) exitKart();
 }
 // ----- 그리기 -----
+function drawKartBody(ty, col, t, k) {
+  const wheel = (pts, w = 16, h = 10) => { ctx.fillStyle = '#2b2b2b'; for (const [wx, wy] of pts) { ctx.beginPath(); ctx.roundRect(wx - w / 2, wy - h / 2, w, h, 3); ctx.fill(); } };
+  const shine = (x, y, w) => { ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(x, y, w, 5); };
+  if (ty === 'super') {
+    wheel([[-19, -18], [19, -18], [-19, 18], [19, 18]], 18, 9);
+    ctx.beginPath(); ctx.moveTo(-32, -14); ctx.lineTo(18, -15); ctx.quadraticCurveTo(44, -8, 46, 0); ctx.quadraticCurveTo(44, 8, 18, 15); ctx.lineTo(-32, 14); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ink(2.2); ctx.stroke();
+    ctx.fillStyle = '#2b2b2b'; ctx.fillRect(-38, -20, 9, 40); ink(1.6); ctx.strokeRect(-38, -20, 9, 40);
+    ctx.fillStyle = '#fff'; ctx.fillRect(-26, -3, 66, 6); shine(-18, -11, 26);
+    ellipse(42, -9, 3, 3, '#ffd166'); ellipse(42, 9, 3, 3, '#ffd166');
+  } else if (ty === 'truck') {
+    wheel([[-26, -21], [-6, -21], [24, -21], [-26, 21], [-6, 21], [24, 21]], 15, 10);
+    ctx.beginPath(); ctx.roundRect(-38, -19, 48, 38, 5); ctx.fillStyle = '#e9ecef'; ctx.fill(); ink(2.2); ctx.stroke();
+    ctx.strokeStyle = '#adb5bd'; ctx.lineWidth = 2; for (let x = -32; x < 8; x += 8) line(x, -17, x, 17);
+    ctx.beginPath(); ctx.roundRect(12, -17, 28, 34, 7); ctx.fillStyle = col; ctx.fill(); ink(2.2); ctx.stroke();
+    ctx.fillStyle = '#bde0fe'; ctx.fillRect(30, -12, 7, 24); ink(1.4); ctx.strokeRect(30, -12, 7, 24);
+    ctx.fillStyle = '#adb5bd'; ctx.fillRect(40, -15, 4, 30);
+  } else if (ty === 'plane') {
+    ctx.beginPath(); ctx.moveTo(4, -46); ctx.lineTo(16, -46); ctx.lineTo(14, 46); ctx.lineTo(2, 46); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ink(2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-34, -16); ctx.lineTo(-26, -16); ctx.lineTo(-24, 16); ctx.lineTo(-34, 16); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ink(1.8); ctx.stroke();
+    if (!(k && k.air > 0)) wheel([[-14, -11], [-14, 11], [22, 0]], 10, 7);
+    ctx.beginPath(); ctx.ellipse(0, 0, 36, 12, 0, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ink(2.2); ctx.stroke();
+    ctx.fillStyle = col; ctx.fillRect(-30, -3, 58, 6);
+    ctx.save(); ctx.translate(38, 0); ctx.rotate(t * 40); ctx.fillStyle = '#495057'; ctx.fillRect(-2, -16, 4, 32); ctx.restore(); ellipse(38, 0, 4, 4, '#ffd166');
+  } else if (ty === 'tank') {
+    for (const sy of [-1, 1]) { ctx.beginPath(); ctx.roundRect(-34, sy * 20 - 8, 68, 16, 8); ctx.fillStyle = '#343a40'; ctx.fill(); ink(1.8); ctx.stroke();
+      ctx.strokeStyle = '#868e96'; ctx.lineWidth = 2; const off = (k && k.v ? (k.x + k.y) / 6 : 0) % 9; for (let x = -30 + off; x < 32; x += 9) line(x, sy * 20 - 7, x, sy * 20 + 7); }
+    ctx.beginPath(); ctx.roundRect(-30, -14, 60, 28, 6); ctx.fillStyle = col; ctx.fill(); ink(2.2); ctx.stroke();
+    ctx.fillStyle = '#495057'; ctx.fillRect(8, -4, 40, 8); ink(1.6); ctx.strokeRect(8, -4, 40, 8);
+    shine(-22, -10, 20);
+  } else {
+    wheel([[-17, -19], [17, -19], [-17, 19], [17, 19]]);
+    ctx.beginPath(); ctx.roundRect(-27, -15, 54, 30, 10); ctx.fillStyle = col; ctx.fill(); ink(2.2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(27, -11); ctx.lineTo(36, -7); ctx.lineTo(36, 7); ctx.lineTo(27, 11); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ink(1.8); ctx.stroke();
+    shine(-20, -11, 30);
+  }
+}
 function drawKartCar(k, col, who, extra) {
   const t = performance.now() / 1000, spin = (k.spin > 0 ? (1.1 - k.spin) * 14 : 0);
   const a = (k.a || 0) + spin;
@@ -10541,11 +10617,9 @@ function drawKartCar(k, col, who, extra) {
   if (k.boost > 0) for (let i = 0; i < 3; i++) { const bx = -Math.cos(a) * (36 + i * 12), by = -Math.sin(a) * (20 + i * 7); ellipse(bx, by - 2, 9 - i * 2, 6 - i, ['#ffd166', '#f77f00', '#e63946'][i]); }
   // 몸통 (위에서 본 모양을 납작하게)
   ctx.save(); ctx.scale(1, 0.62); ctx.rotate(a);
-  ctx.fillStyle = '#2b2b2b'; for (const [wx, wy] of [[-17, -19], [17, -19], [-17, 19], [17, 19]]) { ctx.beginPath(); ctx.roundRect(wx - 8, wy - 5, 16, 10, 3); ctx.fill(); }
-  ctx.beginPath(); ctx.roundRect(-27, -15, 54, 30, 10); ctx.fillStyle = col; ctx.fill(); ink(2.2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(27, -11); ctx.lineTo(36, -7); ctx.lineTo(36, 7); ctx.lineTo(27, 11); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ink(1.8); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(-20, -11, 30, 5);
+  drawKartBody(k.type || 'kart', col, t, k);
   ctx.restore();
+  if (k.ram > 0) { ctx.globalAlpha = 0.35 + Math.sin(t * 20) * 0.15; ellipse(Math.cos(a) * 30, -6 + Math.sin(a) * 18, 26, 18, '#ff6b6b'); ctx.globalAlpha = 1; }
   // 타는 친구
   const c = Math.cos(a), s = Math.sin(a), dir = k.spin > 0 ? ['down', 'right', 'up', 'left'][Math.floor(spin * 2) % 4] : Math.abs(c) > Math.abs(s) * 0.8 ? (c > 0 ? 'right' : 'left') : (s > 0 ? 'down' : 'up');
   if (who) { ctx.save(); ctx.translate(0, -2); ctx.scale(0.72, 0.72); drawTori({ ...who, x: 0, y: 0, dir, moving: false, walkT: 0, idleT: t, hop: 0, blink: 0, name: '', sayT: 0, ...(extra || {}) }); ctx.restore(); }
@@ -10620,8 +10694,8 @@ function renderKart() {
     for (let j = 0; j < 3; j++) { const ph = ((t * 2 + j / 3) % 1) * 18; ctx.beginPath(); ctx.moveTo(-26 + j * 18 + ph * 0.4, -18); ctx.lineTo(-12 + j * 18 + ph * 0.4, 0); ctx.lineTo(-26 + j * 18 + ph * 0.4, 18); ctx.strokeStyle = '#f77f00'; ctx.lineWidth = 6; ctx.stroke(); } ctx.restore(); }
   const objs = [];
   // 선물 상자 (레이스 중에만)
-  const boxes = kr ? kr.boxes : KBOX_ROWS.flatMap(r => { const p = KS[r]; return [-1.5, -0.5, 0.5, 1.5].map(j => ({ x: p.x + Math.cos(p.a + Math.PI / 2) * j * 40, y: p.y + Math.sin(p.a + Math.PI / 2) * j * 40, gone: 0 })); });
-  for (const b of boxes) if (b.gone <= 0 && see(b.x, b.y)) objs.push({ y: b.y, draw: () => { const bob = Math.sin(t * 3 + b.x) * 4; ellipse(b.x, b.y + 4, 15, 5, 'rgba(0,0,0,0.2)');
+  const boxes = kr ? kr.boxes : KBOX_ROWS.flatMap(r => { const p = KS[r]; return KBOX_J.map(j => ({ x: p.x - Math.sin(p.a) * j * KBOX_GAP, y: p.y + Math.cos(p.a) * j * KBOX_GAP })); });
+  for (const b of boxes) if (!(kr && b.got.get(kr.me) > 0) && see(b.x, b.y)) objs.push({ y: b.y, draw: () => { const bob = Math.sin(t * 3 + b.x) * 4; ellipse(b.x, b.y + 4, 15, 5, 'rgba(0,0,0,0.2)');
     ctx.save(); ctx.translate(b.x, b.y - 22 + bob); ctx.rotate(Math.sin(t * 2 + b.y) * 0.2); ctx.beginPath(); ctx.roundRect(-15, -15, 30, 30, 6); ctx.fillStyle = `hsl(${(t * 120 + b.x) % 360},85%,65%)`; ctx.fill(); ink(2); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.fillRect(-3, -15, 6, 30); ctx.fillRect(-15, -3, 30, 6); ctx.restore(); } });
   // 타이어 더미
@@ -10633,7 +10707,7 @@ function renderKart() {
     ctx.beginPath(); ctx.moveTo(x0 - 20, y0 + 10); ctx.lineTo(x0 + 30, y0 - 50); ctx.lineTo(x0 + G.w - 30, y0 - 50); ctx.lineTo(x0 + G.w + 20, y0 + 10); ctx.closePath(); ctx.fillStyle = '#e63946'; ctx.fill(); ink(3); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.font = 'bold 26px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🏎️ 토리 카트 차고', G.x, y0 - 12);
     for (let i = 0; i < 2; i++) { const dx = x0 + 30 + i * 160; ctx.fillStyle = '#adb5bd'; ctx.fillRect(dx, y0 + 50, 140, G.h - 50); ink(2); ctx.strokeRect(dx, y0 + 50, 140, G.h - 50); ctx.strokeStyle = '#868e96'; ctx.lineWidth = 2; for (let yy = y0 + 64; yy < G.y; yy += 14) line(dx, yy, dx + 140, yy); }
-    drawKartCar({ x: x0 + 100, y: G.y - 20, a: 0.3 }, KCOLS[2]); drawKartCar({ x: x0 + 260, y: G.y - 20, a: 2.8 }, KCOLS[4]); } });
+    drawKartCar({ x: x0 + 100, y: G.y - 20, a: 0.3, type: 'truck' }, KCOLS[2]); drawKartCar({ x: x0 + 260, y: G.y - 20, a: 2.8, type: 'super' }, KCOLS[4]); } });
   // 기록판
   objs.push({ y: 1290, draw: () => { ctx.fillStyle = '#8a5a35'; ctx.fillRect(220, 1200, 8, 90); ctx.fillRect(292, 1200, 8, 90); ctx.beginPath(); ctx.roundRect(190, 1140, 140, 90, 10); ctx.fillStyle = '#1d3557'; ctx.fill(); ink(2.4); ctx.stroke();
     const b = kartBest(); ctx.fillStyle = '#ffd166'; ctx.font = 'bold 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🏆 기록판', 260, 1164); ctx.fillStyle = '#fff'; ctx.font = '13px "Malgun Gothic", sans-serif';
@@ -10654,6 +10728,7 @@ function renderKart() {
       if (k.roll > 0 || k.item) { ctx.font = '20px sans-serif'; ctx.fillText(k.roll > 0 ? Object.values(KITEMS)[Math.floor(t * 14) % 6] : KITEMS[k.item], k.x + w / 2 + 14, ly - 76); } } });
     for (const o of kr.objs) if (see(o.x, o.y)) objs.push({ y: o.y, draw: () => {
       if (o.kind === 'honey') { ctx.beginPath(); ctx.ellipse(o.x, o.y, 42, 18, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(247,167,30,0.9)'; ctx.fill(); ink(2); ctx.stroke(); ellipse(o.x - 12, o.y - 5, 9, 4, 'rgba(255,255,255,0.6)'); ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🍯', o.x + 18, o.y - 6); }
+      else if (o.kind === 'ball') { ellipse(o.x, o.y + 2, 14, 5, 'rgba(0,0,0,0.25)'); ctx.beginPath(); ctx.arc(o.x, o.y - 20, 14, 0, Math.PI * 2); ctx.fillStyle = '#343a40'; ctx.fill(); ink(2); ctx.stroke(); ellipse(o.x - 4, o.y - 25, 4, 3, 'rgba(255,255,255,0.6)'); ellipse(o.x - Math.cos(o.a) * 22, o.y - 20 - Math.sin(o.a) * 22, 8, 6, 'rgba(255,180,80,0.6)'); }
       else { ctx.save(); ctx.translate(o.x, o.y - 26); if (o.kind === 'acorn') ctx.rotate(t * 14); ctx.font = o.kind === 'bee' ? '30px sans-serif' : '26px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(KITEMS[o.kind], 0, 0); if (o.kind === 'bee') { ctx.fillText('🐝', 18, 12); ctx.fillText('🐝', -16, 10); } ctx.restore(); } } });
     for (const f of kr.fx) objs.push({ y: 1e8, draw: () => { ctx.globalAlpha = 1 - f.t / 1.2; ctx.font = 'bold 20px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeText(f.txt, f.x, f.y - f.t * 40); ctx.fillText(f.txt, f.x, f.y - f.t * 40); ctx.globalAlpha = 1; } });
   } else {
@@ -10698,11 +10773,12 @@ function kartHUD(t) {
   else if (me.item) { ctx.fillText(KITEMS[me.item], vw / 2, iy + 42 + Math.sin(t * 6) * 2); ctx.font = 'bold 12px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#3b2a1e'; ctx.fillText(isTouch ? '🎁 버튼으로 쓰기!' : 'Space로 쓰기!', vw / 2, iy + 94); }
   else { ctx.fillStyle = '#ccc'; ctx.font = 'bold 14px sans-serif'; ctx.fillText('아이템', vw / 2, iy + 42); }
   ctx.textBaseline = 'alphabetic';
+  { const T = KTYPES[me.type] || KTYPES.kart, sb = document.getElementById('kpSkill'); if (sb) { sb.innerHTML = me.cd > 0 ? `${T.sk}<br>${Math.ceil(me.cd)}초` : `${T.sk}<br>${T.skn}`; sb.classList.toggle('cool', me.cd > 0); } }
   const ib = document.getElementById('kpItem'); if (ib) ib.innerHTML = me.item ? `${KITEMS[me.item]}<br>쓰기!` : me.roll > 0 ? '🎲<br>두근두근' : '🎁<br>아이템';
   drawKartMinimap(true);
   if (kr.ph === 'count') { const n = Math.ceil(kr.t - 0.5); const txt = n > 0 ? String(n) : '출발!'; ctx.font = 'bold 110px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 10; ctx.strokeStyle = '#3b2a1e'; ctx.fillStyle = n > 0 ? '#ffd166' : '#57cc99'; ctx.strokeText(txt, vw / 2, vh / 2); ctx.fillText(txt, vw / 2, vh / 2); }
   if (kr.msgT > 0 && kr.ph !== 'count') { ctx.globalAlpha = Math.min(1, kr.msgT * 2); pill(vw / 2 - 150, iy + 104, 300, 38, kr.msg, 17, '#fff3b0'); ctx.globalAlpha = 1; }
-  if (!isTouch) { ctx.fillStyle = 'rgba(59,42,30,0.75)'; ctx.font = '13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left'; ctx.fillText('← → 방향 · ↓ 천천히 · Space 아이템 · Esc 그만', 14, vh - 14); }
+  if (!isTouch) { ctx.fillStyle = 'rgba(59,42,30,0.75)'; ctx.font = '13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left'; ctx.fillText('← → 방향 · ↓ 천천히 · Space 아이템 · Shift 기술 · Esc 그만', 14, vh - 14); }
 }
 
 // ================= 소방서 안 + 불끄기 =================
