@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-26.1500';
+window.TORI_BUILD = '2026-12-26.2000';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -9751,7 +9751,7 @@ const HAIR_COLOR_NAMES = ['검정', '갈색', '밤색', '금발', '빨강', '분
 const HAIR_PINS = ['🎀', '⭐', '🌸', '💎', '🍓'];
 function cleanHair(h) {
   if (!h || typeof h !== 'object') return null;
-  const ok = (s, re) => typeof s === 'string' && s.length === HAIR_N && re.test(s);
+  const ok = (s, re) => typeof s === 'string' && s.length === 12 && re.test(s);   // 시작할 때 먼저 불려서 숫자를 바로 써요
   if (!ok(h.l, /^[0-9a-f]+$/) || !ok(h.c, /^[0-9]+$/) || !ok(h.k, /^[0-2]+$/)) return null;
   const f = Number.isInteger(h.f) && h.f >= 0 && h.f <= 3 ? h.f : 0;
   const p = typeof h.p === 'string' && h.p.length <= 15 && h.p.length % 3 === 0 && /^[0-9a-f]*$/.test(h.p) ? h.p : '';
@@ -12188,10 +12188,11 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  update(dt);
-  render();
-  requestAnimationFrame(loop);
+  requestAnimationFrame(loop);    // 한 번 오류가 나도 화면이 멈추지 않게 먼저 다음 장면을 예약해요
+  try { update(dt); render(); loopErr = 0; }
+  catch (e) { if (++loopErr === 1 || loopErr % 300 === 0) console.error(e); if (loopErr > 120 && scene !== 'village') { loopErr = 0; try { kr = null; document.body.classList.remove('racing'); uiOpen = false; scene = 'village'; tori.x = 900; tori.y = 1300; } catch (e2) {} } }
 }
+let loopErr = 0;
 requestAnimationFrame(loop);
 </script>
 </body>
