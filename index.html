@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-26.2300';
+window.TORI_BUILD = '2026-12-28.1000';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -10057,8 +10057,20 @@ function drawKartSign() {
   ctx.fillStyle = '#3b2a1e'; ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🏎️ 카트 경기장 ▶', x + 2, y - 59);
 }
 // ----- 트랙 (부드러운 고리) -----
-const KPTS = [[1300, 2250], [1260, 1500], [1380, 760], [1850, 420], [2600, 480], [3000, 980], [3500, 720], [4300, 430], [4950, 680], [5080, 1300], [4600, 1700], [4920, 2200], [4500, 2560], [3700, 2470], [3250, 1950], [2650, 2080], [2150, 2560], [1550, 2580]];
-const KS = (function () {
+const KLAYOUTS = [
+ [[1300,2250],[1260,1500],[1380,760],[1850,420],[2600,480],[3000,980],[3500,720],[4300,430],[4950,680],[5080,1300],[4600,1700],[4920,2200],[4500,2560],[3700,2470],[3250,1950],[2650,2080],[2150,2560],[1550,2580]],
+ [[1300,2250],[1260,1500],[1300,700],[1800,330],[2500,380],[2800,900],[2500,1500],[2900,1900],[3600,1750],[3700,1100],[3500,500],[4200,300],[5000,550],[5100,1400],[4700,2000],[5000,2450],[4200,2600],[3300,2450],[2400,2550],[1700,2600]],
+ [[1300,2250],[1250,1400],[1400,600],[2000,350],[2400,800],[2100,1300],[2600,1700],[3200,1300],[3000,700],[3600,350],[4400,500],[4500,1100],[4000,1500],[4700,1900],[5100,1300],[5150,2300],[4300,2600],[3400,2300],[2600,2600],[1800,2550]],
+ [[1300,2250],[1280,1300],[1500,500],[2100,350],[2400,1000],[2700,1800],[3100,2000],[3400,1300],[3700,500],[4300,350],[4700,900],[4400,1500],[4900,2000],[4700,2550],[3900,2500],[3300,2600],[2500,2450],[1800,2600]],
+ [[1300,2250],[1250,1400],[1450,600],[2200,300],[3200,450],[3800,300],[4700,400],[5150,1000],[4800,1500],[4000,1400],[3500,1800],[4200,2100],[5000,2200],[4800,2600],[3500,2600],[2600,2300],[2000,2600],[1600,2600]],
+ [[1300,2250],[1300,1300],[1350,500],[2000,300],[2800,350],[2900,1000],[2400,1300],[2500,1900],[3300,2000],[3400,1300],[3700,450],[4600,350],[5100,800],[4600,1300],[5100,1900],[4800,2500],[3900,2600],[2900,2550],[2000,2550]],
+ [[1300,2250],[1250,1600],[1500,1000],[1300,450],[2000,250],[2600,600],[3300,350],[4000,600],[3700,1200],[4300,1500],[5000,1000],[5150,1800],[4600,2300],[3700,2100],[3000,2500],[2400,2000],[1900,2550]],
+ [[1300,2250],[1250,1450],[1350,650],[2000,300],[2300,900],[2900,1100],[3300,600],[4100,350],[4900,500],[4700,1100],[4000,1200],[3600,1700],[4300,1800],[5000,1700],[5100,2400],[4200,2600],[3200,2300],[2500,1800],[2000,2400],[1600,2600]],
+ [[1300,2250],[1250,1500],[1300,700],[1900,350],[2700,500],[3300,300],[4100,450],[4400,1100],[3700,1300],[3000,1100],[2400,1500],[3000,1950],[3800,1800],[4600,1600],[5100,2100],[4700,2600],[3600,2550],[2500,2600],[1800,2600]],
+ [[1300,2250],[1300,1400],[1250,500],[1900,300],[2300,800],[2000,1400],[2700,1600],[3100,1000],[2800,450],[3600,300],[4300,700],[3900,1300],[4600,1500],[5100,900],[5150,1900],[4700,2550],[3800,2350],[3000,2550],[2200,2300],[1700,2600]],
+];
+let KPTS = KLAYOUTS[0], kTi = 0;
+function kSample(KPTS) {
   const dense = [], n = KPTS.length;
   for (let i = 0; i < n; i++) {
     const p0 = KPTS[(i - 1 + n) % n], p1 = KPTS[i], p2 = KPTS[(i + 1) % n], p3 = KPTS[(i + 2) % n];
@@ -10073,15 +10085,16 @@ const KS = (function () {
   if (Math.hypot(out[out.length - 1].x - out[0].x, out[out.length - 1].y - out[0].y) < STEP * 0.5) out.pop();
   for (let i = 0; i < out.length; i++) { const a = out[(i - 1 + out.length) % out.length], b = out[(i + 1) % out.length]; out[i].a = Math.atan2(b.y - a.y, b.x - a.x); }
   return out;
-})();
-const KN = KS.length, KSTART = 12;
+}
+let KS = kSample(KPTS);
+let KN = KS.length; const KSTART = 12;
 function kNear(x, y, hint) {
   let best = -1, bd = 1e12;
   if (hint !== undefined && hint >= 0) { for (let o = -45; o <= 45; o++) { const i = (hint + o + KN) % KN, p = KS[i], d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = i; } } if (bd < 300 * 300) return [best, Math.sqrt(bd)]; }
   for (let i = 0; i < KN; i++) { const p = KS[i], d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = i; } }
   return [best, Math.sqrt(bd)];
 }
-const KBOX_ROWS = [40, 180, 290, 430, 500, 640].map(f => Math.round(f / 820 * KN));
+let KBOX_ROWS;
 const KBOX_J = [-2, -1, 0, 1, 2], KBOX_GAP = 32;
 // 카트 종류와 고유 기술
 const KTYPES = {
@@ -10093,20 +10106,20 @@ const KTYPES = {
 };
 const KTYPE_KEYS = Object.keys(KTYPES);
 let kartType = (() => { try { const v = localStorage.getItem('tori-kart-type'); return KTYPES[v] ? v : 'kart'; } catch (e) { return 'kart'; } })();
-const KPADS = [150, 380, 540, 715].map(f => Math.round(f / 820 * KN));
+let KPADS;
 const kf = f => Math.round(f / 820 * KN) % KN;
 // 오르막·내리막 언덕 (가운데가 꼭대기), 두 번째 언덕 꼭대기에는 점프대
-const KHILLS = [{ c: kf(205), w: 26, h: 1 }, { c: kf(470), w: 30, h: 1.25, jump: true }, { c: kf(690), w: 22, h: 0.85 }];
-const KEL = Array.from({ length: KN }, (_, i) => { let h = 0; for (const H of KHILLS) { let d = Math.abs(i - H.c); d = Math.min(d, KN - d); if (d < H.w) h += H.h * Math.cos(d / H.w * Math.PI / 2) ** 2; } return h; });
+let KHILLS;
+let KEL;
 const kSlope = i => KEL[(i + 2) % KN] - KEL[(i - 2 + KN) % KN];
 // 물웅덩이
-const KPUD = [[110, -45], [116, 40], [320, 10], [560, -42], [598, 44], [770, -10]].map(([f, o]) => { const p = KS[kf(f)]; return { x: p.x - Math.sin(p.a) * o, y: p.y + Math.cos(p.a) * o, a: p.a }; });
+let KPUD;
 // 시냇물과 나무다리 (호수에서 아래로 흘러요)
 const KRIVER_X = 2300, kRiverX = y => KRIVER_X + Math.sin(y / 140) * 40;
-const KBRIDGE = KS.map((p, i) => i).filter(i => KS[i].y > 1700 && Math.abs(KS[i].x - kRiverX(KS[i].y)) < 90);
+let KBRIDGE;
 // 가드레일 (트랙 양쪽)
 const KLIM = KTW / 2 - 14;
-const KRAIL = [1, -1].map(sd => KS.map(p => [p.x - Math.sin(p.a) * sd * (KTW / 2 + 12), p.y + Math.cos(p.a) * sd * (KTW / 2 + 12)]));
+let KRAIL;
 // 효과음
 const ksfx = (function () {
   const A = () => music.ac && music.on ? music.ac : null;
@@ -10140,23 +10153,93 @@ const RACE_BGM = { bpm: 152, mel: [
   81, 0, 81, 83, 85, 0, 83, 81, 78, 0, 78, 81, 85, 0, 83, 81, 78, 81, 78, 76, 74, 76, 78, 80, 81, 0, 0, 76, 81, 0, 83, 0],
   bass: [45, 42, 38, 40, 45, 42, 38, 40], chords: [[69, 73, 76], [66, 69, 73], [62, 66, 69], [64, 68, 71]],
   fn(bm, k, t, e) {
-    const m = bm.mel[k], bar = Math.floor(k / 8);
+    const tr = bm.tr || 0, m = bm.mel[k] ? bm.mel[k] + tr : 0, bar = Math.floor(k / 8);
     if (m) { pluck(m, t, 0.07); const g = envGain(t, 0.018, 0.005, e * 1.4); g.connect(music.master); voice('square', mtof(m), t, g, e * 1.6); }
-    const b = bm.bass[bar % 8]; { const g = envGain(t, 0.09, 0.005, e * 0.9); g.connect(music.master); voice('triangle', mtof(b + (k % 2 ? 12 : 0)), t, g, e); }
-    if (k % 4 === 2) for (const c of bm.chords[bar % 4]) { const g = envGain(t, 0.02, 0.005, e * 0.8); g.connect(music.master); voice('square', mtof(c), t, g, e); }
+    const b = bm.bass[bar % 8] + tr; { const g = envGain(t, 0.09, 0.005, e * 0.9); g.connect(music.master); voice('triangle', mtof(b + (k % 2 ? 12 : 0)), t, g, e); }
+    if (k % 4 === 2) for (const c of bm.chords[bar % 4]) { const g = envGain(t, 0.02, 0.005, e * 0.8); g.connect(music.master); voice('square', mtof(c + tr), t, g, e); }
     if (k % 4 === 0) { const o = music.ac.createOscillator(), g = envGain(t, 0.3, 0.002, 0.18); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15); o.connect(g); g.connect(music.master); o.start(t); o.stop(t + 0.2); }
     if (k % 8 === 4) { const s = music.ac.createBufferSource(); s.buffer = music.noise; s.loop = true; const f = music.ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; const g = envGain(t, 0.12, 0.002, 0.12); s.connect(f); f.connect(g); g.connect(music.master); s.start(t); s.stop(t + 0.15); }
     shaker(t);
   } };
-function kartMusic(on) { if (on) { startMusic(); music.book = RACE_BGM; music.bstep = 0; if (music.ac) music.nextTime = music.ac.currentTime + 0.1; } else if (music.book === RACE_BGM) { music.book = null; if (music.ac) music.nextTime = music.ac.currentTime + 0.15; } }
+function kartMusic(on) { if (on) { const TH = kTH(); RACE_BGM.bpm = TH.bpm || 152; RACE_BGM.tr = TH.tr || 0; startMusic(); music.book = RACE_BGM; music.bstep = 0; if (music.ac) music.nextTime = music.ac.currentTime + 0.1; } else if (music.book === RACE_BGM) { music.book = null; if (music.ac) music.nextTime = music.ac.currentTime + 0.15; } }
 // ----- 경기장 꾸미기 -----
+const KTHEMES = [
+  { n: '🌳 초원 서킷', g: ['#8fd17a', '#9ad985'], hill: ['#6fbf5e', '#79c768', '#84cf72', '#8fd77d'], road: '#7a8089', curb: '#e63946', curb2: '#fff', deco: 'tree', pud: 'water', lake: '#4cc9f0', lakeE: '🦆', yard: '#ead6a4', bpm: 152, tr: 0 },
+  { n: '❄️ 눈꽃 마을', g: ['#eef6fb', '#e2eef7'], hill: ['#cfe3f1', '#d9eaf5', '#e3f0f8', '#edf5fb'], road: '#8d99ae', curb: '#3a86ff', curb2: '#fff', deco: 'snowpine', pud: 'ice', lake: '#bde0fe', lakeE: '⛸️', yard: '#dfe9f2', fx: 'snow', bpm: 144, tr: 2 },
+  { n: '🏜️ 모래 사막', g: ['#f2d49b', '#ebc684'], hill: ['#d9a95f', '#e1b46e', '#e8c07e', '#efcb8e'], road: '#a68a64', curb: '#f77f00', curb2: '#ffe8a3', deco: 'cactus', pud: 'sand', lake: '#4cc9f0', lakeE: '🐪', yard: '#f6deae', fx: 'dust', bpm: 150, tr: -2 },
+  { n: '🍭 사탕 나라', g: ['#ffd6e8', '#ffc2dd'], hill: ['#ffafcc', '#ffbcd6', '#ffc8de', '#ffd5e6'], road: '#b08bd9', curb: '#ff5d8f', curb2: '#fff', deco: 'candy', pud: 'choco', lake: '#c77dff', lakeE: '🍬', yard: '#fff0f6', fx: 'hearts', bpm: 160, tr: 5 },
+  { n: '🏖️ 바닷가 해변', g: ['#ffe8a3', '#ffdf85'], hill: ['#f6c86b', '#f8d27e', '#fadb92', '#fce4a6'], road: '#8d99ae', curb: '#00b4d8', curb2: '#fff', deco: 'palm', pud: 'water', lake: '#00b4d8', lakeE: '🐬', yard: '#fff3c4', fx: 'bubbles', bpm: 148, tr: 3 },
+  { n: '🌃 밤 도시', g: ['#2b2d42', '#33354f'], hill: ['#3d405b', '#45486a', '#4d5178', '#555a86'], road: '#4a4e69', curb: '#ffd166', curb2: '#ff006e', deco: 'building', pud: 'oil', lake: '#3a86ff', lakeE: '⛲', yard: '#4a4e69', fx: 'neon', bpm: 164, tr: -3, dark: 1 },
+  { n: '🍁 가을 숲', g: ['#d4a373', '#c9965f'], hill: ['#bc6c25', '#c67a35', '#d08845', '#da9655'], road: '#7f5539', curb: '#e76f51', curb2: '#ffe8a3', deco: 'autumn', pud: 'mud', lake: '#4cc9f0', lakeE: '🦆', yard: '#e9c46a', fx: 'leaves', bpm: 146, tr: -5 },
+  { n: '🌋 화산 섬', g: ['#5c4033', '#6b4c3b'], hill: ['#3b2a20', '#47332a', '#533d33', '#5f473c'], road: '#3d3d3d', curb: '#ff6b35', curb2: '#ffd166', deco: 'rock', pud: 'lava', lake: '#ff6b35', lakeE: '🔥', yard: '#7f5539', fx: 'ember', bpm: 168, tr: -7, dark: 1 },
+  { n: '🚀 우주 정거장', g: ['#1b1b3a', '#23234a'], hill: ['#2e2e5e', '#36366b', '#3e3e78', '#464685'], road: '#5a5a8a', curb: '#9bf6ff', curb2: '#c77dff', deco: 'planet', pud: 'warp', lake: '#7b2cbf', lakeE: '🛸', yard: '#3c3c6e', fx: 'stars', bpm: 170, tr: 7, dark: 1 },
+  { n: '🌴 정글 탐험', g: ['#40916c', '#4a9d76'], hill: ['#2d6a4f', '#357857', '#3d865f', '#459467'], road: '#9c6644', curb: '#ffd166', curb2: '#2d6a4f', deco: 'jungle', pud: 'mud', lake: '#48cae4', lakeE: '🐊', yard: '#b08968', fx: 'firefly', bpm: 156, tr: 1 },
+];
+const kTH = () => KTHEMES[kTi] || KTHEMES[0];
+function drawKDeco(kind, x, y, s, t) {
+  if (kind === 'tree') return drawTree({ x, y, s });
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ellipse(0, 0, 30, 9, 'rgba(0,0,0,0.18)');
+  const tri = (c, w, y0, h) => { ctx.beginPath(); ctx.moveTo(-w, y0); ctx.lineTo(0, y0 - h); ctx.lineTo(w, y0); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ink(2); ctx.stroke(); };
+  if (kind === 'snowpine') { roundRect(-6, -24, 12, 26, 3, '#8a5a35'); tri('#2d6a4f', 40, -20, 50); tri('#2d6a4f', 32, -50, 44); tri('#2d6a4f', 24, -78, 38); ctx.fillStyle = '#fff'; for (const [a, b, w] of [[-20, -50, 16], [-14, -80, 12], [-8, -108, 8]]) { ctx.beginPath(); ctx.ellipse(a + 20, b, w, 5, 0, 0, Math.PI * 2); ctx.fill(); } }
+  else if (kind === 'cactus') { ctx.fillStyle = '#52b788'; ctx.beginPath(); ctx.roundRect(-10, -80, 20, 82, 10); ctx.fill(); ink(2); ctx.stroke(); ctx.beginPath(); ctx.roundRect(-34, -58, 14, 34, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.roundRect(20, -66, 14, 30, 7); ctx.fill(); ctx.stroke(); ctx.fillRect(-24, -30, 16, 8); ctx.fillRect(8, -40, 16, 8); ellipse(0, -84, 5, 4, '#ff8fab'); }
+  else if (kind === 'candy') { ctx.fillStyle = '#fff'; ctx.fillRect(-3, -70, 6, 72); ink(1.6); ctx.strokeRect(-3, -70, 6, 72); ctx.beginPath(); ctx.arc(0, -86, 26, 0, Math.PI * 2); ctx.fillStyle = ['#ff5d8f', '#9bf6ff', '#ffd166', '#c77dff'][Math.abs(Math.round(x + y)) % 4]; ctx.fill(); ink(2); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); for (let a = 0; a < 12; a += 0.3) ctx.lineTo(Math.cos(a) * a * 2, -86 + Math.sin(a) * a * 2); ctx.stroke(); }
+  else if (kind === 'palm') { ctx.strokeStyle = '#9c6644'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(10, -50, -4, -96); ctx.stroke(); for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k - 2) * 0.7 + Math.sin(t + x) * 0.05; ctx.beginPath(); ctx.moveTo(-4, -96); ctx.quadraticCurveTo(-4 + Math.cos(a) * 30, -110 + Math.sin(a) * 20, -4 + Math.cos(a) * 52, -90 + Math.sin(a) * 30 + 26); ctx.strokeStyle = '#2d6a4f'; ctx.lineWidth = 8; ctx.stroke(); } ellipse(2, -92, 6, 6, '#7f5539'); }
+  else if (kind === 'building') { const h = 90 + (Math.abs(Math.round(x * 7 + y)) % 5) * 26, c = ['#4361ee', '#7209b7', '#3a0ca3', '#560bad'][Math.abs(Math.round(x)) % 4]; ctx.fillStyle = c; ctx.fillRect(-30, -h, 60, h); ink(2); ctx.strokeRect(-30, -h, 60, h);
+    for (let yy = -h + 12; yy < -10; yy += 18) for (let xx = -22; xx < 22; xx += 15) { ctx.fillStyle = (Math.floor(xx + yy * 3 + t * 0.3 + x) % 5) ? '#ffd166' : '#2b2d42'; ctx.fillRect(xx, yy, 8, 10); } }
+  else if (kind === 'autumn') { roundRect(-8, -40, 16, 42, 6, '#7f5539'); const c = ['#e76f51', '#f4a261', '#e9c46a', '#d62828'][Math.abs(Math.round(x + y)) % 4]; ellipse(-20, -62, 26, 22, c); ellipse(18, -64, 26, 22, c); ellipse(0, -86, 30, 26, c); ctx.beginPath(); ctx.ellipse(0, -70, 40, 36, 0, 0, Math.PI * 2); ink(2); ctx.stroke(); }
+  else if (kind === 'rock') { ctx.beginPath(); ctx.moveTo(-36, 0); ctx.lineTo(-30, -36); ctx.lineTo(-6, -58); ctx.lineTo(22, -44); ctx.lineTo(36, 0); ctx.closePath(); ctx.fillStyle = '#343a40'; ctx.fill(); ink(2); ctx.stroke(); ctx.strokeStyle = `rgba(255,107,53,${0.5 + Math.sin(t * 3 + x) * 0.4})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-6, -56); ctx.lineTo(-2, -30); ctx.lineTo(8, -18); ctx.stroke(); }
+  else if (kind === 'planet') { ctx.translate(0, -60 + Math.sin(t + x) * 6); ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fillStyle = ['#ff8fab', '#9bf6ff', '#ffd166', '#c77dff'][Math.abs(Math.round(y)) % 4]; ctx.fill(); ink(2); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 0, 46, 10, -0.3, 0, Math.PI * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); }
+  else if (kind === 'jungle') { roundRect(-8, -50, 16, 52, 6, '#6b4226'); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; ctx.beginPath(); ctx.ellipse(Math.cos(a) * 26, -70 + Math.sin(a) * 16, 26, 11, a, 0, Math.PI * 2); ctx.fillStyle = k % 2 ? '#1b4332' : '#2d6a4f'; ctx.fill(); ink(1.5); ctx.stroke(); } ellipse(10, -60, 5, 7, '#ffd166'); }
+  ctx.restore();
+}
+const KPUD_LOOK = { water: ['rgba(72,149,239,0.85)', '#1d4e89'], ice: ['rgba(189,224,254,0.95)', '#4ea8de'], sand: ['rgba(217,169,95,0.95)', '#9c6644'], choco: ['rgba(111,66,40,0.92)', '#3b2a1e'], oil: ['rgba(20,20,30,0.9)', '#c77dff'], mud: ['rgba(127,85,57,0.92)', '#4a2f1d'], lava: ['rgba(255,107,53,0.95)', '#d00000'], warp: ['rgba(123,44,191,0.85)', '#9bf6ff'] };
+const KPUD_MSG = { water: '💦 첨벙! 물웅덩이!', ice: '🧊 미끌미끌 얼음!', sand: '🏜️ 모래에 푹!', choco: '🍫 초콜릿에 끈적!', oil: '🛢️ 기름에 미끄덩!', mud: '🟤 진흙탕 철퍽!', lava: '🔥 앗 뜨거! 용암!', warp: '🌀 워프 슝~!' };
+const KPUD_FX = { water: '💧', ice: '❄️', sand: '💨', choco: '🍫', oil: '💫', mud: '🟤', lava: '🔥', warp: '✨' };
+function kWeather(t, vw, vh) {
+  const fx = kTH().fx; if (!fx) return;
+  ctx.save();
+  const N = fx === 'neon' || fx === 'stars' ? 40 : 46;
+  for (let i = 0; i < N; i++) {
+    const sx = (i * 197.3) % vw, sy = (i * 131.7) % vh, sp = 30 + (i % 7) * 12;
+    let x = sx, y = sy;
+    if (fx === 'snow') { y = (sy + t * sp) % vh; x = (sx + Math.sin(t + i) * 30 + vw) % vw; ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(x, y, 2 + (i % 3), 0, Math.PI * 2); ctx.fill(); }
+    else if (fx === 'leaves') { y = (sy + t * sp) % vh; x = (sx + Math.sin(t * 1.3 + i) * 50 + vw) % vw; ctx.font = '14px sans-serif'; ctx.fillText(i % 2 ? '🍁' : '🍂', x, y); }
+    else if (fx === 'dust') { x = (sx + t * sp * 3) % vw; ctx.fillStyle = 'rgba(230,190,120,0.35)'; ctx.fillRect(x, sy, 30, 2); }
+    else if (fx === 'hearts' && i < 20) { y = vh - ((sy + t * sp) % vh); ctx.font = '13px sans-serif'; ctx.globalAlpha = 0.6; ctx.fillText(['💗', '🍬', '⭐'][i % 3], sx, y); ctx.globalAlpha = 1; }
+    else if (fx === 'bubbles' && i < 22) { y = vh - ((sy + t * sp) % vh); ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(sx, y, 4 + (i % 4), 0, Math.PI * 2); ctx.stroke(); }
+    else if (fx === 'ember') { y = vh - ((sy + t * sp * 1.5) % vh); ctx.fillStyle = `rgba(255,${120 + (i % 5) * 20},50,${0.5 + Math.sin(t * 4 + i) * 0.3})`; ctx.beginPath(); ctx.arc(sx + Math.sin(t + i) * 10, y, 2.5, 0, Math.PI * 2); ctx.fill(); }
+    else if (fx === 'stars' || fx === 'neon') { ctx.fillStyle = `rgba(255,255,255,${0.3 + Math.sin(t * 3 + i) * 0.3})`; ctx.fillRect(sx, sy, 2, 2); }
+    else if (fx === 'firefly' && i < 24) { ctx.fillStyle = `rgba(255,240,120,${0.4 + Math.sin(t * 3 + i * 2) * 0.4})`; ctx.beginPath(); ctx.arc(sx + Math.sin(t * 0.7 + i) * 30, sy + Math.cos(t * 0.5 + i) * 20, 3, 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.restore();
+}
 const KGARAGE = { x: 520, y: 1260, w: 360, h: 220 };
 const KSTAND = { x1: 880, x2: 1090, y1: 1500, y2: 2150 };
 const KLAKE = { x: 2300, y: 1450, rx: 330, ry: 190 };
-const KTREES = (function () { const r = seeded(77), out = []; for (let n = 0; n < 900 && out.length < 150; n++) { const x = 80 + r() * (KW.w - 160), y = 120 + r() * (KW.h - 200);
-  if (kNear(x, y)[1] < KTW / 2 + 90) continue; if (x < 1150 && y > 1050 && y < 2250) continue; if (((x - KLAKE.x) / (KLAKE.rx + 70)) ** 2 + ((y - KLAKE.y) / (KLAKE.ry + 60)) ** 2 < 1) continue; if (x < 260 && Math.abs(y - KENTRY_Y) < 140) continue; if (y > 1600 && Math.abs(x - kRiverX(y)) < 110) continue;
+let KTREES;
+let KTIRES;
+let KBRIDGE_SET, kLakeOn = true;
+function kDerive() {
+  kLakeOn = kNear(KLAKE.x, KLAKE.y)[1] > KLAKE.ry + KTW;
+  KBOX_ROWS = [40, 180, 290, 430, 500, 640].map(f => Math.round(f / 820 * KN));
+  KPADS = [150, 380, 540, 715].map(f => Math.round(f / 820 * KN));
+  KHILLS = [{ c: kf(205), w: 26, h: 1 }, { c: kf(470), w: 30, h: 1.25, jump: true }, { c: kf(690), w: 22, h: 0.85 }];
+  KEL = Array.from({ length: KN }, (_, i) => { let h = 0; for (const H of KHILLS) { let d = Math.abs(i - H.c); d = Math.min(d, KN - d); if (d < H.w) h += H.h * Math.cos(d / H.w * Math.PI / 2) ** 2; } return h; });
+  KPUD = [[110, -45], [116, 40], [320, 10], [560, -42], [598, 44], [770, -10]].map(([f, o]) => { const p = KS[kf(f)]; return { x: p.x - Math.sin(p.a) * o, y: p.y + Math.cos(p.a) * o, a: p.a }; });
+  KBRIDGE = kTi !== 0 ? [] : KS.map((p, i) => i).filter(i => KS[i].y > 1700 && Math.abs(KS[i].x - kRiverX(KS[i].y)) < 90);
+  KRAIL = [1, -1].map(sd => KS.map(p => [p.x - Math.sin(p.a) * sd * (KTW / 2 + 12), p.y + Math.cos(p.a) * sd * (KTW / 2 + 12)]));
+  KTREES = (function () { const r = seeded(77 + kTi * 13), out = []; for (let n = 0; n < 900 && out.length < 150; n++) { const x = 80 + r() * (KW.w - 160), y = 120 + r() * (KW.h - 200);
+  if (kNear(x, y)[1] < KTW / 2 + 90) continue; if (x < 1150 && y > 1050 && y < 2250) continue; if (kLakeOn && ((x - KLAKE.x) / (KLAKE.rx + 70)) ** 2 + ((y - KLAKE.y) / (KLAKE.ry + 60)) ** 2 < 1) continue; if (x < 260 && Math.abs(y - KENTRY_Y) < 140) continue; if (kTi === 0 && y > 1600 && Math.abs(x - kRiverX(y)) < 110) continue;
   out.push([x, y, 0.85 + r() * 0.4]); } return out; })();
-const KTIRES = (function () { const out = []; for (let i = 0; i < KN; i += 9) { const a = KS[(i - 6 + KN) % KN].a, b = KS[(i + 6) % KN].a; let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; if (Math.abs(d) > 0.5) { const p = KS[i], s = d > 0 ? -1 : 1; out.push([p.x + Math.cos(p.a + Math.PI / 2) * s * (KTW / 2 + 34), p.y + Math.sin(p.a + Math.PI / 2) * s * (KTW / 2 + 34)]); } } return out; })();
+  KTIRES = (function () { const out = []; for (let i = 0; i < KN; i += 9) { const a = KS[(i - 6 + KN) % KN].a, b = KS[(i + 6) % KN].a; let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; if (Math.abs(d) > 0.5) { const p = KS[i], s = d > 0 ? -1 : 1; out.push([p.x + Math.cos(p.a + Math.PI / 2) * s * (KTW / 2 + 34), p.y + Math.sin(p.a + Math.PI / 2) * s * (KTW / 2 + 34)]); } } return out; })();
+  KBRIDGE_SET = new Set(KBRIDGE);
+}
+kDerive();
+function kBuildTrack(ti) {
+  ti = ((ti | 0) % KLAYOUTS.length + KLAYOUTS.length) % KLAYOUTS.length;
+  if (ti === kTi && KS) return;
+  kTi = ti; KPTS = KLAYOUTS[ti]; KS = kSample(KPTS); KN = KS.length; kDerive(); kartCam.p = null;
+}
 // ----- 경기장 친구들 -----
 const kartFolk = [];
 const kartBoss = mkPerson('정비사 붕붕', 700, 1420, 13, ['어서 와! 여기는 토리 카트 경기장이야 🏎️', '차고 앞에서 Space를 누르면 레이스에 나갈 수 있어!', '카트는 저절로 앞으로 달려. ◀ ▶ 로 방향만 바꾸면 돼!', '🎁 선물 상자를 지나가면 아이템이 생겨. 아이템 버튼으로 써 봐!', '노란 화살표 발판을 밟으면 슝~ 빨라져!', '풀밭으로 나가면 느려지니까 길 위로 달려!'], { dir: 'down', fit: { c: 4, h: 0, s: 3, a: 0 } });
@@ -10239,26 +10322,28 @@ addEventListener('keydown', e => {
   tkeys[e.code] = true;
 }, true);
 addEventListener('keyup', e => { tkeys[e.code] = false; }, true);
-const KLV = [['🐢 느긋하게', 0.8, '친구들이 천천히 달려요'], ['🚗 신나게', 0.9, '딱 알맞은 빠르기'], ['⚡ 번개처럼', 0.99, '친구들이 엄청 빨라요!']];
+const KLV = [['🐢 느긋하게', 0.9, '친구들이 천천히 달려요'], ['🚗 신나게', 0.98, '딱 알맞은 빠르기'], ['⚡ 번개처럼', 1.04, '친구들이 엄청 빨라요!'], ['🔥 챔피언', 1.1, '최고 고수들만!']];
 // ----- 같이 하기 (2~4명) -----
 let myKG = null, kLobby = null;
 const kgSeen = new Set();
 function cleanKG(g) {
   if (!g || typeof g !== 'object' || ![2, 3, 4].includes(g.n)) return null;
   const o = { st: g.st === 'go' ? 'go' : 'wait', n: g.n, j: Number(g.j) || 0 };
-  if (o.st === 'go') { o.at = Number(g.at) || 0; o.mem = (Array.isArray(g.mem) ? g.mem : g.mem && typeof g.mem === 'object' ? Object.values(g.mem) : []).filter(x => typeof x === 'string').slice(0, 4); }
+  if (o.st === 'go') { o.th = Math.max(0, Math.min(9, g.th | 0)); o.at = Number(g.at) || 0; o.mem = (Array.isArray(g.mem) ? g.mem : g.mem && typeof g.mem === 'object' ? Object.values(g.mem) : []).filter(x => typeof x === 'string').slice(0, 4); }
   return o;
 }
 function cleanKX(x) {
   if (!x || typeof x !== 'object') return null;
   const arr = v => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : []);
-  const e = arr(x.e).slice(0, 6).map(a => arr(a)).filter(a => KITEMS[a[1]] || a[1] === 'ball').map(a => [a[0] | 0, a[1], Number(a[2]) || 0, Number(a[3]) || 0, Number(a[4]) || 0, typeof a[5] === 'string' ? a[5] : '']);
-  return { at: Number(x.at) || 0, c: KTYPES[x.c] ? x.c : 'kart', s: Number(x.s) || 0, f: x.f | 0, z: Math.max(0, Math.min(140, Number(x.z) || 0)), d: Math.max(0, Number(x.d) || 0), e };
+  const e = arr(x.e).slice(0, 6).map(a => arr(a)).filter(a => KITEMS[a[1]] || a[1] === 'ball').map(a => [a[0] | 0, a[1], Number(a[2]) || 0, Number(a[3]) || 0, Number(a[4]) || 0, typeof a[5] === 'string' ? a[5] : '', a[6] == null ? -1 : a[6] | 0]);
+  const ai = arr(x.ai).slice(0, 5).map(a => arr(a).slice(0, 8).map(v => Number(v) || 0));
+  return { ai, at: Number(x.at) || 0, c: KTYPES[x.c] ? x.c : 'kart', s: Number(x.s) || 0, f: x.f | 0, z: Math.max(0, Math.min(140, Number(x.z) || 0)), d: Math.max(0, Number(x.d) || 0), e };
 }
 function kartKX() {
   if (!kr || !kr.multi) return null;
-  const m = kr.me;
-  return { at: kr.at, c: m.type, s: m.lap * KN + m.rel, f: (m.spin > 0 ? 1 : 0) | (m.star > 0 ? 2 : 0) | (m.shield > 0 ? 4 : 0) | (m.boost > 0 ? 8 : 0) | (m.ram > 0 ? 16 : 0), z: Math.round(m.lift || 0), d: m.done ? Math.round(m.finishT * 100) / 100 : 0, e: kr.myEv.slice(-5) };
+  const m = kr.me, fl = q => (q.spin > 0 ? 1 : 0) | (q.star > 0 ? 2 : 0) | (q.shield > 0 ? 4 : 0) | (q.boost > 0 ? 8 : 0) | (q.ram > 0 ? 16 : 0);
+  const ai = kr.karts.filter(q => q.isAI && !q.remote).map(q => [Math.round(q.x), Math.round(q.y), Math.round(q.a * 100) / 100, q.lap * KN + q.rel, fl(q), Math.round(q.lift || 0), q.done ? Math.round(q.finishT * 100) / 100 : 0, KTYPE_KEYS.indexOf(q.type)]);
+  return { ai, at: kr.at, c: m.type, s: m.lap * KN + m.rel, f: (m.spin > 0 ? 1 : 0) | (m.star > 0 ? 2 : 0) | (m.shield > 0 ? 4 : 0) | (m.boost > 0 ? 8 : 0) | (m.ram > 0 ? 16 : 0), z: Math.round(m.lift || 0), d: m.done ? Math.round(m.finishT * 100) / 100 : 0, e: kr.myEv.slice(-5) };
 }
 function kartJoin(n) {
   if (!room || !myId) { toast('친구와 연결이 안 돼서 지금은 같이 할 수 없어요. 인터넷을 확인해 봐요.'); return; }
@@ -10288,11 +10373,11 @@ function kartLobbyTick(dt) {
   const n = kLobby.n;
   for (const o of others.values()) { const g = o.kg; if (g && g.st === 'go' && g.n === n && g.mem && g.mem[0] === o.id && g.mem.includes(myId) && g.at > sNow() - 3000) { kartStartMulti(g); return; } }
   const list = kartLobbyList();
-  if (list.length >= n && list[0].id === myId) { kartStartMulti({ st: 'go', n, at: sNow() + 4500, mem: list.slice(0, n).map(w => w.id) }); return; }
+  if (list.length >= n && list[0].id === myId) { kartStartMulti({ st: 'go', n, th: Math.floor(Math.random() * KLAYOUTS.length), at: sNow() + 4500, mem: list.slice(0, n).map(w => w.id) }); return; }
   kLobby.drawT -= dt; if (kLobby.drawT <= 0) { kLobby.drawT = 0.5; kartLobbyDraw(); }
 }
 function kartStartMulti(g) {
-  myKG = { st: 'go', n: g.n, j: myKG ? myKG.j : sNow(), at: g.at, mem: g.mem.slice() };
+  myKG = { st: 'go', n: g.n, th: g.th | 0, j: myKG ? myKG.j : sNow(), at: g.at, mem: g.mem.slice() };
   kLobby = null; closeAllUI(); kartStart(1, myKG); sendPresence(true);
 }
 function openKartMenu() {
@@ -10304,9 +10389,9 @@ function openKartMenu() {
    <div style="display:flex;gap:4px">${KTYPE_KEYS.map(key => { const T = KTYPES[key]; return `<button class="btn${key === kartType ? ' main' : ''}" style="flex:1;padding:6px 1px;font-size:12px;line-height:1.3" data-ty="${key}"><span style="font-size:24px">${T.e}</span><br>${T.n}</button>`; }).join('')}</div>
    <div style="font-size:12px;background:#fff8e7;border-radius:10px;padding:5px 8px;margin-top:4px;text-align:left">${KTYPES[kartType].e} <b>${KTYPES[kartType].n}</b> · 기술 ${KTYPES[kartType].sk} <b>${KTYPES[kartType].skn}</b><br>${KTYPES[kartType].d}
    <div style="display:grid;grid-template-columns:auto 1fr;gap:1px 6px;margin-top:3px;font-size:11px">${[['빠르기', (KTYPES[kartType].vmax - 480) / 140], ['출발', (KTYPES[kartType].acc - 300) / 200], ['꺾기', (KTYPES[kartType].turn - 2.0) / 0.8]].map(([n, v]) => `<span>${n}</span><span style="display:inline-block;height:9px;margin-top:3px;border-radius:5px;background:linear-gradient(90deg,#f4a261 ${Math.round(Math.max(0.1, Math.min(1, v)) * 100)}%,#eee 0)"></span>`).join('')}</div></div>
-   <div style="font:bold 14px sans-serif;color:#6b4a2b;text-align:left;margin-top:8px">🙋 혼자 하기 (친구 카트 5대와)</div>
-   <div style="display:flex;gap:6px">${KLV.map((l, i) => `<button class="btn${i === 1 ? ' main' : ''}" style="flex:1;padding:9px 2px;font-size:14px" data-lv="${i}">${l[0]}</button>`).join('')}</div>
-   <div style="font:bold 14px sans-serif;color:#6b4a2b;text-align:left;margin-top:10px">👥 친구랑 같이 하기</div>
+   <div style="font:bold 14px sans-serif;color:#6b4a2b;text-align:left;margin-top:8px">🙋 혼자 하기 (친구 카트 5대와) · 🎲 맵 10가지 중 랜덤!</div>
+   <div style="display:flex;gap:6px">${KLV.map((l, i) => `<button class="btn${i === 1 ? ' main' : ''}" style="flex:1;padding:9px 2px;font-size:14px" data-lv="${i}" title="${l[2]}">${l[0]}</button>`).join('')}</div>
+   <div style="font:bold 14px sans-serif;color:#6b4a2b;text-align:left;margin-top:10px">👥 친구랑 같이 하기 <span style="font-weight:normal;font-size:12px">(빈자리는 컴퓨터 친구가 채워요)</span></div>
    <div style="display:flex;gap:6px">${[2, 3, 4].map((n, i) => `<button class="btn" style="flex:1;padding:9px 2px;font-size:14px" data-n="${n}">${n}명 같이${waiting[i] ? `<br><span style="font-size:11px;color:#e63946">${waiting[i]}명 기다려요!</span>` : ''}</button>`).join('')}</div>
    <div style="font-size:13px;margin-top:8px;color:#6b4a2b">${b ? `🏆 최고 기록 ${kFmt(b.t)} · 최고 ${b.p}등` : '🏆 아직 기록이 없어요'} · 💰 ${POINTS.pt}P</div>
    <button class="btn" style="margin-top:8px" id="kartCancel">닫기</button>`;
@@ -10322,16 +10407,23 @@ const KITEMS = { boost: '🥕', acorn: '🌰', honey: '🍯', shield: '🫧', st
 const KITEM_NAMES = { boost: '당근 부스터', acorn: '도토리 슝', honey: '꿀 웅덩이', shield: '비눗방울 방패', star: '별사탕', bee: '벌떼' };
 const KCOLS = ['#e63946', '#3a86ff', '#57cc99', '#ffd166', '#c77dff', '#ff8fab'];
 function kNew(k, i, side) { const p = KS[i]; return Object.assign(k, { x: p.x - Math.sin(p.a) * side * 42, y: p.y + Math.cos(p.a) * side * 42, a: p.a, v: 0, idx: i, lap: 0, rel: (i - KSTART + KN) % KN, item: null, roll: 0, spin: 0, boost: 0, shield: 0, star: 0, done: false, finishT: 0, hitT: 0, bounce: 0, air: 0, airT: 1, z: 0, lift: 0, splT: 0, wob: 0, railT: 0, tickT: 0, cd: 2, ram: 0, fly: false }); }
+function kMakeAI(n, i, r, skill) {
+  const p = mkPerson(n, 0, 0, 70 + i * 7, []);
+  return { name: n, isAI: true, aiIdx: i, id: 'ai' + i, type: KTYPE_KEYS[Math.floor(r() * 5)], info: p, col: null, ai: { skill: skill * (0.95 + r() * 0.07), off: 0, offT: 0, useT: 2 + r() * 2, look: 7 + Math.floor(r() * 3) } };
+}
 function kartStart(lv, g) {
   const lvl = KLV[lv] || KLV[1];
+  kBuildTrack(g ? g.th : Math.floor(Math.random() * KLAYOUTS.length));
   const me = { me: true, type: kartType, name: tori.name, info: { name: tori.name, roof: tori.roof, body: tori.body, t: tori.t, fit: tori.fit, hair: tori.hair }, col: KCOLS[0] };
   let ks, order;
   if (g) {
     ks = g.mem.map((id, i) => id === myId ? Object.assign(me, { col: KCOLS[i], id }) : { remote: true, type: 'kart', id, name: infoOf(id).name, info: infoOf(id), col: KCOLS[i], sc: 0 });
+    const host = g.mem[0] === myId, r = seeded(Math.floor(g.at) % 1000003), names = KID_NAMES.slice().sort(() => r() - 0.5).slice(0, 6 - ks.length);
+    names.forEach((n, i) => { const a = kMakeAI(n, i, r, 1.0); a.col = KCOLS[ks.length]; if (!host) { a.remote = true; a.aiR = i; a.hostId = g.mem[0]; a.sc = 0; } ks.push(a); });
     order = ks.map((k, i) => i);
   } else {
     const names = shuffle(KID_NAMES.slice()).slice(0, 5);
-    ks = [me, ...names.map((n, i) => { const p = mkPerson(n, 0, 0, 70 + i * 7, []); return { name: n, type: KTYPE_KEYS[(i + 1 + Math.floor(Math.random() * 5)) % 5], info: p, col: KCOLS[i + 1], ai: { skill: lvl[1] * (0.93 + Math.random() * 0.08), off: 0, offT: 0, useT: 2 + Math.random() * 3, look: 7 + Math.floor(Math.random() * 3) } }; })];
+    ks = [me, ...names.map((n, i) => Object.assign(kMakeAI(n, i, Math.random, lvl[1]), { col: KCOLS[i + 1] }))];
     order = [1, 2, 3, 4, 0, 5];
   }
   order.forEach((ki, slot) => kNew(ks[ki], (KSTART - 6 - Math.floor(slot / 2) * 5 + KN) % KN, slot % 2 ? 1 : -1));
@@ -10341,6 +10433,7 @@ function kartStart(lv, g) {
   scene = 'kart'; moveTo = null; uiOpen = true; for (const k in keys) keys[k] = false;
   document.body.classList.add('racing');
   kartMusic(true);
+  kartMsg(`${kTH().n} 레이스!`); kr.msgT = 3;
   kartSync();
 }
 function kartQuit() {
@@ -10377,7 +10470,7 @@ function kartUseItem(k) {
   else if (it === 'shield') k.shield = 9;
   else if (it === 'star') { k.star = 5; k.boost = Math.max(k.boost, 0.6); }
   else if (it === 'bee') { const lead = kr.karts.filter(o => o !== k && !o.done).sort((a, b) => kScore(b) - kScore(a))[0]; if (lead) ev = [it, k.x, k.y - 40, 0, lead]; }
-  if (ev) { kartSpawn(ev[0], ev[1], ev[2], ev[3], k, ev[4]); if (kr.multi && k.me) kr.myEv.push([++kr.evSeq, ev[0], Math.round(ev[1]), Math.round(ev[2]), Math.round(ev[3] * 100) / 100, ev[4] ? (ev[4].me ? myId : ev[4].id) : '']); }
+  if (ev) { kartSpawn(ev[0], ev[1], ev[2], ev[3], k, ev[4]); if (kr.multi && (k.me || k.isAI)) kr.myEv.push([++kr.evSeq, ev[0], Math.round(ev[1]), Math.round(ev[2]), Math.round(ev[3] * 100) / 100, ev[4] ? (ev[4].me ? myId : ev[4].id) : '', k.isAI ? k.aiIdx : -1]); }
   if (k.me) { kartMsg(`${KITEMS[it]} ${KITEM_NAMES[it]}!`); ksfx[it](); }
   else if (Math.hypot(k.x - kr.me.x, k.y - kr.me.y) < 900 && (it === 'bee' || it === 'boost')) ksfx[it]();
 }
@@ -10388,7 +10481,7 @@ function kartSkill(k) {
   if (k.type === 'super') { k.boost = 1.8; k.v = Math.max(k.v, 690); if (near) ksfx.boost(); }
   else if (k.type === 'truck') { k.ram = 2.6; if (near) ksfx.horn(); }
   else if (k.type === 'plane') { k.air = k.airT = 2.2; k.fly = true; if (near) ksfx.jump(); }
-  else if (k.type === 'tank') { const x = k.x + Math.cos(k.a) * 46, y = k.y + Math.sin(k.a) * 46; kartSpawn('ball', x, y, k.a, k); if (kr.multi && k.me) kr.myEv.push([++kr.evSeq, 'ball', Math.round(x), Math.round(y), Math.round(k.a * 100) / 100, '']); if (near) ksfx.boom(); }
+  else if (k.type === 'tank') { const x = k.x + Math.cos(k.a) * 46, y = k.y + Math.sin(k.a) * 46; kartSpawn('ball', x, y, k.a, k); if (kr.multi && (k.me || k.isAI)) kr.myEv.push([++kr.evSeq, 'ball', Math.round(x), Math.round(y), Math.round(k.a * 100) / 100, '', k.isAI ? k.aiIdx : -1]); if (near) ksfx.boom(); }
   else { if (!k.item && k.roll <= 0) kartGetItem(k); else k.cd = 1; if (k.me) ksfx.get(); }
   if (k.me) kartMsg(`${T.sk} ${T.skn}!`);
 }
@@ -10397,11 +10490,20 @@ function kartHit(k, why) {
   if (k.done || k.spin > 0 || k.hitT > 0 || k.star > 0 || k.ram > 0) return false;
   if (k.remote) return true;           // 친구 카트는 친구 화면에서 맞아요
   if (k.shield > 0) { k.shield = 0; k.hitT = 0.5; if (k.me) { kartMsg('🫧 방패가 막아 줬어!'); ksfx.shield(); } return true; }
-  k.spin = k.type === 'tank' ? 0.55 : 1.1; k.boost = 0; k.hitT = 1.6; kr.fx.push({ x: k.x, y: k.y - 50, t: 0, txt: why === 'bee' ? '🐝 따끔!' : why === 'honey' ? '🍯 끈적!' : why === 'ball' ? '💥 쾅!' : why === 'ram' ? '📯 쿵!' : '💫 빙글!' });
-  if (k.me) { kartMsg(why === 'bee' ? '🐝 벌떼한테 쏘였어!' : why === 'honey' ? '🍯 꿀 웅덩이에 빠졌어!' : why === 'ball' ? '💥 대포알에 맞았어!' : why === 'ram' ? '📯 쾅! 부딪혔어!' : '💫 빙글빙글~'); ksfx.hit(); }
+  k.spin = k.type === 'tank' ? 0.55 : 1.1; k.boost = 0; k.hitT = 1.6; kr.fx.push({ x: k.x, y: k.y - 50, t: 0, txt: why === 'lava' ? '🔥 앗 뜨거!' : why === 'oil' ? '🛢️ 미끄덩!' : why === 'bee' ? '🐝 따끔!' : why === 'honey' ? '🍯 끈적!' : why === 'ball' ? '💥 쾅!' : why === 'ram' ? '📯 쿵!' : '💫 빙글!' });
+  if (k.me) { kartMsg(why === 'lava' ? '🔥 앗 뜨거! 용암에 빠졌어!' : why === 'oil' ? '🛢️ 기름에 미끄러졌어!' : why === 'bee' ? '🐝 벌떼한테 쏘였어!' : why === 'honey' ? '🍯 꿀 웅덩이에 빠졌어!' : why === 'ball' ? '💥 대포알에 맞았어!' : why === 'ram' ? '📯 쾅! 부딪혔어!' : '💫 빙글빙글~'); ksfx.hit(); }
   return true;
 }
 function kartRemote(k, dt) {
+  if (k.aiR >= 0) {
+    const h = others.get(k.hostId), A = h && h.kx && h.kx.at === kr.at ? h.kx.ai[k.aiR] : null;
+    if (!A) { k.lost = (k.lost || 0) + dt; if (k.lost > 8 && !k.done) { k.done = true; k.left = true; k.finishT = 9999; } return; }
+    k.lost = 0; const px = k.x; k.x = A[0]; k.y = A[1]; k.a = A[2]; k.sc = A[3]; k.spin = A[4] & 1 ? 0.6 : 0; k.star = A[4] & 2 ? 1 : 0; k.shield = A[4] & 4 ? 1 : 0; k.boost = A[4] & 8 ? 1 : 0; k.ram = A[4] & 16 ? 1 : 0; k.lift = A[5];
+    if (KTYPE_KEYS[A[7]]) k.type = KTYPE_KEYS[A[7]]; k.v = Math.abs(k.x - px) > 0 ? 500 : k.v;
+    k.idx = kNear(k.x, k.y, k.idx)[0];
+    if (A[6] > 0 && !k.done) { k.done = true; k.finishT = A[6]; kr.order.push(k); }
+    return;
+  }
   const o = others.get(k.id);
   if (!o || !o.kx || o.kx.at !== kr.at) { k.lost = (k.lost || 0) + dt; if (k.lost > 8 && !k.done) { k.done = true; k.left = true; k.finishT = 9999; } return; }
   k.lost = 0; k.x = o.x; k.y = o.y; k.a = o.ka || 0;
@@ -10411,7 +10513,8 @@ function kartRemote(k, dt) {
   for (const ev of X.e) if (ev[0] > (kr.seen[k.id] || 0)) {
     kr.seen[k.id] = ev[0];
     const tgt = ev[5] ? (ev[5] === myId ? kr.me : kr.karts.find(q => q.id === ev[5])) : null;
-    kartSpawn(ev[1], ev[2], ev[3], ev[4], k, tgt);
+    const by = ev[6] >= 0 ? (kr.karts.find(q => q.isAI && q.aiIdx === ev[6]) || k) : k;
+    kartSpawn(ev[1], ev[2], ev[3], ev[4], by, tgt);
     if (ev[1] === 'bee' && tgt === kr.me) kartMsg('🐝 벌떼가 나한테 온다!!');
   }
 }
@@ -10445,18 +10548,18 @@ function kartTick(dt) {
       if (!steer && joy.mag > 0.3) steer = Math.max(-1, Math.min(1, joy.x * 1.5));
       brake = tkeys.ArrowDown || tkeys.KeyS || kIn.B;
     } else {
-      const A = k.ai || (k.ai = { skill: 0.5, off: 0, offT: 0, useT: 9, look: 8 }); A.offT -= dt; if (A.offT <= 0) { A.offT = 1.5 + Math.random() * 2.5; A.off = (Math.random() - 0.5) * KTW * 0.5; }
+      const A = k.ai || (k.ai = { skill: 0.5, off: 0, offT: 0, useT: 9, look: 8 }); A.offT -= dt; if (A.offT <= 0) { A.offT = 1.5 + Math.random() * 2.5; A.off = (Math.random() - 0.5) * KTW * (A.skill > 1.02 ? 0.3 : 0.5); }
       const tp = KS[(k.idx + A.look) % KN], tx = tp.x - Math.sin(tp.a) * A.off, ty = tp.y + Math.cos(tp.a) * A.off;
       let d = Math.atan2(ty - k.y, tx - k.x) - k.a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
       steer = Math.max(-1, Math.min(1, d * 2.6));
-      if (!k.me && racing && !k.done && k.cd <= 0 && Math.random() < dt * 0.25) kartSkill(k);
-      if (!k.me && k.item && racing && !k.done) { A.useT -= dt; if (A.useT <= 0) { A.useT = 1.5 + Math.random() * 4; if (k.item !== 'acorn' || kartPlace(k) > 1) kartUseItem(k); } }
+      if (!k.me && racing && !k.done && k.cd <= 0 && Math.random() < dt * 0.4) kartSkill(k);
+      if (!k.me && k.item && racing && !k.done) { A.useT -= dt; if (A.useT <= 0) { A.useT = 0.8 + Math.random() * 2; if (k.item !== 'acorn' || kartPlace(k) > 1) kartUseItem(k); } }
     }
     // 빠르기 (오르막은 느리게, 내리막은 빠르게)
     const T = KTYPES[k.type] || KTYPES.kart;
     let vmax = k.me ? T.vmax : T.vmax * (k.ai ? k.ai.skill : 0.6);
     if (k.ram > 0) vmax *= 1.1; if (k.fly) vmax *= 1.08;
-    if (!k.me && !k.done && !kr.multi) { const gap = kScore(k) - kScore(kr.me); vmax *= gap > 60 ? 0.9 : gap < -60 ? 1.07 : 1; }
+    if (!k.me && !k.done && k.isAI) { const hs = kr.karts.filter(q => !q.isAI).map(kScore), gA = kScore(k) - Math.max(...hs), gB = kScore(k) - Math.min(...hs); vmax *= gA > 80 ? 0.95 : gB < -50 ? 1.12 : gB < -15 ? 1.05 : 1; }
     if (k.air <= 0) vmax *= Math.max(0.65, Math.min(1.35, 1 - kSlope(k.idx) * fwd * 1.1));
     if (k.boost > 0) vmax += 300;
     if (k.star > 0) vmax *= 1.2;
@@ -10491,9 +10594,13 @@ function kartTick(dt) {
     if (k.air > 0) continue;
     // 물웅덩이
     if (k.splT <= 0) for (const P of KPUD) { const dx = k.x - P.x, dy = k.y - P.y, u = dx * Math.cos(P.a) + dy * Math.sin(P.a), w = -dx * Math.sin(P.a) + dy * Math.cos(P.a);
-      if ((u / 52) ** 2 + (w / 34) ** 2 < 1) { k.splT = 1; const tough = k.star > 0 || k.type === 'truck'; k.v *= tough ? 0.93 : 0.6; if (!tough) k.wob = 0.6;
-        for (let q = 0; q < 6; q++) kr.fx.push({ x: k.x + (Math.random() - 0.5) * 50, y: k.y - 10 - Math.random() * 30, t: Math.random() * 0.3, txt: '💧' });
-        if (k.me) { ksfx.splash(); kartMsg('💦 첨벙! 물웅덩이!'); } else if (Math.hypot(k.x - kr.me.x, k.y - kr.me.y) < 600) ksfx.splash(); break; } }
+      if ((u / 52) ** 2 + (w / 34) ** 2 < 1) { k.splT = 1; const pk = kTH().pud, tough = k.star > 0 || (k.type === 'truck' && pk !== 'lava' && pk !== 'oil');
+        if (pk === 'warp') { k.boost = Math.max(k.boost, 1); k.v = Math.max(k.v, 700); if (k.me) ksfx.pad(); }
+        else if (pk === 'lava' || pk === 'oil') { if (!tough) kartHit(k, pk); }
+        else if (pk === 'ice') { if (!tough) { k.wob = 1.1; k.v *= 0.92; } }
+        else { k.v *= tough ? 0.93 : pk === 'water' ? 0.6 : 0.52; if (!tough) k.wob = pk === 'water' ? 0.6 : 0.4; }
+        for (let q = 0; q < 6; q++) kr.fx.push({ x: k.x + (Math.random() - 0.5) * 50, y: k.y - 10 - Math.random() * 30, t: Math.random() * 0.3, txt: KPUD_FX[pk] || '💧' });
+        if (k.me) { if (pk !== 'warp') ksfx.splash(); if (pk !== 'lava' && pk !== 'oil' || tough) kartMsg(KPUD_MSG[pk] || KPUD_MSG.water); } else if (Math.hypot(k.x - kr.me.x, k.y - kr.me.y) < 600) ksfx.splash(); break; } }
     // 선물 상자, 발판
     if (racing) for (const b of kr.boxes) if (!(b.got.get(k) > 0) && Math.hypot(b.x - k.x, b.y - k.y) < 50) { b.got.set(k, 2.5); if (!k.item && k.roll <= 0 && !k.done) kartGetItem(k); else if (k.me && (k.item || k.roll > 0)) kr.fx.push({ x: b.x, y: b.y - 40, t: 0.4, txt: '🎁' }); }
     for (const pi of KPADS) { const p = KS[pi]; if (Math.hypot(p.x - k.x, p.y - k.y) < 60 && k.boost < 0.5) { k.boost = 0.9; k.v = Math.max(k.v, 620); if (k.me) ksfx.pad(); } }
@@ -10530,7 +10637,6 @@ function kartTick(dt) {
     if (kr.multi ? (allDone && kr.endT <= 0) || kr.endT <= -22 : kr.endT <= 0) kartResults();
   }
 }
-const KBRIDGE_SET = new Set(KBRIDGE);
 function kartMeDone() {
   kr.ph = 'done'; kr.endT = 2.6; kr.myPlace = kr.order.indexOf(kr.me) + 1;
   kartMsg(kr.myPlace === 1 ? '🏆 1등!! 우승이다!' : `🏁 결승선 통과! ${kr.myPlace}등!`);
@@ -10540,7 +10646,7 @@ function kartMeDone() {
 function kartResults() {
   if (!kr) return;
   const me = kr.me, rank = kr.karts.slice().sort((a, b) => kScore(b) - kScore(a)), pl = rank.indexOf(me) + 1, t = me.finishT;
-  const pts = (kr.multi ? [30, 18, 10, 6] : [30, 20, 12, 8, 5, 5])[pl - 1] + (kr.multi ? 10 : kr.lv * 5);
+  const pts = (kr.multi ? [35, 22, 14, 9, 6, 5] : [30, 20, 12, 8, 5, 5])[pl - 1] + (kr.multi ? 10 : kr.lv * 5);
   POINTS.pt = POINTS.pt + pts;
   const b = kartBest(), nb = { t: b ? Math.min(b.t, t) : t, p: b ? Math.min(b.p, pl) : pl }, newRec = !b || t < b.t;
   try { localStorage.setItem('tori-kart-best', JSON.stringify(nb)); } catch (e) {}
@@ -10649,30 +10755,30 @@ function renderKart() {
   const t = performance.now() / 1000, vw = innerWidth, vh = innerHeight;
   const z = kr ? Math.max(0.5, Math.min(0.9, vw / 1250, vh / 720)) : 1;
   const cam = kartCam(z), see = (x, y, m = 200) => x > cam.x - m && x < cam.x + cam.w + m && y > cam.y - m && y < cam.y + cam.h + m;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#8fd17a'; ctx.fillRect(0, 0, vw, vh);
+  const TH = kTH(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = TH.g[0]; ctx.fillRect(0, 0, vw, vh);
   ctx.scale(z, z); ctx.translate(-cam.x, -cam.y);
   view = { ox: -cam.x * z, oy: -cam.y * z, s: z };
   // 잔디 무늬
-  ctx.fillStyle = '#9ad985'; for (let gx = Math.floor(cam.x / 200) * 200; gx < cam.x + cam.w; gx += 200) for (let gy = Math.floor(cam.y / 200) * 200; gy < cam.y + cam.h; gy += 200) if (((gx + gy) / 200) % 2 === 0) ctx.fillRect(gx, gy, 200, 200);
+  ctx.fillStyle = TH.g[1]; for (let gx = Math.floor(cam.x / 200) * 200; gx < cam.x + cam.w; gx += 200) for (let gy = Math.floor(cam.y / 200) * 200; gy < cam.y + cam.h; gy += 200) if (((gx + gy) / 200) % 2 === 0) ctx.fillRect(gx, gy, 200, 200);
   // 입구 길과 로비 마당
-  ctx.fillStyle = '#ead6a4'; ctx.fillRect(0, KENTRY_Y - 40, 300, 80); ctx.beginPath(); ctx.ellipse(560, 1650, 420, 520, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = TH.yard; ctx.fillRect(0, KENTRY_Y - 40, 300, 80); ctx.beginPath(); ctx.ellipse(560, 1650, 420, 520, 0, 0, Math.PI * 2); ctx.fill();
   // 호수
-  ctx.beginPath(); ctx.ellipse(KLAKE.x, KLAKE.y, KLAKE.rx, KLAKE.ry, 0, 0, Math.PI * 2); ctx.fillStyle = '#4cc9f0'; ctx.fill(); ink(3); ctx.stroke();
+  if (kLakeOn) { ctx.beginPath(); ctx.ellipse(KLAKE.x, KLAKE.y, KLAKE.rx, KLAKE.ry, 0, 0, Math.PI * 2); ctx.fillStyle = TH.lake; ctx.fill(); ink(3); ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 3; for (let i = 0; i < 8; i++) { const x = KLAKE.x - 220 + i * 60, y = KLAKE.y - 80 + (i % 3) * 60 + Math.sin(t + i) * 5; line(x, y, x + 30, y); }
-  ctx.font = '28px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🦆', KLAKE.x + Math.sin(t * 0.4) * 120, KLAKE.y + 30);
+  ctx.font = '28px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(TH.lakeE, KLAKE.x + Math.sin(t * 0.4) * 120, KLAKE.y + 30); }
   // 언덕 둔덕
   for (const H of KHILLS) { const p = KS[H.c], R = H.w * 22 * 1.25 * H.h + 120; if (!see(p.x, p.y, R)) continue;
-    for (let r = 4; r >= 1; r--) { ctx.beginPath(); ctx.ellipse(p.x, p.y + 20, R * r / 4 + 60, R * r / 4 * 0.7 + 40, 0, 0, Math.PI * 2); ctx.fillStyle = ['#6fbf5e', '#79c768', '#84cf72', '#8fd77d'][4 - r]; ctx.fill(); ctx.strokeStyle = 'rgba(40,90,40,0.18)'; ctx.lineWidth = 3; ctx.stroke(); } }
+    for (let r = 4; r >= 1; r--) { ctx.beginPath(); ctx.ellipse(p.x, p.y + 20, R * r / 4 + 60, R * r / 4 * 0.7 + 40, 0, 0, Math.PI * 2); ctx.fillStyle = TH.hill[4 - r]; ctx.fill(); ctx.strokeStyle = 'rgba(40,90,40,0.18)'; ctx.lineWidth = 3; ctx.stroke(); } }
   // 시냇물
-  if (cam.y + cam.h > 1600) { ctx.beginPath(); for (let y = 1600; y <= KW.h; y += 40) ctx.lineTo(kRiverX(y) - 55, y); for (let y = KW.h; y >= 1600; y -= 40) ctx.lineTo(kRiverX(y) + 55, y); ctx.closePath(); ctx.fillStyle = '#48b5e8'; ctx.fill(); ink(2.5); ctx.stroke();
+  if (kTi === 0 && cam.y + cam.h > 1600) { ctx.beginPath(); for (let y = 1600; y <= KW.h; y += 40) ctx.lineTo(kRiverX(y) - 55, y); for (let y = KW.h; y >= 1600; y -= 40) ctx.lineTo(kRiverX(y) + 55, y); ctx.closePath(); ctx.fillStyle = '#48b5e8'; ctx.fill(); ink(2.5); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 3; for (let i = 0; i < 14; i++) { const y = 1640 + ((i * 97 + t * 60) % 1160); line(kRiverX(y) - 20, y, kRiverX(y) + 14, y); } }
   // 트랙
   const tr = () => { ctx.beginPath(); ctx.moveTo(KS[0].x, KS[0].y); for (const p of KS) ctx.lineTo(p.x, p.y); ctx.closePath(); };
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   tr(); ctx.strokeStyle = INK; ctx.lineWidth = KTW + 26; ctx.stroke();
-  tr(); ctx.strokeStyle = '#fff'; ctx.lineWidth = KTW + 20; ctx.stroke();
-  tr(); ctx.strokeStyle = '#e63946'; ctx.lineWidth = KTW + 20; ctx.setLineDash([30, 30]); ctx.stroke(); ctx.setLineDash([]);
-  tr(); ctx.strokeStyle = '#7a8089'; ctx.lineWidth = KTW; ctx.stroke();
+  tr(); ctx.strokeStyle = TH.curb2; ctx.lineWidth = KTW + 20; ctx.stroke();
+  tr(); ctx.strokeStyle = TH.curb; ctx.lineWidth = KTW + 20; ctx.setLineDash([30, 30]); ctx.stroke(); ctx.setLineDash([]);
+  tr(); ctx.strokeStyle = TH.road; ctx.lineWidth = KTW; ctx.stroke();
   tr(); ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 5; ctx.setLineDash([36, 34]); ctx.stroke(); ctx.setLineDash([]);
   // 언덕 위는 밝게, 오르막/내리막 표시
   for (let i = 0; i < KN; i++) { const h = KEL[i]; if (h < 0.04) continue; const a = KS[i], b = KS[(i + 1) % KN]; if (!see(a.x, a.y)) continue;
@@ -10684,7 +10790,7 @@ function renderKart() {
   for (const H of KHILLS) if (H.jump) { const p = KS[H.c]; if (see(p.x, p.y)) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
     ctx.beginPath(); ctx.rect(-46, -KTW / 2 + 6, 46, KTW - 12); ctx.fillStyle = '#ffd166'; ctx.fill(); ink(2.4); ctx.stroke(); ctx.save(); ctx.clip(); ctx.fillStyle = '#3b2a1e'; for (let k = -KTW; k < KTW; k += 26) { ctx.beginPath(); ctx.moveTo(-46, k); ctx.lineTo(0, k + 22); ctx.lineTo(0, k + 34); ctx.lineTo(-46, k + 12); ctx.fill(); } ctx.restore();
     ctx.rotate(Math.PI / 2); ctx.fillStyle = '#fff'; ctx.font = 'bold 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeText('🦘 점프대', 0, 30); ctx.fillText('🦘 점프대', 0, 30); ctx.restore(); } }
-  for (const P of KPUD) { if (!see(P.x, P.y)) continue; ctx.save(); ctx.translate(P.x, P.y); ctx.rotate(P.a); ctx.beginPath(); ctx.ellipse(0, 0, 52, 34, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(72,149,239,0.85)'; ctx.fill(); ctx.strokeStyle = '#1d4e89'; ctx.lineWidth = 2.5; ctx.stroke();
+  for (const P of KPUD) { if (!see(P.x, P.y)) continue; ctx.save(); ctx.translate(P.x, P.y); ctx.rotate(P.a); const PL = KPUD_LOOK[TH.pud] || KPUD_LOOK.water; ctx.beginPath(); ctx.ellipse(0, 0, 52, 34, 0, 0, Math.PI * 2); ctx.fillStyle = PL[0]; ctx.fill(); ctx.strokeStyle = PL[1]; ctx.lineWidth = 2.5; ctx.stroke(); if (TH.pud === 'lava' || TH.pud === 'warp') { ctx.globalAlpha = 0.5 + Math.sin(t * 5) * 0.3; ellipse(0, 0, 30, 18, TH.pud === 'lava' ? '#ffd166' : '#9bf6ff'); ctx.globalAlpha = 1; }
     for (let r = 0; r < 2; r++) { const ph = (t * 0.7 + r * 0.5) % 1; ctx.beginPath(); ctx.ellipse(0, 0, 10 + ph * 38, 6 + ph * 24, 0, 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${0.7 * (1 - ph)})`; ctx.lineWidth = 2; ctx.stroke(); }
     ellipse(-18, -10, 12, 5, 'rgba(255,255,255,0.55)'); ctx.restore(); }
   if (KBRIDGE.length) { const i0 = KBRIDGE[0], i1 = KBRIDGE[KBRIDGE.length - 1], q = KS[i0]; if (see(q.x, q.y, 400)) {
@@ -10710,7 +10816,7 @@ function renderKart() {
     ctx.fillStyle = '#fff'; ctx.fillRect(-3, -15, 6, 30); ctx.fillRect(-15, -3, 30, 6); ctx.restore(); } });
   // 타이어 더미
   for (const [x, y] of KTIRES) if (see(x, y)) objs.push({ y, draw: () => { for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(x, y - i * 10, 18, 8, 0, 0, Math.PI * 2); ctx.fillStyle = i % 2 ? '#e63946' : '#333'; ctx.fill(); ink(1.6); ctx.stroke(); } } });
-  for (const [x, y, s] of KTREES) if (see(x, y)) objs.push({ y, draw: () => drawTree({ x, y, s }) });
+  for (const [x, y, s] of KTREES) if (see(x, y)) objs.push({ y, draw: () => drawKDeco(TH.deco, x, y, s, t) });
   // 차고
   objs.push({ y: KGARAGE.y, draw: () => { const G = KGARAGE, x0 = G.x - G.w / 2, y0 = G.y - G.h;
     ctx.fillStyle = '#f1faee'; ctx.fillRect(x0, y0, G.w, G.h); ink(3); ctx.strokeRect(x0, y0, G.w, G.h);
@@ -10750,6 +10856,7 @@ function renderKart() {
   objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
   if (!kr && !talk && tori.sayT <= 0) { const tg = nearestTarget(); if (tg) drawPrompt(tg); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  kWeather(t, vw, vh);
   if (kr) kartHUD(t); else drawKartMinimap(false);
 }
 function drawKartMinimap(race) {
