@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.0700';
+window.TORI_BUILD = '2026-12-30.0730';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -341,7 +341,7 @@ window.TORI_BUILD = '2026-12-30.0700';
 <canvas id="game"></canvas>
 <div id="help"><span class="pcHelp">이동: 마우스 클릭 · WASD / 방향키 · 달리기: Shift · 말 걸기: Space 또는 클릭 · 음악: M</span><span class="tHelp">가고 싶은 곳을 톡 누르거나 꾹 누르고 끌어요 · 친구나 건물을 누르면 말 걸기</span></div>
 <button id="musicBtn">🔊 음악</button>
-<div id="onlineBar"><button id="friendsBtn" class="hudBtn">👥 혼자 놀기</button><button id="chatBtn" class="hudBtn">💬 인사</button><button id="charBtn" class="hudBtn">✏️ 내 캐릭터</button><claude-share></claude-share></div>
+<div id="onlineBar"><button id="friendsBtn" class="hudBtn">👥 혼자 놀기</button><button id="chatBtn" class="hudBtn">💬 인사</button><button id="charBtn" class="hudBtn" style="display:none">✏️ 내 캐릭터</button><claude-share></claude-share></div>
 <div id="friendsPanel"></div>
 <div id="chatBar"></div>
 <div id="joy"><div id="knob"></div></div>
@@ -3496,9 +3496,10 @@ function profDelete(id) {
 const profUI = document.createElement('div'); profUI.id = 'profUI'; profUI.className = 'overlay';
 profUI.innerHTML = '<div class="panel" style="max-width:640px"><h2>🗂️ 우리 가족 캐릭터</h2><div class="msg" style="margin-bottom:8px">캐릭터마다 토리포인트, 산 옷, 물고기 바구니, 물고기 도감이 따로 저장돼요. 놀 캐릭터를 골라요!</div>' +
   '<div id="profList" class="scroll" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;max-height:58vh;overflow:auto;margin-bottom:10px"></div>' +
-  '<div class="tools"><button class="btn main" id="profNew">➕ 새 캐릭터 만들기</button><button class="btn" id="profClose">닫기</button></div></div>';
+  '<div class="tools"><button class="btn main" id="profEdit">✏️ 내 캐릭터 고치기</button><button class="btn" id="profNew">➕ 새 캐릭터 만들기</button><button class="btn" id="profClose">닫기</button></div></div>';
 document.body.appendChild(profUI);
 document.getElementById('profNew').onclick = () => profNew();
+document.getElementById('profEdit').onclick = () => { closeAllUI(); openCharUI(); };
 document.getElementById('profClose').onclick = () => closeAllUI();
 function openProfiles() {
   const s = profStore(), list = document.getElementById('profList'); list.innerHTML = '';
@@ -3516,7 +3517,7 @@ function openProfiles() {
     const tx = document.createElement('div'); tx.innerHTML = `${cur ? '⭐ 지금 노는 중<br>' : ''}${c ? cleanName(c.n) : '아직 안 만들었어요'}<br><span style="color:#e76f51">💰 ${I.pt}P</span><br><span style="font-weight:normal;font-size:11px">👕 산 물건 ${I.owned} · 📘 도감 ${I.dex}종</span>`; d.appendChild(tx);
     const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:4px;justify-content:center;margin-top:6px;flex-wrap:wrap';
     const b1 = document.createElement('button'); b1.className = 'btn' + (cur ? '' : ' main'); b1.style.cssText = 'padding:4px 10px;font-size:13px';
-    b1.textContent = cur ? '✏️ 꾸미기' : '▶ 이 캐릭터로'; b1.onclick = () => { if (cur) { closeAllUI(); openCharUI(); } else profSwitch(p.id); }; row.appendChild(b1);
+    b1.textContent = cur ? '✏️ 고치기' : '▶ 이 캐릭터로'; b1.onclick = () => { if (cur) { closeAllUI(); openCharUI(); } else profSwitch(p.id); }; row.appendChild(b1);
     if (!cur) { const b2 = document.createElement('button'); b2.className = 'btn'; b2.style.cssText = 'padding:4px 8px;font-size:13px'; b2.textContent = '🗑️'; b2.setAttribute('aria-label', '지우기'); b2.onclick = () => profDelete(p.id); row.appendChild(b2); }
     d.appendChild(row); list.appendChild(d);
   }
