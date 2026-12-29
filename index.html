@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.0600';
+window.TORI_BUILD = '2026-12-30.0700';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -101,7 +101,7 @@ window.TORI_BUILD = '2026-12-30.0600';
     position: fixed; left: 14px; top: 14px; background: rgba(255,248,231,.92);
     border: 3px solid #c9a46a; border-radius: 14px; padding: 8px 12px; font-size: 13px; color: #6b4a2b;
   }
-  #goal {
+  #goal { pointer-events: none;
     position: fixed; left: 50%; top: 14px; transform: translateX(-50%);
     background: #f2a541; color: #fff; font-weight: bold; font-size: 15px;
     border: 3px solid #fffaf0; border-radius: 16px; padding: 6px 16px; box-shadow: 0 3px 0 #c9842c;
@@ -4359,6 +4359,7 @@ function stepMoveTo(dt) {
   const t = moveTo.target;
   if (t && t.kind === 'npc' && !t.hit) { moveTo.x = t.x; moveTo.y = t.y; }
   if (t && nearestTarget() === t) { moveTo = null; doAction(); return; }
+  if (t && t.action && t.kind !== 'npc' && Math.hypot(t.x - tori.x, t.y - tori.y) < Math.min(t.range || 60, 70)) { moveTo = null; t.action(); return; } // 누른 곳에 도착하면 옆에 다른 게 있어도 그걸 해요
   if (moveTo.detour) {   // 장애물을 비켜 가는 중
     moveTo.detour.t -= dt;
     if (moveTo.detour.t <= 0 || Math.hypot(moveTo.detour.x - tori.x, moveTo.detour.y - tori.y) < 8) { moveTo.detour = null; moveTo.lastD = Infinity; }
@@ -9214,13 +9215,15 @@ let islDance = 0;
 function onIsland(x, y, pad = 0) { return ((x - ISL.x) / (ISL.rx + pad)) ** 2 + ((y - ISL.y) / (ISL.ry + pad * 0.7)) ** 2 < 1; }
 function seaTargetsNow() {
   if (seaBoat) return [
-    { kind: 'door', name: '코코섬 부두', x: ISL_DOCK.x, y: ISL_DOCK.y + 60, range: 130, promptH: 70, label: '🏝️ Space 코코섬에 내리기', action: () => seaLand(true) },
+    { kind: 'door', name: '코코섬 부두', x: ISL_DOCK.x, y: ISL_DOCK.y + 60, range: 190, promptH: 70, label: '🏝️ Space 코코섬에 내리기', action: () => seaLand(true),
+      hit: (x, y) => Math.abs(x - ISL_DOCK.x) < 150 && y > ISL.y + ISL.ry - 90 && y < ISL_DOCK.y + 140 },
     { kind: 'door', name: '바닷가 부두', x: SEA_HOME.x, y: SEA_HOME.y, range: 150, promptH: 70, label: '🏖️ Space 바닷가로 돌아가기', action: () => exitSea() },
     { kind: 'furn', name: '물고기 도감', x: SEA_HOME.x + 220, y: SEA_HOME.y - 20, range: 120, promptH: 110, label: '📘 Space 물고기 도감 보기', action: () => openDex() },
   ];
   return [
     ...islFolk,
-    { kind: 'door', name: '배', x: ISL_DOCK.x, y: ISL_DOCK.y - 10, range: 80, promptH: 70, label: '⛵ Space 배 타고 바다로', action: () => seaLand(false) },
+    { kind: 'door', name: '배', x: ISL_DOCK.x, y: ISL_DOCK.y - 10, range: 150, promptH: 70, label: '⛵ Space 배 타고 바다로', action: () => seaLand(false),
+      hit: (x, y) => (x > ISL_DOCK.x - 50 && x < ISL_DOCK.x + 150 && y > ISL_DOCK.y - 60 && y < ISL_DOCK.y + 90) },
     { kind: 'furn', name: '큰북', x: ISL_DRUM.x, y: ISL_DRUM.y + 16, range: 70, promptH: 70, label: '🥁 Space 북 장단 놀이 (다 같이 춤!)',
       action: () => { openPlay('islDrum'); islDance = 4; return; tori.hop = 1; tori.say = '둥! 둥! 두둥둥! 🥁'; tori.sayT = 2; try { const t0 = music.ac.currentTime + 0.02; [0, 0.25, 0.5, 0.62, 0.75, 1.0, 1.25, 1.37, 1.5].forEach((d, i) => bassNote(i % 3 === 2 ? 43 : 36, t0 + d)); } catch (e) {} } },
     { kind: 'furn', name: '코코넛 나무', x: ISL_COCO.x, y: ISL_COCO.y + 10, range: 70, promptH: 150, label: '🥥 Space 코코넛 받기 놀이',
@@ -9631,6 +9634,7 @@ const ishopTargets = [
   { kind: 'furn', name: '꾸미기 바구니', x: 250, y: 560, range: 85, promptH: 70, label: '🐚 Space 섬 꾸미기 사기', action: () => openDress('a', 'isl'), hit: (x, y) => x > 160 && x < 340 && y > 500 && y < 600 },
   { kind: 'furn', name: '거울', x: 760, y: 560, range: 70, promptH: 120, label: '🪞 Space 내 옷 갈아입기', action: () => openDress(), hit: (x, y) => x > 720 && x < 800 && y > 440 && y < 580 },
   { kind: 'door', name: '문', x: 500, y: 610, range: 70, promptH: 50, label: '🚪 Space 나가기', action: () => exitIslShop() },
+  { kind: 'furn', name: '물고기 바구니', x: 660, y: 510, range: 70, promptH: 60, label: '🐟 Space 물고기를 포인트로 바꾸기', action: () => openFishSell(), hit: (x, y) => x > 620 && x < 700 && y > 470 && y < 530 },
 ];
 function blockedInIslShop(x, y) {
   if (x > 300 && x < 700 && y > 420 && y < 482) return true;         // 계산대
@@ -9683,6 +9687,7 @@ function renderIslShop() {
   sh.forEach((si, k) => { const x = 800 + (k % 2) * 80, y = 130 + Math.floor(k / 2) * 70; const sv = curShoe; curShoe = OUTFIT.s[si]; ctx.save(); ctx.translate(x, y + 14); ctx.scale(2, 2); shoeStyled(-6, 0, 1); shoeStyled(6, 0, 1); ctx.restore(); curShoe = sv; priceTag(x, y + 34, OUTFIT.s[si].p); });
   ctx.font = '22px sans-serif'; ctx.fillText('🥥', 800, 266); ctx.fillText('🐚', 880, 266);
   const objs = [];
+  objs.push({ y: 520, draw: () => { const bx = 660, by = 512; ctx.beginPath(); ctx.ellipse(bx, by + 4, 30, 8, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fill(); ctx.beginPath(); ctx.moveTo(bx - 28, by - 22); ctx.lineTo(bx + 28, by - 22); ctx.lineTo(bx + 22, by + 2); ctx.lineTo(bx - 22, by + 2); ctx.closePath(); ctx.fillStyle = '#d4a373'; ctx.fill(); ink(2); ctx.stroke(); ctx.strokeStyle = '#9c6644'; ctx.lineWidth = 1.5; for (let k = -18; k <= 18; k += 9) line(bx + k, by - 20, bx + k * 0.8, by); ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🐟', bx - 8, by - 24); ctx.fillText('🐠', bx + 10, by - 28); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(bx - 34, by + 8, 68, 18, 9); ctx.fill(); ink(1.5); ctx.stroke(); ctx.fillStyle = '#3b2a1e'; ctx.font = 'bold 11px "Malgun Gothic", sans-serif'; ctx.fillText('물고기→P', bx, by + 21); } });
   ishopMannequins.forEach((m, i) => objs.push({ y: m.y, draw: () => { ctx.fillStyle = '#7f5539'; ctx.fillRect(m.x - 30, m.y - 2, 60, 8); drawTori(m); priceTag(m.x, m.y + 18, OUTFIT.c[m.fit.c].p); } }));
   // 계산대 (야자 줄기)
   objs.push({ y: 482, draw: () => { ctx.beginPath(); ctx.roundRect(300, 430, 400, 52, 8); ctx.fillStyle = '#9c6644'; ctx.fill(); ink(2.2); ctx.stroke(); ctx.strokeStyle = '#7f5539'; ctx.lineWidth = 2; for (let x = 320; x < 700; x += 20) line(x, 434, x, 478);
@@ -10056,6 +10061,7 @@ function tmSpawnOne(water) {
     if (scene === 'sea') { seaBoat = water; const bad = blockedInSea(x, y) || (!water && !onIsland(x, y, -40)); seaBoat = sb; if (bad) continue; }
     else if (bl && bl(x, y)) continue;
     if (Math.hypot(x - tori.x, y - tori.y) < 260) continue;
+    if (scene === 'sea' && Math.hypot(x - ISL_DOCK.x, y - ISL_DOCK.y) < 230) continue; // 부두 앞은 비워 둬요
     const hab = tmHabNow(water); if (!hab) return null; const p = tmPick(hab);
     return { ...p, x, y, tx: x, ty: y, wait: Math.random() * 3, water: scene === 'sea' && water, ph: Math.random() * 6, face: 1 };
   }
@@ -10839,9 +10845,10 @@ const fishUI = document.createElement('div');
 fishUI.id = 'fishUI'; fishUI.className = 'overlay';
 fishUI.innerHTML = '<div class="panel" style="max-width:420px"><h2>🐟 고기집 요리사</h2><div id="fishSay" class="msg" style="margin-bottom:10px"></div><div id="fishList" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px"></div><div id="fishTotal" class="msg" style="font-weight:bold"></div><div class="tools"><button class="btn" id="fishClose">닫기</button><button class="btn main" id="fishGive">🧺 모두 주고 포인트 받기</button></div></div>';
 document.body.appendChild(fishUI);
-function fishPrice(nm) { const f = FISHES.find(ff => ff[1] === nm); return f && nm !== '낡은 장화' ? f[2] : 0; }
+function fishPrice(nm) { if (nm === '낡은 장화' || nm.includes('놓아줬')) return 0; const f = FISHES.find(ff => ff[1] === nm); if (f) return f[2]; const q = typeof SEA_F !== 'undefined' && SEA_F.find(ff => ff.n === nm); return q ? q.p : 0; }
 function openFishSell() {
   const bag = POINTS.bag(), names = Object.keys(bag).filter(k => bag[k] > 0 && fishPrice(k));
+  fishUI.querySelector('h2').textContent = scene === 'hatshop' ? '🐟 물고기 바구니 (모자 가게)' : scene === 'islshop' ? '🐟 물고기 바구니 (코코섬 가게)' : '🐟 고기집 요리사';
   const list = document.getElementById('fishList'); list.innerHTML = '';
   let total = 0;
   for (const nm of names) {
@@ -10851,7 +10858,7 @@ function openFishSell() {
     d.innerHTML = `<div style="font-size:30px">${f[0]}</div>${nm} ×${n}<br><span style="color:#e76f51">${p}P</span>`;
     list.appendChild(d);
   }
-  document.getElementById('fishSay').textContent = names.length ? '우와, 싱싱한 물고기네! 맛있게 구워서 마을 사람들한테 나눠 줄게. 고마워! 🔥' : '바구니가 비어 있구나! 바닷가 부두에서 낚시를 하고 물고기를 가져다주렴. 🎣';
+  document.getElementById('fishSay').textContent = names.length ? (scene === 'village' ? '우와, 싱싱한 물고기네! 맛있게 구워서 마을 사람들한테 나눠 줄게. 고마워! 🔥' : '싱싱한 물고기네요! 토리포인트로 바꿔 줄게요. 바로 옷이랑 모자를 살 수 있어요! 🛍️') : '바구니가 비어 있구나! 바닷가 부두에서 낚시를 하고 물고기를 가져다주렴. 🎣';
   document.getElementById('fishTotal').textContent = `💰 지금 내 토리포인트: ${POINTS.pt}P` + (total ? `  →  받을 포인트: +${total}P` : '');
   const gv = document.getElementById('fishGive'); gv.style.display = total ? '' : 'none';
   gv.onclick = () => {
@@ -10877,6 +10884,7 @@ const hatTargets = [
   { kind: 'furn', name: '꾸미기 진열장', x: 710, y: 525, range: 80, promptH: 70, label: '🕶️ Space 꾸미기 사기', action: () => openDress('a', true), hit: (x, y) => x > HAT_CASE.x1 && x < HAT_CASE.x2 && y > HAT_CASE.y1 - 70 && y < HAT_CASE.y2 + 10 },
   { kind: 'furn', name: '거울', x: 675, y: 345, range: 55, promptH: 50, label: '🪞 Space 내 옷 갈아입기', action: () => openDress(), hit: (x, y) => x > 625 && x < 725 && y > 80 && y < 360 },
   { kind: 'door', name: '문', x: 930, y: 345, range: 60, promptH: 60, label: '🚪 Space 나가기', action: () => exitHatShop(), hit: (x, y) => x > 880 && y > 120 && y < 360 },
+  { kind: 'furn', name: '물고기 바구니', x: 345, y: 560, range: 70, promptH: 60, label: '🐟 Space 물고기를 포인트로 바꾸기', action: () => openFishSell(), hit: (x, y) => x > 310 && x < 380 && y > 500 && y < 575 },
 ];
 function blockedInHat(x, y) {
   if (x > 330 && x < 600 && y < 385) return true;
@@ -10955,13 +10963,14 @@ function renderHatShop() {
   ctx.beginPath(); ctx.roundRect(745, 90, 120, 100, 12); ctx.fillStyle = '#fff8e1'; ctx.fill(); ink(2.2); ctx.stroke();
   ctx.fillStyle = '#6b4a2b'; ctx.font = 'bold 13px "Malgun Gothic", sans-serif'; ctx.fillText('내 토리포인트', 805, 115);
   ctx.fillStyle = '#e76f51'; ctx.font = 'bold 26px sans-serif'; ctx.fillText(`💰${POINTS.pt}`, 805, 152);
-  ctx.fillStyle = '#6b4a2b'; ctx.font = '11px "Malgun Gothic", sans-serif'; ctx.fillText('🐟 고기집에서 모아요', 805, 178);
+  ctx.fillStyle = '#6b4a2b'; ctx.font = '11px "Malgun Gothic", sans-serif'; ctx.fillText('🐟 물고기 바구니에서 바꿔요', 805, 178);
   // 반짝이
   for (let k = 0; k < 6; k++) { const a = t + k; ctx.fillStyle = `rgba(255,143,163,${0.4 + Math.sin(a * 2) * 0.3})`; ctx.font = '14px sans-serif'; ctx.fillText('✦', 60 + k * 150, 62 + Math.sin(a) * 4); }
   // 문
   ctx.beginPath(); ctx.roundRect(890, 120, 90, 182, [8, 8, 0, 0]); ctx.fillStyle = '#ff8fa3'; ctx.fill(); ink(3); ctx.stroke();
   ctx.beginPath(); ctx.arc(935, 175, 24, 0, Math.PI * 2); ctx.fillStyle = '#dff3ff'; ctx.fill(); ink(2); ctx.stroke(); ellipse(968, 220, 5, 5, '#ffd166');
   const objs = [];
+  objs.push({ y: 560, draw: () => { const bx = 345, by = 555; ctx.beginPath(); ctx.ellipse(bx, by + 4, 30, 8, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fill(); ctx.beginPath(); ctx.moveTo(bx - 28, by - 22); ctx.lineTo(bx + 28, by - 22); ctx.lineTo(bx + 22, by + 2); ctx.lineTo(bx - 22, by + 2); ctx.closePath(); ctx.fillStyle = '#d4a373'; ctx.fill(); ink(2); ctx.stroke(); ctx.strokeStyle = '#9c6644'; ctx.lineWidth = 1.5; for (let k = -18; k <= 18; k += 9) line(bx + k, by - 20, bx + k * 0.8, by); ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🐟', bx - 8, by - 24); ctx.fillText('🐠', bx + 10, by - 28); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(bx - 34, by + 8, 68, 18, 9); ctx.fill(); ink(1.5); ctx.stroke(); ctx.fillStyle = '#3b2a1e'; ctx.font = 'bold 11px "Malgun Gothic", sans-serif'; ctx.fillText('물고기→P', bx, by + 21); } });
   for (const m of mannequins) objs.push({ y: m.y, draw: () => { ctx.strokeStyle = '#9c6644'; ctx.lineWidth = 3; line(m.x, m.y, m.x, m.y + 8); ellipse(m.x, m.y + 8, 16, 4, '#9c6644'); drawTori(m); priceTag(m.x, m.y + 22, OUTFIT.c[m.fit.c].p); } });
   objs.push({ y: HAT_COUNTER.y2, draw: () => {
     const d = HAT_COUNTER; ellipse((d.x1 + d.x2) / 2, d.y2 + 4, (d.x2 - d.x1) / 2 + 6, 8, 'rgba(0,0,0,0.15)');
