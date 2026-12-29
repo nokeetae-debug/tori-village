@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.1230';
+window.TORI_BUILD = '2026-12-30.1300';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -1132,6 +1132,11 @@ function drawFitAcc(fit, G) {
 
 
 // ---------- 모자 가게 최신 유행 (토리포인트로 사요) ----------
+const OUTFIT_PRICE = { '보라 후드티': 120, '발레 튜튜': 160, '축구 유니폼': 180, '멋쟁이 턱시도': 250, '색동 한복': 320, '야구 모자': 90, '베레모': 120, '고양이 귀': 150, '토끼 귀': 180, '해적 모자': 230,
+  '아이스크림': 70, '진주 목걸이': 110, '하트 안경': 140, '곰돌이 인형': 170, '무지개 우산': 230,
+  '풀잎 치마': 130, '꽃무늬 섬 셔츠': 160, '파도무늬 두르개': 190, '조개 장식 조끼': 240, '꽃 화관': 100, '야자잎 모자': 130, '코코넛 모자': 150, '물고기 모자': 210,
+  '나무 샌들': 80, '조개 샌들': 120, '꽃 발찌': 110, '꽃목걸이': 90, '조개 목걸이': 120, '작은 섬 북': 160, '앵무새 친구': 240 };
+setTimeout(() => { for (const L of Object.values(OUTFIT)) for (const o of L) if (OUTFIT_PRICE[o.n] != null && o.p != null) o.p = OUTFIT_PRICE[o.n]; }, 0);   // 포인트 균형
 OUTFIT.c.push({ n: '보라 후드티', k: 'hoodie', col: '#9d4edd', p: 80 }, { n: '발레 튜튜', k: 'tutu', col: '#ffafcc', p: 100 }, { n: '축구 유니폼', k: 'soccer', col: '#1d4ed8', p: 120 },
   { n: '멋쟁이 턱시도', k: 'tux', col: '#22223b', p: 150 }, { n: '색동 한복', k: 'hanbok', col: '#ff4d6d', p: 200 });
 OUTFIT.h.push({ n: '야구 모자', k: 'cap', col: '#e63946', p: 60 }, { n: '베레모', k: 'beret', col: '#9d0208', p: 80 }, { n: '고양이 귀', k: 'cat', p: 100 },
@@ -6837,12 +6842,26 @@ const tone = (m, v = 0.18, dt = 0) => { if (music.ac && music.on) pluck(m, music
 function aptBest(key) { try { return Number(localStorage.getItem('tori-best-' + key)) || 0; } catch (e) { return 0; } }
 function aptEnd(score, unit, line) {
   const key = play.key, best = aptBest(key), a = play.a;
+  play.perf = score <= 0 ? 0.3 : best > 0 ? Math.max(0.6, Math.min(1.4, score / best)) : 1; play.nb = score > best && best > 0;
   a.score = score; a.unit = unit; a.line = line; a.newBest = score > best; a.best = Math.max(best, score);
   if (a.newBest) { try { localStorage.setItem('tori-best-' + key, String(score)); } catch (e) {} jingle(); }
   play.phase = 'over';
   playMsg.textContent = `${a.newBest ? '🏆 새 기록! ' : ''}${score}${unit} (최고 ${a.best}${unit})`;
   playStartBtn.style.display = ''; playStartBtn.textContent = '🔁 다시 하기';
 }
+// ----- 놀이 보상: 논 시간과 잘한 만큼 토리포인트 (1분에 약 25~35P) -----
+const PLAY_NOPAY = ['fish', 'seafish', 'islDrum', 'coco'];   // 물고기를 주거나 따로 선물을 주는 놀이
+setInterval(() => {
+  if (!play) return; const now = performance.now();
+  if (play.phase === 'go' && !play.goT) { play.goT = now; play.paid = false; }
+  if (play.phase === 'over' && play.goT && !play.paid) { play.paid = true;
+    const secs = Math.min(150, (now - play.goT) / 1000); play.goT = 0;
+    if (PLAY_NOPAY.includes(play.key)) return;
+    let p = play.fixed != null ? play.fixed : secs < 12 ? 0 : Math.round(secs * 0.45 * (play.perf != null ? play.perf : 1)) + (play.nb ? 10 : 0);
+    play.fixed = null; play.perf = null; play.nb = false;
+    if (p > 0) { POINTS.pt = POINTS.pt + p; const msg = `${play.study ? '📚 공부 보상' : '🎮 놀이 보상'}! 토리포인트 +${p}P (모두 ${POINTS.pt}P)`; setTimeout(() => toast(msg), 600); }
+  }
+}, 250);
 function aptOverDraw() {
   const a = play.a;
   pg.fillStyle = 'rgba(255,255,255,0.7)'; pg.fillRect(0, 0, PW, PH);
@@ -7655,6 +7674,7 @@ function quizNext(i, a) {
   a.n++; a.fb = null;
   if (a.n >= QN) {
     const s = a.ok, pts = s * DIFF[a.d].pts, rec = recordSchool(i, pts, a.d);
+    play.fixed = s * [3, 5, 8][a.d] + (s >= QN ? 10 : 0); play.study = true;   // 공부 보상: 맞힌 문제마다 (쉬움 3 · 보통 5 · 어려움 8P), 다 맞히면 +10
     const top = schoolTop(i), onBoard = rec && top.some(t => t.me && t.s === pts);
     aptEnd(pts, '점', `${DIFF[a.d].icon} ${DIFF[a.d].name} · ${QN}문제 중 ${s}개! ` + (onBoard ? '🏆 칠판에 이름이 올라갔어요!' : s >= 9 ? '💯 척척박사!' : s >= 6 ? '👏 잘했어요!' : '😊 다시 해 봐요!'));
     return;
@@ -9879,10 +9899,10 @@ function tmMoveInfo(mv) { const f = mv.fx, c = mv.c ? ` ${Math.round(mv.c * 100)
 const tmNeed = lv => lv * 12 + 10;
 function tmEff(aty, dty) { if (aty === 'normal') return 1; if (TM_T[aty].s.includes(dty)) return 2; if (TM_T[dty].s.includes(aty)) return 0.5; return 1; }
 // ----- 악세서리 -----
-const TM_ACC = { ribbon: { n: '리본', p: 30, e: '🎀' }, flower: { n: '꽃 핀', p: 40, e: '🌸' }, scarf: { n: '목도리', p: 50, e: '🧣' }, glasses: { n: '선글라스', p: 60, e: '🕶️' },
-  hat: { n: '꼬마 모자', p: 70, e: '🎩' }, crown: { n: '왕관', p: 100, e: '👑' }, sparkle: { n: '반짝반짝 빛', p: 120, e: '✨' },
-  heart: { n: '하트 핀', p: 35, e: '💗' }, star: { n: '별 핀', p: 45, e: '⭐' }, bowtie: { n: '나비넥타이', p: 55, e: '🎀' }, bell: { n: '방울 목걸이', p: 60, e: '🔔' }, leaf: { n: '나뭇잎 모자', p: 65, e: '🍃' },
-  phones: { n: '헤드폰', p: 80, e: '🎧' }, wreath: { n: '꽃 화관', p: 90, e: '💐' }, witch: { n: '마법사 모자', p: 110, e: '🧙' }, halo: { n: '천사 고리', p: 140, e: '😇' }, rainbow: { n: '무지개 빛', p: 160, e: '🌈' } };
+const TM_ACC = { ribbon: { n: '리본', p: 40, e: '🎀' }, flower: { n: '꽃 핀', p: 50, e: '🌸' }, scarf: { n: '목도리', p: 70, e: '🧣' }, glasses: { n: '선글라스', p: 80, e: '🕶️' },
+  hat: { n: '꼬마 모자', p: 90, e: '🎩' }, crown: { n: '왕관', p: 150, e: '👑' }, sparkle: { n: '반짝반짝 빛', p: 180, e: '✨' },
+  heart: { n: '하트 핀', p: 45, e: '💗' }, star: { n: '별 핀', p: 55, e: '⭐' }, bowtie: { n: '나비넥타이', p: 70, e: '🎀' }, bell: { n: '방울 목걸이', p: 80, e: '🔔' }, leaf: { n: '나뭇잎 모자', p: 85, e: '🍃' },
+  phones: { n: '헤드폰', p: 110, e: '🎧' }, wreath: { n: '꽃 화관', p: 120, e: '💐' }, witch: { n: '마법사 모자', p: 150, e: '🧙' }, halo: { n: '천사 고리', p: 200, e: '😇' }, rainbow: { n: '무지개 빛', p: 240, e: '🌈' } };
 const TM_ITEMS = {
   cap: { n: '캡슐', e: '🔴', p: 10, d: '야생 토리몬을 잡아요', cat: 'cap', m: 1 }, cap2: { n: '슈퍼 캡슐', e: '🔵', p: 25, d: '더 잘 잡혀요 (×1.6)', cat: 'cap', m: 1.6 }, cap3: { n: '골드 캡슐', e: '🟡', p: 60, d: '아주 잘 잡혀요 (×2.5)', cat: 'cap', m: 2.5 },
   potion: { n: '회복 물약', e: '🧪', p: 20, d: '대전 중 체력 50% 회복', cat: 'bt' }, apot: { n: '공격 물약', e: '⚗️', p: 30, d: '대전 중 공격력이 크게 올라요 (×1.5)', cat: 'bt' },
