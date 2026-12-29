@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.1200';
+window.TORI_BUILD = '2026-12-30.1230';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -261,6 +261,14 @@ window.TORI_BUILD = '2026-12-30.1200';
     border: 3px solid #c9a46a; border-radius: 14px; padding: 6px 12px; box-shadow: 0 3px 0 #a88350; }
   .hudBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #a88350; }
   @media (max-width: 1150px) { #goal { top: 64px; font-size: 14px; } }
+  @media (max-width: 599px) {
+    #onlineBar { left: 6px; top: 8px; gap: 4px; right: 54px; flex-wrap: nowrap; --claude-height: 32px; --claude-radius: 12px; }
+    #onlineBar > * { flex-shrink: 0; }
+    .hudBtn { font-size: 13px; padding: 5px 8px; white-space: nowrap; border-width: 2px; }
+    #musicBtn { right: 6px; top: 8px; padding: 5px 8px; font-size: 14px; border-width: 2px; }
+    #goal { top: 52px; font-size: 13px; padding: 5px 12px; max-width: 92vw; }
+    #friendsPanel { top: 50px; }
+  }
   #friendsPanel { position: fixed; left: 14px; top: 62px; z-index: 6; display: none; min-width: 200px; max-width: 70vw; max-height: 60vh; overflow: auto;
     background: #fffaf0; border: 3px solid #c9a46a; border-radius: 16px; padding: 10px 14px; color: #4a3423; font-size: 14px; line-height: 1.7; box-shadow: 0 3px 0 #a88350; }
   #friendsPanel.show { display: block; }
@@ -2320,12 +2328,14 @@ function jingle() {
 function setMusic(on) {
   music.on = on;
   try { localStorage.setItem('tori-music', on ? 'on' : 'off'); } catch (e) {}
-  document.getElementById('musicBtn').textContent = on ? '🔊 음악' : '🔇 음악';
+  document.getElementById('musicBtn').textContent = (on ? '🔊' : '🔇') + (innerWidth < 600 ? '' : ' 음악');
   if (music.ac) music.master.gain.setTargetAtTime(on ? 0.45 : 0, music.ac.currentTime, 0.2);
   if (on) startMusic();
   if (silentTag) { if (on) silentTag.play().catch(() => {}); else silentTag.pause(); }
 }
-document.getElementById('musicBtn').textContent = music.on ? '🔊 음악' : '🔇 음악';
+document.getElementById('musicBtn').textContent = (music.on ? '🔊' : '🔇') + (innerWidth < 600 ? '' : ' 음악');
+{ const fitBar = () => { const c = document.getElementById('chatBtn'); if (c) c.textContent = innerWidth < 400 ? '💬' : '💬 인사'; const m = document.getElementById('musicBtn'); if (m) m.textContent = (music.on ? '🔊' : '🔇') + (innerWidth < 600 ? '' : ' 음악'); };
+  fitBar(); addEventListener('resize', fitBar); }
 document.getElementById('musicBtn').addEventListener('click', e => { startMusic(); setMusic(!music.on); e.currentTarget.blur(); });
 // 브라우저는 처음 키나 클릭이 있어야 소리를 낼 수 있어요
 addEventListener('keydown', e => { startMusic(); if (e.code === 'KeyM' && !(e.target && e.target.tagName === 'INPUT')) setMusic(!music.on); });
@@ -4068,7 +4078,7 @@ const friendsPanel = document.getElementById('friendsPanel');
 
 function updateFriendsUI() {
   const here = [...others.values()];
-  friendsBtn.textContent = room ? `👥 ${here.length + 1}명 접속 중` : '👥 혼자 놀기';
+  friendsBtn.textContent = innerWidth < 600 ? (room ? `👥 ${here.length + 1}명` : '👥 혼자') : room ? `👥 ${here.length + 1}명 접속 중` : '👥 혼자 놀기';
   if (!friendsPanel.classList.contains('show')) return;
   friendsPanel.innerHTML = '';
   const h = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; friendsPanel.appendChild(e); return e; };
