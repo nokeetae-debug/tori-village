@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-29.1800';
+window.TORI_BUILD = '2026-12-29.1900';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -3452,7 +3452,7 @@ document.getElementById('charGo').onclick = () => {
 document.getElementById('charBtn').onclick = e => { e.currentTarget.blur(); if (!uiOpen && !talk) openCharUI(); };
 // ----- 🗂️ 캐릭터 보관함: 캐릭터마다 포인트·옷·바구니·도감을 따로 저장해요 -----
 const PROF_KEYS = ['tori-char', 'tori-pt', 'tori-owned', 'tori-fishbag', 'tori-seadex', 'tori-isl-gift', 'tori-kart-type', 'tori-tkd-lv'];
-const PROF_MAX = 8;
+const PROF_MAX = 20;
 let profIsNew = false; try { profIsNew = sessionStorage.getItem('tori-newchar') === '1'; sessionStorage.removeItem('tori-newchar'); } catch (e) {}
 function profStore() {
   let s = null; try { s = JSON.parse(localStorage.getItem('tori-profiles') || 'null'); } catch (e) {}
@@ -3489,7 +3489,7 @@ function profDelete(id) {
   profSnap(s); s.list = s.list.filter(q => q.id !== id); profSave(s); openProfiles();
 }
 const profUI = document.createElement('div'); profUI.id = 'profUI'; profUI.className = 'overlay';
-profUI.innerHTML = '<div class="panel" style="max-width:640px"><h2>🗂️ 내 캐릭터 보관함</h2><div class="msg" style="margin-bottom:8px">캐릭터마다 토리포인트, 산 옷, 물고기 바구니, 물고기 도감이 따로 저장돼요. 놀 캐릭터를 골라요!</div>' +
+profUI.innerHTML = '<div class="panel" style="max-width:640px"><h2>🗂️ 우리 가족 캐릭터</h2><div class="msg" style="margin-bottom:8px">캐릭터마다 토리포인트, 산 옷, 물고기 바구니, 물고기 도감이 따로 저장돼요. 놀 캐릭터를 골라요!</div>' +
   '<div id="profList" class="scroll" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;max-height:58vh;overflow:auto;margin-bottom:10px"></div>' +
   '<div class="tools"><button class="btn main" id="profNew">➕ 새 캐릭터 만들기</button><button class="btn" id="profClose">닫기</button></div></div>';
 document.body.appendChild(profUI);
@@ -3522,7 +3522,7 @@ function openProfiles() {
   bar.insertBefore(bt, document.getElementById('charBtn').nextSibling); bt.onclick = e => { e.currentTarget.blur(); if (!uiOpen && !talk) openProfiles(); };
   const tools = document.querySelector('#charUI .tools'), b2 = document.createElement('button'); b2.className = 'btn'; b2.id = 'charProf'; b2.textContent = '🗂️ 저장한 캐릭터';
   tools.appendChild(b2); b2.onclick = () => { afterChar = null; closeAllUI(); openProfiles(); }; }
-// ----- ☁️ 캐릭터 열쇠 코드: 어느 기기에서든 같은 캐릭터로 이어서 놀아요 -----
+// ----- ☁️ Firebase 저장: 어느 기기에서든 같은 캐릭터로 이어서 놀아요 (캐릭터마다 저장 번호) -----
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const fmtCode = c => c ? c.replace(/(.{4})(.{4})(.{2})/, '$1-$2-$3') : '';
 const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/[O0]/g, 'Q').replace(/[I1]/g, 'J').slice(0, 10);
@@ -3555,33 +3555,49 @@ async function cloudCheck() {   // 다른 기기에서 더 새로 놀았으면 �
   } catch (e) { cloudState = 'off'; }
   cloudBadge();
 }
-async function cloudImport(raw) {
-  const code = normCode(raw); const msg = document.getElementById('profCodeMsg');
-  if (code.length !== 10) { msg.textContent = '열쇠 코드는 10글자예요 (예: ABCD-EFGH-JK)'; return; }
-  const s = profStore(); const have = s.list.find(p => p.code === code); if (have) { profSwitch(have.id); return; }
-  const ref = cloudDoc(code); if (!ref) { msg.textContent = '아직 인터넷에 연결되지 않았어요. 잠시 뒤에 다시 해 봐요.'; return; }
-  msg.textContent = '☁️ 찾는 중…';
-  try { const got = await ref.get(); const v = got.exists ? got.data() : null;
-    if (!v || !v.d) { msg.textContent = '그 코드의 캐릭터가 없어요. 글자를 다시 확인해 봐요!'; return; }
-    if (s.list.length >= PROF_MAX) { msg.textContent = `캐릭터가 ${PROF_MAX}명이라 꽉 찼어요. 하나를 지우고 불러와요.`; return; }
-    profSnap(s); const id = 'p' + Date.now().toString(36); s.list.push({ id, data: v.d, code, sync: Number(v.at) || Date.now(), at: Date.now() }); s.cur = id; profApply(v.d); profSave(s);
-    try { sessionStorage.setItem('tori-cloud-pull', String(v.at)); } catch (e) {}
-    toast(`☁️ '${cleanName(v.n) || '캐릭터'}'를 불러왔어요!`); setTimeout(() => location.reload(), 500);
-  } catch (e) { msg.textContent = '불러오지 못했어요. 클라우드 저장이 아직 준비 안 됐을 수 있어요.'; }
+// 가족 캐릭터 목록: Firebase에 저장된 캐릭터가 어느 기기에서든 다 보여요
+let cloudList = null;
+function cloudPick(code) {
+  const v = cloudList && cloudList.find(c => c.id === code); if (!v) return;
+  const s = profStore(); const have = s.list.find(p => p.code === code), cur0 = s.list.find(p => p.id === s.cur);
+  if (have) { if (have.id === s.cur) { closeAllUI(); return; }
+    if (cur0 && !cur0.data['tori-char'] && !myChar) s.list = s.list.filter(q => q.id !== cur0.id); else profSnap(s);
+    Object.assign(have, { data: v.d, sync: Number(v.at) || Date.now() }); s.cur = have.id; profApply(v.d); profSave(s); try { sessionStorage.setItem('tori-cloud-pull', String(v.at)); } catch (e) {}
+    toast(`🗂️ '${cleanName(v.n) || '캐릭터'}'로 놀아요!`); setTimeout(() => location.reload(), 400); return; }
+  profSnap(s); const cur = s.list.find(p => p.id === s.cur), empty = cur && !cur.data['tori-char'];
+  const id = empty ? cur.id : 'p' + Date.now().toString(36);
+  if (empty) Object.assign(cur, { data: v.d, code, sync: Number(v.at) || Date.now(), at: Date.now() }); else s.list.push({ id, data: v.d, code, sync: Number(v.at) || Date.now(), at: Date.now() });
+  s.cur = id; profApply(v.d); profSave(s); try { sessionStorage.setItem('tori-cloud-pull', String(v.at)); } catch (e) {}
+  toast(`🗂️ '${cleanName(v.n) || '캐릭터'}'로 놀아요!`); setTimeout(() => location.reload(), 400);
+}
+function cloudMerge() {   // Firebase에 있는 가족 캐릭터를 보관함에 넣어요
+  if (!cloudList) return; const s = profStore(); let ch = false;
+  for (const v of cloudList) { if (!v.d || !v.d['tori-char']) continue; const p = s.list.find(q => q.code === v.id);
+    if (!p) { s.list.push({ id: 'c' + v.id, data: v.d, code: v.id, sync: Number(v.at) || 0, at: Number(v.at) || 0 }); ch = true; }
+    else if (p.id !== s.cur && Number(v.at) > (Number(p.sync) || 0)) { p.data = v.d; p.sync = Number(v.at); ch = true; } }
+  if (ch) profSave(s);
 }
 function cloudBadge() {
-  const el = document.getElementById('profCloud'); if (!el) return; const [, p] = profCur();
-  el.innerHTML = cloudState === 'ok' && p && p.code ? `☁️ 지금 캐릭터의 <b>열쇠 코드</b>: <b style="font-size:17px;letter-spacing:1px;color:#e76f51">${fmtCode(p.code)}</b> <button class="btn" id="profCopy" style="padding:2px 8px;font-size:12px">복사</button><br><span style="font-weight:normal;font-size:12px">다른 휴대폰이나 컴퓨터에서 이 코드를 넣으면 포인트와 옷이 그대로 이어져요. 코드는 비밀번호처럼 나만 알고 있어요! 놀 때마다 자동으로 저장돼요.</span>`
-    : cloudState === 'off' ? '☁️ 클라우드 저장에 연결하지 못했어요. 지금은 이 기기에만 저장돼요.' : '☁️ 클라우드에 연결하는 중…';
-  const cp = document.getElementById('profCopy'); if (cp && p) cp.onclick = async () => { try { await navigator.clipboard.writeText(fmtCode(p.code)); cp.textContent = '✅ 복사됨'; } catch (e) { prompt('열쇠 코드', fmtCode(p.code)); } };
+  const el = document.getElementById('profCloud'); if (!el) return;
+  el.textContent = cloudState === 'ok' ? '☁️ 우리 가족 캐릭터는 모두 Firebase에 자동으로 저장돼요. 어느 기기에서든 골라서 이어서 놀아요!'
+    : cloudState === 'off' ? '☁️ Firebase에 연결하지 못했어요. 지금은 이 기기에만 저장돼요.' : '☁️ Firebase에 연결하는 중…';
 }
 { const panel = profUI.querySelector('.panel'), tools = panel.querySelector('.tools');
-  const box = document.createElement('div'); box.style.cssText = 'margin:0 0 10px;padding:8px;border:2px dashed #e6d3b0;border-radius:12px;font:bold 13px "Malgun Gothic",sans-serif;color:#4a3423;text-align:center';
-  box.innerHTML = '<div id="profCloud"></div><div style="margin-top:8px">🔑 다른 기기에서 놀던 캐릭터 불러오기: <input id="profCode" maxlength="14" placeholder="ABCD-EFGH-JK" autocomplete="off" style="width:130px;font:bold 14px monospace;padding:4px;border:2px solid #e6d3b0;border-radius:8px;text-transform:uppercase"> <button class="btn main" id="profLoad" style="padding:4px 10px;font-size:13px">불러오기</button><div id="profCodeMsg" style="font-weight:normal;font-size:12px;margin-top:4px;color:#e63946"></div></div>';
-  panel.insertBefore(box, tools);
-  document.getElementById('profLoad').onclick = () => cloudImport(document.getElementById('profCode').value);
-  document.getElementById('profCode').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') cloudImport(e.target.value); }); }
-{ const _o = openProfiles; openProfiles = function () { _o(); document.getElementById('profCodeMsg').textContent = ''; cloudBadge(); if (cloudState !== 'off') cloudUpload(); }; }
+  const box = document.createElement('div'); box.id = 'profCloud'; box.style.cssText = 'margin:0 0 10px;font:bold 13px "Malgun Gothic",sans-serif;color:#2a9d8f;text-align:center';
+  panel.insertBefore(box, tools); }
+{ const _o = openProfiles; openProfiles = function () { cloudMerge(); _o(); cloudBadge(); if (cloudState !== 'off') cloudUpload(); }; }
+{ const _p = profSwitch; profSwitch = function (id) { const s = profStore(), p = s.list.find(q => q.id === id), cur = s.list.find(q => q.id === s.cur);
+    if (p && p.code && cloudList && cloudList.some(c => c.id === p.code)) { cloudPick(p.code); return; } return _p(id); }; }
+{ const _d = profDelete; profDelete = function (id) { const s = profStore(), p = s.list.find(q => q.id === id); if (!p) return;
+    const nm = (profInfo(p).c || {}).n || '이름 없음';
+    if (!confirm(`'${nm}' 캐릭터를 지울까요? 우리 가족 모든 기기에서 사라지고, 토리포인트와 산 옷도 같이 없어져요.`)) return;
+    if (p.code) { const ref = cloudDoc(p.code); if (ref) ref.delete().catch(() => {}); if (cloudList) cloudList = cloudList.filter(c => c.id !== p.code); }
+    s.list = s.list.filter(q => q.id !== id); profSave(s); openProfiles(); }; }
+{ let tries = 0, told = false; const t = setInterval(() => { tries++; if (typeof db === 'undefined' || !db) { if (tries > 40) clearInterval(t); return; } clearInterval(t);
+    try { db.collection('saves').onSnapshot(snap => { cloudList = snap.docs.map(doc => ({ id: doc.id, ...(doc.data() || {}) })).filter(v => /^[A-Z2-9]{10}$/.test(v.id) && v.d && typeof v.d === 'object');
+      cloudState = 'ok'; cloudBadge();
+      if (!myChar && !told && cloudList.some(v => v.d['tori-char'])) { told = true; toast('🗂️ 우리 가족 캐릭터가 있어요! "저장한 캐릭터"를 눌러 골라요'); const b = document.getElementById('charProf'); if (b) b.classList.add('main'); }
+      if (document.getElementById('profUI').classList.contains('show')) openProfiles(); }, () => { cloudState = 'off'; cloudBadge(); }); } catch (e) {} }, 500); }
 { let tries = 0; const t = setInterval(() => { tries++; if (typeof db !== 'undefined' && db && myChar) { clearInterval(t); cloudCheck(); setInterval(() => cloudUpload(), 15000); } else if (tries > 40) { clearInterval(t); cloudState = 'off'; cloudBadge(); } }, 500); }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') cloudUpload(); });
 { const wait = () => Promise.race([cloudUpload(true), new Promise(r => setTimeout(r, 1500))]); const _sw = profSwitch, _nw = profNew;

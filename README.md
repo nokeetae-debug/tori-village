@@ -45,9 +45,9 @@ Firebase → Authentication → **설정 → 승인된 도메인** → `<내 아
 Firebase → Realtime Database → 데이터 탭에서 `admins` 아래에 그 번호를 키로, 값은 `true` 로 추가하면
 이상한 카드를 누구 것이든 뗄 수 있어요.
 
-### 8. 규칙이 바뀌었을 때 (캐릭터 열쇠 코드)
+### 8. 규칙이 바뀌었을 때 (가족 캐릭터 저장)
 `database.rules.json`이 바뀌면 Firebase → Realtime Database → **규칙** 탭에 새 내용을 다시 붙여 넣고 **게시**해요.
-`saves` 규칙이 있어야 캐릭터 열쇠 코드로 다른 기기에서 이어서 놀 수 있어요.
+`saves` 규칙이 있어야 가족 캐릭터가 Firebase에 저장되고, 어느 기기에서든 골라서 이어서 놀 수 있어요.
 
 ## 고치고 싶을 때
 Claude Code에게 이 저장소를 열어 달라고 하고 원하는 걸 말하면, 고쳐서 `main`에 올려 줘요.
