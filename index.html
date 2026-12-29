@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.1300';
+window.TORI_BUILD = '2026-12-30.1330';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -9859,8 +9859,15 @@ function tmLoad() { let d = null; try { d = JSON.parse(localStorage.getItem('tor
   const ok = m => m && Number.isInteger(m.s) && m.s >= 0 && m.s < TM_SP.length;
   d = d && typeof d === 'object' ? d : {};
   return { party: (Array.isArray(d.party) ? d.party.filter(ok) : []).slice(0, 3), box: Array.isArray(d.box) ? d.box.filter(ok).slice(0, 120) : [], dex: d.dex && typeof d.dex === 'object' ? d.dex : {},
-    caps: Number.isInteger(d.caps) ? d.caps : 0, comp: Number.isInteger(d.comp) ? d.comp : 0, own: d.own && typeof d.own === 'object' ? d.own : {}, it: d.it && typeof d.it === 'object' ? d.it : {} }; }
+    caps: Number.isInteger(d.caps) ? d.caps : 0, fix14: d.fix14 ? 1 : 0, comp: Number.isInteger(d.comp) ? d.comp : 0, own: d.own && typeof d.own === 'object' ? d.own : {}, it: d.it && typeof d.it === 'object' ? d.it : {} }; }
 let TM = tmLoad();
+// 한 번만: 포인트 균형 전에 너무 높아진 '유진' 캐릭터의 토리몬 레벨을 14로 맞춰요
+if (myChar && String(myChar.n || '').includes('유진') && !TM.fix14) {
+  let n = 0; for (const m of [...TM.party, ...TM.box]) { if (m.lv <= 14) continue; m.lv = 14; m.xp = 0; n++;
+    const sp = TM_SP[m.s]; if (sp && sp.st === 2 && !sp.legend && TM_SP[m.s - 1] && TM_SP[m.s - 1].st === 1) m.s--; }
+  TM.fix14 = 1; try { localStorage.setItem('tori-mon', JSON.stringify(TM)); } catch (e) {}
+  if (n) setTimeout(() => { try { toast(`🔧 포인트 균형을 맞추면서 토리몬 ${n}마리의 레벨을 Lv14로 맞췄어요. 다시 열심히 키워 봐요! 💪`); } catch (e) {} }, 2500);
+}
 function tmSave() { try { localStorage.setItem('tori-mon', JSON.stringify(TM)); } catch (e) {} }
 if (typeof PROF_KEYS !== 'undefined' && !PROF_KEYS.includes('tori-mon')) PROF_KEYS.push('tori-mon');
 const tmNewMon = (s, lv) => ({ s, lv, xp: 0, acc: '' });
