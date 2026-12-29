@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.0330';
+window.TORI_BUILD = '2026-12-30.0400';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -2191,6 +2191,10 @@ function scheduleMusic() {
   const ac = music.ac;
   if (music.nextTime < ac.currentTime) music.nextTime = ac.currentTime + 0.05; // 탭이 쉬었다 돌아오면
   while (music.nextTime < ac.currentTime + 0.4) {
+    if (typeof B !== 'undefined' && B && B.bg && typeof tmBattleTheme === 'function') { // 토리몬 대전 중엔 대전 음악
+      const th = tmBattleTheme(); if (music.bth !== th) { music.bth = th; music.bstep2 = 0; }
+      const e = 60 / th.bpm / 2; tmBattleStep(th, music.bstep2 % th.mel.length, music.nextTime, e); music.nextTime += e; music.bstep2++; continue;
+    } else if (music.bth) { music.bth = null; music.nextTime = ac.currentTime + 0.3; }
     if (music.book) { // 동화책을 읽는 동안엔 그 책의 음악
       const bm = music.book, e = 60 / bm.bpm / 2, k = music.bstep % bm.mel.length;
       (bm.fn || playBookStep)(bm, k, music.nextTime, e);
@@ -10022,7 +10026,7 @@ function tmStartBattle(kind, foes, src) {
 }
 function tmSay(text, then, snd) { B.q.push([text, then, snd]); if (!B.busy) tmNext(); }
 function tmNext() {
-  const it = B.q.shift(); if (!it) { B.busy = false; return; } B.busy = true; if (it[0]) document.getElementById('tmMsg').textContent = it[0]; if (it[2]) tmSnd(it[2]); document.getElementById('tmBtns').innerHTML = '';
+  const it = B.q.shift(); if (!it) { B.busy = false; return; } B.busy = true; if (it[0]) document.getElementById('tmMsg').textContent = it[0]; if (it[2]) typeof it[2] === 'function' ? it[2]() : tmSnd(it[2]); document.getElementById('tmBtns').innerHTML = '';
   setTimeout(() => { if (!B) return; if (it[1]) { B.busy = false; it[1](); if (B && B.q.length && !B.busy) tmNext(); } else tmNext(); }, it[0] ? 950 : 30);
 }
 function tmBtn(label, fn, sub) { const b = document.createElement('button'); b.className = 'btn' + (sub ? '' : ' main'); b.style.cssText = 'padding:10px 6px;font-size:15px'; b.innerHTML = label; b.onclick = () => { if (B && !B.busy) fn(); }; document.getElementById('tmBtns').appendChild(b); }
@@ -10048,9 +10052,10 @@ const tmWho = (who) => who === 'me' ? '' : (B.kind === 'wild' ? '야생 ' : '상
 function tmHit(a, d, mv, who, done) {
   const tgt = who === 'me' ? 'foe' : 'me';
   if (a.stun) { a.stun = 0; B.pop.push({ who, txt: '꼼짝!', c: '#ffd60a', t: 0 }); tmSnd('stun'); tmSay(`${tmWho(who)}${a.sp.n}은(는) 몸이 굳어서 움직일 수 없다!`, done); return; }
+  const gr = tmGrade(a);
   tmSay(`${tmWho(who)}${a.sp.n}의 ${mv.n}!`, () => {
     const self = !mv.p, v = Math.floor(Math.random() * 5);
-    B.busy = true; B.anim = { who, ty: mv.ty, sig: !!mv.sig, t: 0, v, self, fx: mv.fx }; tmSnd('cast', mv.ty, v, mv.sig);
+    B.busy = true; B.anim = { who, ty: mv.ty, sig: !!mv.sig, t: 0, v, self, fx: mv.fx, gr }; tmSnd('cast', mv.ty, v, mv.sig); tmSnd('castg', mv.ty, gr);
     setTimeout(() => { if (!B) return; B.busy = false; B.anim = null;
       if (self) { // 나에게 쓰는 기술
         B.ring.push({ who, t: 0, c: mv.ty === 'normal' ? '#fff' : TM_T[mv.ty].c }); tmBurst(who, mv.ty, 14);
@@ -10079,8 +10084,50 @@ function tmHit(a, d, mv, who, done) {
       if (d.hp <= 0) setTimeout(() => tmSnd('faint'), 300);
       tmSay('', done);
     }, 720);
-  });
+  }, () => { tmChant(a, mv.ty); B.chant = { who, ty: mv.ty, gr, t: 0 }; });
 }
+// ----- 대전 음악: 맵마다 다른 곡 (8분음표 32칸, 베이스는 4분음표) -----
+const TM_BMUS = {
+  village: { bpm: 152, w: 'square', mel: [72,0,76,79,76,0,72,74, 76,76,74,72,74,0,67,0, 72,0,76,79,84,0,81,79, 77,76,74,76,72,0,0,0], bass: [48,48,55,55,53,53,55,55,48,48,57,57,53,55,48,48] },
+  beach: { bpm: 142, w: 'triangle', bell: 1, mel: [77,81,84,81,77,0,79,81, 82,0,81,79,77,0,74,0, 77,81,84,86,84,81,79,77, 76,79,77,76,77,0,0,0], bass: [41,41,48,48,46,46,48,48,41,41,50,50,46,48,41,41] },
+  sea: { bpm: 138, w: 'sawtooth', mel: [74,0,77,81,79,77,76,74, 73,0,76,79,76,0,73,0, 74,0,77,81,82,81,79,77, 76,77,76,73,74,0,0,0], bass: [38,38,45,45,46,46,45,45,38,38,43,43,45,45,38,38] },
+  island: { bpm: 148, w: 'sine', bell: 1, mel: [79,0,83,86,83,79,0,81, 83,81,79,76,79,0,74,0, 79,0,83,86,88,86,83,81, 79,81,83,81,79,0,0,0], bass: [43,43,50,50,48,48,50,50,43,43,52,52,48,50,43,43] },
+  mount: { bpm: 158, w: 'square', mel: [69,72,76,0,74,72,71,72, 69,0,64,0,67,69,71,0, 72,76,79,0,77,76,74,76, 72,71,69,71,69,0,0,0], bass: [45,45,45,45,41,41,43,43,45,45,41,41,40,40,45,45] },
+  snow: { bpm: 134, w: 'triangle', bell: 1, mel: [76,79,83,0,81,79,78,79, 76,0,71,0,74,76,78,0, 79,83,86,0,84,83,81,83, 79,78,76,78,76,0,0,0], bass: [40,40,47,47,48,48,47,47,40,40,45,45,47,47,40,40] },
+  heaven: { bpm: 122, w: 'sine', bell: 1, mel: [74,78,81,86,0,85,83,81, 79,0,81,83,81,0,78,0, 74,78,81,86,88,86,85,83, 81,83,85,86,0,0,0,0], bass: [38,38,45,45,43,43,45,45,38,38,47,47,43,45,38,38] },
+  center: { bpm: 162, w: 'square', mel: [72,75,79,75,72,75,79,84, 82,79,75,79,77,0,74,0, 72,75,79,75,72,75,79,84, 86,84,82,79,84,0,0,0], bass: [36,36,43,43,44,44,43,43,36,36,46,46,44,43,36,36] },
+  legend: { bpm: 116, w: 'sawtooth', bell: 1, mel: [72,0,75,0,79,0,84,82, 80,0,79,0,75,0,77,79, 80,0,84,0,87,86,84,82, 84,0,0,0,79,0,0,0], bass: [36,36,36,36,44,44,43,43,41,41,44,44,43,43,36,36] },
+};
+TM_BMUS.room = TM_BMUS.hut = TM_BMUS.center;
+function tmBattleTheme() { const f = B.foes && B.foes[B.fi]; if (f && f.sp.legend) return TM_BMUS.legend; return TM_BMUS[B.bg.key] || TM_BMUS.village; }
+function tmBBus() { if (!music.bbus) { const g = music.ac.createGain(), lp = music.ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6500; g.connect(lp); lp.connect(music.ac.destination); music.bbus = g; } music.bbus.gain.value = music.on ? 0.3 : 0; return music.bbus; }
+function tmBattleStep(th, k, t, e) { const ac = music.ac, bus = tmBBus(), nt = m => 440 * 2 ** ((m - 69) / 12);
+  const tone = (f, t0, dur, type, vol, att = 0.006) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + att); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + dur + 0.02); };
+  const nz = (t0, dur, type, f, vol) => { const n = ac.createBufferSource(); n.buffer = music.noise; n.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; const g = ac.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); n.connect(fl); fl.connect(g); g.connect(bus); n.start(t0); n.stop(t0 + dur + 0.02); };
+  const m = th.mel[k]; if (m) { tone(nt(m), t, e * 1.7, th.w, th.w === 'square' || th.w === 'sawtooth' ? 0.07 : 0.16); if (th.bell) tone(nt(m + 12), t, e * 1.2, 'sine', 0.05); }
+  if (k % 2 === 0) { const b = th.bass[(k / 2) % th.bass.length]; tone(nt(b), t, e * 1.8, 'triangle', 0.22); }
+  if (k % 4 === 0) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.14); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.18); }
+  if (k % 4 === 2) nz(t, 0.12, 'bandpass', 1800, 0.22);
+  nz(t, 0.04, 'highpass', 8000, k % 2 ? 0.05 : 0.09);
+}
+// ----- 성장 단계: 1단계(아기) 2단계 3단계, Lv30 넘으면 한 단계 더 -----
+function tmGrade(F) { return F.sp.legend ? 3 : Math.min(3, F.sp.st + (F.lv >= 30 ? 1 : 0)); }
+// ----- 주문 소리: 토리몬마다 다른 귀여운 목소리로 "삐리리~" -----
+const TM_CHANT_MEL = { fire: [0, 4, 7, 12, 7], water: [0, 2, 4, 7, 9], grass: [0, 5, 7, 9, 12], elec: [0, 7, 0, 7, 12], rock: [0, -5, 0, 3, 7], ice: [12, 7, 4, 0, 4], wind: [0, 2, 5, 7, 9], light: [0, 4, 7, 11, 14], normal: [0, 4, 2, 7, 4] };
+function tmChant(F, ty) { try { if (!tmBus()) return; const ac = music.ac, sp = F.sp, gr = tmGrade(F), t0 = ac.currentTime + 0.02, h = (sp.i * 2654435761) >>> 0;
+  const base = sp.legend ? 300 : [980, 700, 480][sp.st] * (0.9 + (h % 21) / 100), wave = ['bird', 'bug', 'star', 'cloud'].includes(sp.sh) ? 'sine' : ['bear', 'dino', 'turtle', 'crab', 'mush'].includes(sp.sh) ? 'square' : 'triangle';
+  const mel = TM_CHANT_MEL[ty] || TM_CHANT_MEL.normal, n = 3 + Math.min(2, gr), syl = sp.st === 0 ? 0.075 : sp.st === 1 ? 0.09 : 0.11;
+  const say = (f, t, dur, vol, last) => { const o = ac.createOscillator(), lf = ac.createOscillator(), lg = ac.createGain(), bp = ac.createBiquadFilter(), g = ac.createGain();
+    o.type = wave; o.frequency.setValueAtTime(f * 0.92, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.03); if (last) o.frequency.exponentialRampToValueAtTime(f * 1.12, t + dur);
+    lf.frequency.value = 7 + (h % 4); lg.gain.value = f * 0.025; lf.connect(lg); lg.connect(o.frequency);
+    bp.type = 'bandpass'; bp.Q.value = 2.5; bp.frequency.setValueAtTime(f * 1.6, t); bp.frequency.linearRampToValueAtTime(f * (last ? 2.6 : 2.2), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * (wave === 'square' ? 0.6 : 1), t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(bp); bp.connect(g); g.connect(music.sfx); o.start(t); lf.start(t); o.stop(t + dur + 0.02); lf.stop(t + dur + 0.02); };
+  let t = t0; for (let k = 0; k < n; k++) { const last = k === n - 1, f = base * 2 ** (mel[k % mel.length] / 12), d = last ? syl * 2.4 : syl;
+    say(f, t, d, 0.55, last); if (gr >= 2) say(f * 1.5, t, d, 0.22, last); t += d + 0.018; }
+  if (gr >= 1) for (let k = 0; k < 3 + gr; k++) sTone(t + k * 0.04, 2400 + k * 260, 3400, 0.12, 'sine', 0.05);
+  if (gr >= 3) [0, 4, 7].forEach(iv => sTone(t0, base / 2 * 2 ** (iv / 12), base / 2 * 2 ** (iv / 12), t - t0 + 0.3, 'sine', 0.05, 0.15));
+} catch (e) {} }
 // ----- 대전 효과음 (음악과 따로, 맑게) -----
 function tmBus() { if (!music.ac) return null; if (!music.sfx) { const g = music.ac.createGain(); g.connect(music.ac.destination); music.sfx = g; } music.sfx.gain.value = music.on ? 0.5 : 0; return music.on ? music.sfx : null; }
 function sTone(t, f0, f1, dur, type = 'sine', vol = 0.3, att = 0.005) { const ac = music.ac, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
@@ -10132,7 +10179,9 @@ const TM_SND_CAST = {
     t => { [60, 64, 67, 71, 74, 79].forEach((m, k) => sTone(t + k * 0.05, 440 * 2 ** ((m - 69) / 12), 440 * 2 ** ((m - 69) / 12), 0.4, 'sine', 0.08)); }],
 };
 function tmSnd(k, ty, v = 0, sig) { try { if (!tmBus()) return; const t = music.ac.currentTime + 0.01, nt = m => 440 * 2 ** ((m - 69) / 12);
-  if (k === 'cast') { const L = TM_SND_CAST[ty] || TM_SND_CAST.normal; L[v % 5](t); if (sig) { sTone(t, 200, 800, 0.5, 'sawtooth', 0.06, 0.1); sNoise(t, 0.5, 'bandpass', 400, 3000, 0.2, 2, 0.2); } }
+  if (k === 'castg') { const gr = v; if (gr >= 1) [0, 4, 7, 12].forEach((iv, i) => sTone(t + 0.05 + i * 0.05, 1200 * 2 ** (iv / 12), 1300 * 2 ** (iv / 12), 0.15, 'triangle', 0.06)); if (gr >= 2) { sTone(t, 90, 40, 0.5, 'sine', 0.35); sNoise(t, 0.6, 'bandpass', 300, 2500, 0.2, 1.5, 0.1); } if (gr >= 3) [48, 55, 60, 64, 67].forEach(m2 => sTone(t, nt(m2), nt(m2) * 1.01, 0.9, 'sawtooth', 0.025, 0.2)); }
+  else if (k === 'win') { [72, 76, 79, 84, 79, 84, 88].forEach((m2, i) => sTone(t + i * 0.11, nt(m2), nt(m2), i === 6 ? 0.6 : 0.16, 'square', 0.07)); }
+  else if (k === 'cast') { const L = TM_SND_CAST[ty] || TM_SND_CAST.normal; L[v % 5](t); if (sig) { sTone(t, 200, 800, 0.5, 'sawtooth', 0.06, 0.1); sNoise(t, 0.5, 'bandpass', 400, 3000, 0.2, 2, 0.2); } }
   else if (k === 'hit') { const d = v * 0.12; sTone(t + d, 180, 50, 0.16, 'sine', 0.5); sNoise(t + d, 0.08, 'lowpass', 2500, 400, 0.4); }
   else if (k === 'big') { sTone(t, 120, 30, 0.4, 'sine', 0.6); sNoise(t, 0.45, 'lowpass', 4000, 150, 0.55); sTone(t, 900, 200, 0.15, 'square', 0.08); }
   else if (k === 'super') { sTone(t, nt(84), nt(84), 0.12, 'square', 0.08); sTone(t + 0.1, nt(91), nt(91), 0.22, 'square', 0.08); }
@@ -10178,11 +10227,11 @@ function tmEndOfTurn() {
 }
 function tmGainXp(f, xp) {
   const m = f.m; m.xp += xp; tmSay(`${f.sp.n}은(는) 경험치 ${xp}을(를) 얻었다!`);
-  while (m.xp >= tmNeed(m.lv) && m.lv < 50) { m.xp -= tmNeed(m.lv); m.lv++; tmSay(`🎉 ${f.sp.n}의 레벨이 ${m.lv}(으)로 올랐다!`, null, 'lvl');
+  while (m.xp >= tmNeed(m.lv) && m.lv < 50) { m.xp -= tmNeed(m.lv); m.lv++; tmSay(`🎉 ${f.sp.n}의 레벨이 ${m.lv}(으)로 올랐다!`, null, 'lvl'); if (m.lv === 30) tmSay(`🌟 Lv30! ${TM_SP[m.s].n}의 마법이 한 단계 더 강해졌어요!`, null, 'learn');
     for (const [lv, mv] of tmLearnset(TM_SP[m.s])) if (lv === m.lv) tmSay(`✨ ${mv.sig ? '필살기' : '새 기술'} '${mv.n}'을(를) 배웠다! (${tmMoveInfo(mv)})`, null, 'learn');
     tmEvolve(m); }
 }
-function tmEvolve(m) { const sp = TM_SP[m.s]; if (sp.last || sp.legend) return false; if (m.lv >= (sp.st === 0 ? 12 : 24)) { const nx = TM_SP[m.s + 1]; m.s++; TM.dex[m.s] = 2; tmSay(`🌟 어라? ${sp.n}의 모습이…! ${nx.n}(으)로 자랐다!`, null, 'evo'); return true; } return false; }
+function tmEvolve(m) { const sp = TM_SP[m.s]; if (sp.last || sp.legend) return false; if (m.lv >= (sp.st === 0 ? 12 : 24)) { const nx = TM_SP[m.s + 1]; m.s++; TM.dex[m.s] = 2; tmSay(`🌟 어라? ${sp.n}의 모습이…! ${nx.n}(으)로 자랐다!`, null, 'evo'); tmSay(`✨ ${nx.n}의 주문 목소리와 마법이 더 화려해졌어요!`); return true; } return false; }
 function tmCheck() {
   const f = B.foes[B.fi], me = B.mine[B.mi];
   if (f.hp <= 0) {
@@ -10220,7 +10269,7 @@ function tmEnd(win, fled, caught) {
   else if (!win && !fled && kind === 'pvp') { POINTS.pt = POINTS.pt + 5; msg = '열심히 싸웠어요! 토리포인트 +5P'; }
   if (kind === 'pvp' && !fled) { tmVs = [src.name, win ? 1 : 0, Date.now()]; setTimeout(() => { tmVs = null; }, 15000); sendPresence(true); }
   if (kind === 'trainer' && win) { tori.say = '몽이 센터장님을 이겼다! 🏆'; tori.sayT = 3; }
-  tmSave(); B = null; closeAllUI(); if (msg) toast('⚔️ ' + msg + ' · 토리몬은 모두 기운을 되찾았어요'); sendPresence(true);
+  if (win) tmSnd('win'); tmSave(); B = null; closeAllUI(); if (msg) toast('⚔️ ' + msg + ' · 토리몬은 모두 기운을 되찾았어요'); sendPresence(true);
 }
 let tmVs = null;
 const TM_BG = { village: ['#bde0fe', '#95d5b2'], beach: ['#caf0f8', '#f6dfa8'], sea: ['#90e0ef', '#0096c7'], heaven: ['#e0c3fc', '#fff'], tmshop: ['#ffe5ec', '#ffd6a5'] };
@@ -10458,6 +10507,17 @@ function tmDraw() {
   // 필살기: 화면이 어두워지고 집중선
   if (A && A.sig && A.t < 0.7) { g.fillStyle = `rgba(20,10,40,${Math.min(0.35, A.t * 1.2)})`; g.fillRect(-20, -20, W + 40, H + 40); const P = TM_POS[A.who]; g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 2;
     for (let k = 0; k < 18; k++) { const an = k / 18 * Math.PI * 2 + t * 2, r1 = 70 + (t * 400 + k * 37) % 80; g.beginPath(); g.moveTo(P.x + Math.cos(an) * r1, P.c + Math.sin(an) * r1); g.lineTo(P.x + Math.cos(an) * (r1 + 60), P.c + Math.sin(an) * (r1 + 60)); g.stroke(); } }
+  if (B.chant) { const C = B.chant; C.t += dt; if (C.t > 1.9) B.chant = null; else { const P = TM_POS[C.who], col = C.ty === 'normal' ? '#ffffff' : TM_T[C.ty].c, al = Math.min(1, C.t * 4) * Math.min(1, (1.9 - C.t) * 3), rr = 52 + C.gr * 16;
+    g.save(); g.globalAlpha = al; g.translate(P.x, P.y); g.scale(1, 0.32); g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = 6 + C.gr * 5;
+    for (let k = 0; k <= Math.min(2, C.gr); k++) { g.lineWidth = 3 - k * 0.6; g.setLineDash(k === 1 ? [10, 8] : []); g.beginPath(); g.arc(0, 0, rr - k * 15, 0, Math.PI * 2); g.stroke(); }
+    g.setLineDash([]); g.rotate(t * (1 + C.gr * 0.5)); const nn = 4 + C.gr * 2; g.fillStyle = '#fff';
+    for (let k = 0; k < nn; k++) { const a2 = k / nn * Math.PI * 2; g.beginPath(); g.arc(Math.cos(a2) * rr, Math.sin(a2) * rr, 3 + C.gr, 0, Math.PI * 2); g.fill(); }
+    if (C.gr >= 2) { g.beginPath(); for (let k = 0; k < 6; k++) { const a2 = k / 6 * Math.PI * 2 * 2; g.lineTo(Math.cos(a2) * (rr - 8), Math.sin(a2) * (rr - 8)); } g.closePath(); g.lineWidth = 2; g.stroke(); }
+    g.restore();
+    if (C.gr >= 2) { g.save(); const pg = g.createLinearGradient(0, P.y - 200, 0, P.y); pg.addColorStop(0, 'rgba(255,255,255,0)'); pg.addColorStop(1, col); g.globalAlpha = al * 0.25 * (C.gr - 1); g.fillStyle = pg; g.fillRect(P.x - rr * 0.6, P.y - 200, rr * 1.2, 200); g.restore(); }
+    g.save(); g.font = `${16 + C.gr * 3}px sans-serif`; g.textAlign = 'center'; const notes = ['♪', '♫', '✦', '♪'];
+    for (let k = 0; k < 3 + C.gr * 2; k++) { const ph = (C.t * 0.9 + k / (3 + C.gr * 2)) % 1; g.globalAlpha = al * (1 - ph); g.fillStyle = k % 2 ? col : '#ffffff'; g.fillText(notes[k % 4], P.x + Math.sin(k * 2.1 + C.t * 3) * (40 + C.gr * 8), P.y - 30 - ph * (90 + C.gr * 25)); }
+    g.restore(); } }
   const fxOn = who => B.fx.some(e => e.who === who && e.t < 0.45); for (const e of B.fx) e.t += dt; B.fx = B.fx.filter(e => e.t < 0.6);
   // 몸 움직임: 등장, 돌진, 맞고 밀리기, 피하기, 쓰러지기
   const pose = (who, F) => { const P = TM_POS[who], dir = who === 'me' ? 1 : -1; let x = P.x, y = P.y, al = 1;
@@ -10473,11 +10533,15 @@ function tmDraw() {
     drawMon(g, F.m.s, q.x, q.y, TM_POS[who].s, Object.assign({ t, hurt: fxOn(who), faint: F.hp <= 0, moving: A && A.who === who }, extra)); g.restore(); };
   if (!B.cap || !B.cap.ok || B.cap.t < 0.6) drawF('foe', f, { flip: true }); drawF('me', me, { acc: me.m.acc });
   // 기술 효과 (타입마다 달라요)
-  if (A) { const S = TM_POS[A.who], T2 = TM_POS[A.who === 'me' ? 'foe' : 'me'], p = A.t / 0.72, q = Math.max(0, Math.min(1, (p - 0.3) / 0.6)), lx = S.x + (T2.x - S.x) * q, ly = S.c + (T2.c - S.c) * q - Math.sin(q * Math.PI) * 40, n = A.sig ? 2 : 1;
+  if (A) { const S = TM_POS[A.who], T2 = TM_POS[A.who === 'me' ? 'foe' : 'me'], p = A.t / 0.72, q = Math.max(0, Math.min(1, (p - 0.3) / 0.6)), lx = S.x + (T2.x - S.x) * q, ly = S.c + (T2.c - S.c) * q - Math.sin(q * Math.PI) * 40, n = (A.sig ? 2 : 1) * [1, 1.2, 1.45, 1.7][A.gr || 0];
     const dot = (x, y, r, c) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = c; g.fill(); };
     if (A.self) { const P = A.fx === 'defdown' ? T2 : S, col = A.ty === 'normal' ? '#fff' : TM_T[A.ty].c; g.save(); g.globalAlpha = 0.6 * Math.sin(Math.min(1, p) * Math.PI); g.strokeStyle = col; g.lineWidth = 5; for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(P.x, P.y - 4 - k * 18 - p * 30, 55 - k * 10, 14 - k * 3, 0, 0, Math.PI * 2); g.stroke(); } g.restore();
       if (Math.random() < 0.7) B.parts.push({ x: P.x + (Math.random() - 0.5) * 80, y: P.y - Math.random() * 30, vx: 0, vy: A.fx === 'defdown' ? 60 : -120, g: 0, life: 0.6, t: 0, r: 4, c: A.fx === 'heal' ? '#b7efc5' : col, ty: A.fx === 'heal' ? 'light' : 'normal' }); }
-    else if (p > 0.25) tmFx(g, A, S, T2, p, q, n, t); }
+    else if (p > 0.25) { tmFx(g, A, S, T2, p, q, n, t); const gr = A.gr || 0, col = A.ty === 'normal' ? '#ffd166' : TM_T[A.ty].c;
+      if (gr >= 1 && q > 0 && q < 1) { g.save(); g.font = '14px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let k = 0; k < gr * 3; k++) { const qq = Math.max(0, q - k * 0.05), x2 = S.x + (T2.x - S.x) * qq, y2 = S.c + (T2.c - S.c) * qq - Math.sin(qq * Math.PI) * 40; g.globalAlpha = 1 - k / (gr * 3); g.fillStyle = k % 2 ? '#fff' : col; g.fillText('✦', x2 + Math.sin(k * 2 + t * 9) * 10, y2 + Math.cos(k * 3 + t * 9) * 10); } g.restore(); }
+      if (gr >= 2 && q > 0 && q < 1) { g.save(); for (let k = 0; k < 2 + gr - 2; k++) { const a2 = t * 12 + k * Math.PI * 2 / (gr); g.fillStyle = k % 2 ? '#fff' : col; g.shadowColor = col; g.shadowBlur = 10; g.beginPath(); g.arc(lx + Math.cos(a2) * 22, ly + Math.sin(a2) * 14, 5, 0, Math.PI * 2); g.fill(); } g.restore(); }
+      if (gr >= 3 && p > 0.72) { const e2 = Math.min(1, (p - 0.72) / 0.28); g.save(); g.globalAlpha = 1 - e2; const pg = g.createLinearGradient(0, 0, 0, T2.y); pg.addColorStop(0, 'rgba(255,255,255,0)'); pg.addColorStop(1, '#ffffff'); g.fillStyle = pg; g.fillRect(T2.x - 40 - e2 * 30, 0, 80 + e2 * 60, T2.y);
+        ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93'].forEach((c3, k) => { g.strokeStyle = c3; g.lineWidth = 4; g.beginPath(); g.ellipse(T2.x, T2.c, 30 + e2 * 120 + k * 8, (30 + e2 * 120 + k * 8) * 0.5, 0, 0, Math.PI * 2); g.stroke(); }); g.restore(); } } }
   // 맞는 순간: 퍼지는 고리, 튀는 조각, 숫자
   for (const r2 of B.ring) { r2.t += dt; const P = TM_POS[r2.who]; g.strokeStyle = r2.c; g.globalAlpha = Math.max(0, 1 - r2.t / 0.4); g.lineWidth = 8 * (1 - r2.t / 0.4) + 1; g.beginPath(); g.arc(P.x, P.c, 20 + r2.t * 220, 0, Math.PI * 2); g.stroke();
     g.fillStyle = '#fff'; if (r2.t < 0.12) { g.beginPath(); for (let k = 0; k < 16; k++) { const an = k / 16 * Math.PI * 2, rr = k % 2 ? 18 : 48; g.lineTo(P.x + Math.cos(an) * rr, P.c + Math.sin(an) * rr); } g.closePath(); g.fill(); } g.globalAlpha = 1; }
