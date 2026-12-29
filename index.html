@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-28.1100';
+window.TORI_BUILD = '2026-12-29.1000';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -820,13 +820,16 @@ function update(dt) {
   if (tori.moving) {
     const len = Math.hypot(dx, dy);
     dx /= len; dy /= len;
-    const speed = tori.veh ? (tori.running ? 430 : 300) : tori.running ? 260 : 140;
+    const speed = scene === 'sea' && seaBoat ? (tori.running ? 470 : 320) : tori.veh ? (tori.running ? 430 : 300) : tori.running ? 260 : 140;
     const nx = tori.x + dx * speed * dt;
     const ny = tori.y + dy * speed * dt;
     const blocked = sceneBlocked();
     if (!blocked(nx, tori.y)) tori.x = nx;
     if (!blocked(tori.x, ny)) tori.y = ny;
-    if (scene === 'heaven') {
+    if (scene === 'sea') {
+      tori.x = Math.max(60, Math.min(SEA.w - 60, tori.x));
+      tori.y = Math.max(80, Math.min(SEA.h - 10, tori.y));
+    } else if (scene === 'heaven') {
       tori.x = Math.max(24, Math.min(HEAVEN.w - 24, tori.x));
       tori.y = Math.max(40, Math.min(HEAVEN.h - 10, tori.y));
     } else if (scene === 'kart') {
@@ -871,7 +874,7 @@ function update(dt) {
   beachTick(dt);
   mtTick(dt);
   hutTick(dt);
-  salonTick(dt); heavenTick(dt);
+  salonTick(dt); heavenTick(dt); seaTick(dt);
   kartTickAll(dt);
 
   // 눈썰매는 토리 뒤를 졸졸 따라와요
@@ -1849,6 +1852,7 @@ function render() {
   if (scene === 'police') return renderPolice();
   if (scene === 'salon') return renderSalon();
   if (scene === 'heaven') return renderHeaven();
+  if (scene === 'sea') return renderSea();
   if (scene === 'kart') return renderKart();
   if (scene === 'beach') return renderBeach();
   if (scene === 'hatshop') return renderHatShop();
@@ -3464,8 +3468,8 @@ function exitHome() {
   if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y - 30; }
   goalEl.textContent = savedGoal;
 }
-function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : scene === 'school' ? schoolTargets : scene === 'shall' ? hallTargets : scene.startsWith('cls') ? clsTargets() : scene === 'culture' ? cultTargets : scene === 'police' ? policeTargets : scene === 'beach' ? beachTargets : scene === 'hatshop' ? hatTargets : isMt() ? mtSceneTargets() : scene === 'hut' ? hutTargets : scene === 'heaven' ? heavenTargets : scene === 'salon' ? salonTargets : scene === 'kart' ? kartTargets : []; }
-function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : scene === 'school' ? blockedInSchool : scene === 'shall' ? blockedInHall : scene.startsWith('cls') ? blockedInClass : scene === 'culture' ? blockedInCulture : scene === 'police' ? blockedInPolice : scene === 'beach' ? blockedInBeach : scene === 'hatshop' ? blockedInHat : isMt() ? blockedInMt : scene === 'hut' ? blockedInHut : scene === 'heaven' ? blockedInHeaven : scene === 'salon' ? blockedInSalon : scene === 'kart' ? blockedInKart : blockedForTori; }
+function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : scene === 'school' ? schoolTargets : scene === 'shall' ? hallTargets : scene.startsWith('cls') ? clsTargets() : scene === 'culture' ? cultTargets : scene === 'police' ? policeTargets : scene === 'beach' ? beachTargets : scene === 'hatshop' ? hatTargets : isMt() ? mtSceneTargets() : scene === 'hut' ? hutTargets : scene === 'sea' ? seaTargetsNow() : scene === 'heaven' ? heavenTargets : scene === 'salon' ? salonTargets : scene === 'kart' ? kartTargets : []; }
+function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : scene === 'school' ? blockedInSchool : scene === 'shall' ? blockedInHall : scene.startsWith('cls') ? blockedInClass : scene === 'culture' ? blockedInCulture : scene === 'police' ? blockedInPolice : scene === 'beach' ? blockedInBeach : scene === 'hatshop' ? blockedInHat : isMt() ? blockedInMt : scene === 'hut' ? blockedInHut : scene === 'sea' ? blockedInSea : scene === 'heaven' ? blockedInHeaven : scene === 'salon' ? blockedInSalon : scene === 'kart' ? blockedInKart : blockedForTori; }
 
 function homeLabel(text, x, y) {
   ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3658,7 +3662,7 @@ function updateFriendsUI() {
   const h = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; friendsPanel.appendChild(e); return e; };
   h('b', '지금 마을에 있는 친구');
   h('div', `⭐ ${tori.name} (나)`);
-  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원', school: '학교', shall: '학교 복도', cls0: '영어반', cls1: '수학반', cls2: '한자반', cls3: '한글반', cls4: '과학반', culture: '문화센터', police: '경찰서', beach: '바닷가', hatshop: '모자 가게', mtbase: '토리산', shelter: '산속 대피소', summit: '토리산 정상', hut: '대피소 안', salon: '미용실', heaven: '하늘나라', kart: '카트 경기장' };
+  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원', school: '학교', shall: '학교 복도', cls0: '영어반', cls1: '수학반', cls2: '한자반', cls3: '한글반', cls4: '과학반', culture: '문화센터', police: '경찰서', beach: '바닷가', hatshop: '모자 가게', mtbase: '토리산', shelter: '산속 대피소', summit: '토리산 정상', hut: '대피소 안', salon: '미용실', heaven: '하늘나라', sea: '넓은 바다', kart: '카트 경기장' };
   for (const o of here) h('div', `🙂 ${o.name} · ${where[o.scene] || '마을'}${o.old ? ' · ⚠️ 예전 화면 (새로 고침 필요)' : ''}`);
   if (!room) h('div', '지금은 친구와 연결할 수 없어요. 인터넷 연결을 확인하거나 잠시 후 다시 들어와 봐요.', 'dim');
   else if (!here.length) h('div', '아직 아무도 없어요. 친구를 초대해 봐요!', 'dim');
@@ -3675,7 +3679,7 @@ function sendPresence(force) {
   if (!room || !myChar) return;
   const p = { v: 1, n: tori.name, r: tori.roof || PAPER, b: tori.body || PAPER, t: tori.t || 0, sc: scene,
     x: Math.round(tori.x), y: Math.round(tori.y), d: tori.dir, m: tori.moving ? (tori.running ? 2 : 1) : 0,
-    sled: tori.hasSled ? 1 : 0, vh: scene === 'village' && tori.veh ? (tori.veh === 'bike' ? 1 : 2) : 0, say: mySay, g: myG || null, fit: tori.fit || null, hr: tori.hair || null, kg: myKG, kx: kartKX(), kt: kr ? 1 : 0, ka: kr ? Math.round(kr.me.a * 100) / 100 : 0, bv: window.TORI_BUILD || '' };
+    sled: tori.hasSled ? 1 : 0, vh: scene === 'village' && tori.veh ? (tori.veh === 'bike' ? 1 : 2) : 0, bt: scene === 'sea' && seaBoat ? 1 : 0, say: mySay, g: myG || null, fit: tori.fit || null, hr: tori.hair || null, kg: myKG, kx: kartKX(), kt: kr ? 1 : 0, ka: kr ? Math.round(kr.me.a * 100) / 100 : 0, bv: window.TORI_BUILD || '' };
   const key = JSON.stringify(p);
   if (!force && key === lastSent) return;
   lastSent = key;
@@ -3694,7 +3698,7 @@ function syncPeers(peers) {
       o = { x: s.x, y: s.y, walkT: 0, idleT: Math.random() * 5, blink: 0, blinkT: 2, hop: 0, say: null, sayT: 0, sayAt: 0, sled: null };
       others.set(pe.peer, o);
     }
-    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp', 'school', 'shall', 'cls0', 'cls1', 'cls2', 'cls3', 'cls4', 'culture', 'police', 'beach', 'hatshop', 'mtbase', 'shelter', 'summit', 'hut', 'salon', 'kart', 'heaven'].includes(s.sc) ? s.sc : 'village';
+    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp', 'school', 'shall', 'cls0', 'cls1', 'cls2', 'cls3', 'cls4', 'culture', 'police', 'beach', 'hatshop', 'mtbase', 'shelter', 'summit', 'hut', 'salon', 'kart', 'heaven', 'sea'].includes(s.sc) ? s.sc : 'village';
     if (sc !== o.scene) { o.x = s.x; o.y = s.y; }   // 다른 곳으로 들어가면 바로 그 자리로
     o.scene = sc;
     o.tx = Math.max(0, Math.min(WORLD.w, s.x)); o.ty = Math.max(0, Math.min(WORLD.h, s.y));
@@ -3703,7 +3707,7 @@ function syncPeers(peers) {
     o.name = cleanName(s.n) || '친구';
     o.roof = safeColor(s.r, ROOF_COLORS); o.body = safeColor(s.b, BODY_COLORS); o.t = cleanType(s.t);
     o.hasSled = s.sled === 1;
-    o.veh = s.vh === 1 ? 'bike' : s.vh === 2 ? 'kick' : null;
+    o.veh = s.vh === 1 ? 'bike' : s.vh === 2 ? 'kick' : null; o.boat = s.bt === 1;
     o.old = s.bv !== window.TORI_BUILD;
     o.id = pe.peer; o.g = cleanG(s.g); o.fit = cleanOutfit(s.fit); o.hair = cleanHair(s.hr); o.kart = s.kt === 1; o.ka = Number(s.ka) || 0; o.kg = cleanKG(s.kg); o.kx = cleanKX(s.kx); noticeWaiting(o);
     if (o.hasSled && !o.sled) o.sled = { x: o.x, y: o.y + 30 };
@@ -3740,7 +3744,7 @@ function pushOthers(objs) {
   for (const o of others.values()) {
     if (o.scene !== scene) continue;
     if (kr && kr.ids && kr.ids.has(o.id)) continue;
-    objs.push({ y: o.y, draw: () => { if (o.kart && scene === 'kart') drawKartCar({ x: o.x, y: o.y, a: o.ka }, '#4cc9f0', o, { name: o.name }); else if (o.veh && scene === 'village') { const f = o.dir === 'left' ? -1 : o.dir === 'right' ? 1 : (o.vf || 1); o.vf = f; drawOnVeh(o, o.veh, f, () => drawTori({ ...o, moving: o.veh === 'bike' && o.moving, dir: f > 0 ? 'right' : 'left' })); } else drawTori(o); } });
+    objs.push({ y: o.y, draw: () => { if (o.kart && scene === 'kart') drawKartCar({ x: o.x, y: o.y, a: o.ka }, '#4cc9f0', o, { name: o.name }); else if (o.veh && scene === 'village') { const f = o.dir === 'left' ? -1 : o.dir === 'right' ? 1 : (o.vf || 1); o.vf = f; drawOnVeh(o, o.veh, f, () => drawTori({ ...o, moving: o.veh === 'bike' && o.moving, dir: f > 0 ? 'right' : 'left' })); } else if (o.boat && scene === 'sea') { const f = o.dir === 'left' ? -1 : o.dir === 'right' ? 1 : (o.vf || 1); o.vf = f; drawBoat(o.x, o.y + 4, f, 1); ctx.save(); ctx.translate(0, -8); drawTori({ ...o, moving: false, dir: f > 0 ? 'right' : 'left' }); ctx.restore(); } else drawTori(o); } });
     if (o.sled) objs.push({ y: o.sled.y, draw: () => drawSled(o.sled) });
   }
 }
@@ -8215,7 +8219,7 @@ function enterBeach() {
   const rito = npcs[0]; rito.x = tori.x - 50; rito.y = tori.y + 20;
   if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y + 40; }
   savedGoal = goalEl.textContent;
-  goalEl.textContent = '🏖️ 바닷가! 서핑보드로 서핑하고, 부두 끝에서 낚시해 보자';
+  goalEl.textContent = '🏖️ 바닷가! 서핑하고, 낚시하고, ⛵ 배 타는 곳에서 넓은 바다로 나가 보자';
   tori.say = '우와~ 바다다! 🌊'; tori.sayT = 2.2;
 }
 function exitBeach() {
@@ -8373,7 +8377,7 @@ function renderBeach() {
   view = { ox: -Math.round(cam.x), oy: -Math.round(cam.y), s: 1 };
   drawBeachGround(cam);
   const objs = [
-    { y: PIER.y1, draw: drawPier }, { y: SURFSHOP.y, draw: drawSurfShop }, { y: LIFEGUARD.y, draw: drawLifeguard }, { y: ICECREAM.y, draw: drawIceStand }, { y: CASTLE.y, draw: drawCastle },
+    { y: PIER.y1, draw: drawPier }, { y: BEACH_BOAT.y - 120, draw: drawBeachBoat }, { y: SURFSHOP.y, draw: drawSurfShop }, { y: LIFEGUARD.y, draw: drawLifeguard }, { y: ICECREAM.y, draw: drawIceStand }, { y: CASTLE.y, draw: drawCastle },
     { y: tori.y, draw: () => drawInWater(tori, () => drawTori(tori)) }, { y: npcs[0].y, draw: () => drawInWater(npcs[0], () => drawRito(npcs[0])) },
   ];
   for (const [x, y, c] of PARASOLS) objs.push({ y: y + 10, draw: () => drawParasol(x, y, c) });
@@ -8588,6 +8592,417 @@ APT.fish = {
 };
 
 
+
+// ================= 넓은 바다 + 코코섬 + 배 낚시 =================
+const SEA = { w: 3820, h: 2000 };
+const ISL = { x: 1910, y: 900, rx: 560, ry: 320 };          // 코코섬
+const ISL_DOCK = { x: 1910, y: 1280 };                     // 섬 부두 (배 대는 곳)
+const SEA_HOME = { x: 1910, y: 1900 };                     // 바닷가로 돌아가는 부두
+const BEACH_BOAT = { x: 1560, y: 560 };                    // 바닷가의 배 타는 곳
+const SEA_ROCKS = [[520, 1500, 70], [3300, 1550, 80], [700, 420, 60], [3100, 380, 70], [1150, 1700, 50], [2700, 1720, 55]];
+const LIGHTHOUSE = { x: 3300, y: 1550 };
+const WRECK = { x: 420, y: 300 };
+let seaBoat = true;
+// 바다 구역: 0 얕은 바다, 1 산호초, 2 먼 바다, 3 깊은 바다
+const SEA_ZONES = [
+  { n: '🏝️ 얕은 바다', c: '#48cae4', d: '섬 가까이, 작은 물고기가 많아요' },
+  { n: '🪸 산호초', c: '#4cc9f0', d: '알록달록 산호초 물고기들' },
+  { n: '🌊 먼 바다', c: '#0096c7', d: '빠르고 힘센 큰 물고기!' },
+  { n: '🌑 깊은 바다', c: '#023e8a', d: '아주 큰 물고기와 신기한 심해 생물' },
+];
+const CORALS = [[1050, 1150, 230], [2800, 1120, 240], [1300, 420, 200], [2550, 380, 210]];
+function seaZone(x, y) {
+  if ((x < 900 && y < 800) || (x > 2920 && y < 800)) return 3;
+  for (const [cx, cy, r] of CORALS) if (Math.hypot(x - cx, (y - cy) * 1.2) < r) return 1;
+  const d = Math.hypot((x - ISL.x) / (ISL.rx + 480), (y - ISL.y) / (ISL.ry + 380));
+  return d < 1 || y > 1650 ? 0 : 2;
+}
+const SEA_SPOTS = [[1500, 1450], [2350, 1460], [1350, 900], [2480, 820], [1050, 1150], [2800, 1120], [1300, 420], [2550, 380], [600, 1150], [3250, 1050], [1900, 230], [520, 520], [3330, 480], [260, 760], [3560, 700]]
+  .map(([x, y]) => ({ x, y, z: seaZone(x, y), ph: Math.random() * 6 }));
+// 바다 물고기 [그림, 이름, 포인트, 구역, 잘 나옴, 크기(cm), 모양, 색1, 색2, 힘(0~3)]
+const SEA_FISH = [
+  ['🐟', '멸치', 3, 0, 30, [8, 15], 'fish', '#adb5bd', '#e9ecef', 0], ['🐟', '전갱이', 8, 0, 22, [20, 35], 'fish', '#8ecae6', '#dee2e6', 0], ['🐟', '고등어', 10, 0, 22, [25, 45], 'fish', '#219ebc', '#caf0f8', 0, 1],
+  ['🐟', '꽁치', 9, 0, 18, [25, 35], 'long0', '#3a86ff', '#e0fbfc', 0], ['🦐', '새우', 5, 0, 20, [8, 15], 'emoji'], ['🦀', '꽃게', 12, 0, 14, [12, 22], 'emoji'], ['🐚', '소라', 6, 0, 14, [6, 12], 'emoji'],
+  ['⭐', '불가사리', 4, 0, 10, [10, 25], 'emoji'], ['🪼', '해파리', 2, 0, 9, [10, 30], 'emoji'], ['👢', '낡은 장화', 1, 0, 7, [25, 30], 'emoji'], ['🐟', '우럭', 14, 0, 12, [25, 45], 'fish', '#495057', '#adb5bd', 0],
+  ['🐠', '흰동가리', 18, 1, 20, [8, 12], 'fish', '#f77f00', '#ffffff', 0, 2], ['🐠', '나비고기', 16, 1, 18, [12, 20], 'tall', '#ffd166', '#ffffff', 0, 1], ['🐡', '복어', 20, 1, 16, [15, 30], 'emoji'],
+  ['🐠', '해마', 25, 1, 10, [10, 20], 'emoji'], ['🦑', '갑오징어', 28, 1, 12, [25, 40], 'emoji'], ['🐙', '문어', 30, 1, 11, [40, 80], 'emoji', 0, 0, 1], ['🐠', '쏠배감펭', 32, 1, 9, [20, 35], 'tall', '#e63946', '#fff1e6', 1, 1],
+  ['🐍', '곰치', 35, 1, 7, [60, 120], 'eel', '#6a994e', '#ffd166', 1], ['🦞', '바닷가재', 40, 1, 7, [30, 50], 'emoji'], ['🐢', '바다거북 (놓아줬어요)', 45, 1, 4, [60, 100], 'emoji', 0, 0, 1], ['🦪', '진주 조개', 60, 1, 3, [8, 14], 'emoji'],
+  ['🐟', '날치', 22, 2, 18, [25, 40], 'fish', '#4361ee', '#bde0fe', 0, 1], ['🐟', '연어', 38, 2, 14, [60, 90], 'fish', '#ff8fab', '#ffe5ec', 1], ['🐟', '만새기', 35, 2, 12, [70, 120], 'fish', '#2a9d8f', '#e9c46a', 1],
+  ['🐟', '방어', 45, 2, 11, [70, 110], 'fish', '#457b9d', '#ffd166', 1, 1], ['🐟', '가오리', 55, 2, 8, [80, 150], 'flat', '#6c757d', '#dee2e6', 1], ['🐟', '참치', 90, 2, 6, [120, 250], 'fish', '#1d3557', '#a8dadc', 2, 1],
+  ['🐟', '청새치', 130, 2, 4, [180, 300], 'long', '#3a0ca3', '#9bf6ff', 2], ['🦈', '상어', 150, 2, 3, [200, 400], 'emoji', 0, 0, 2],
+  ['🐟', '초롱아귀', 70, 3, 14, [30, 60], 'angler', '#3c096c', '#ffd166', 1], ['🪼', '심해 해파리', 30, 3, 14, [30, 80], 'emoji'], ['🐟', '산갈치', 160, 3, 7, [300, 600], 'eel', '#e5e5e5', '#ff595e', 2],
+  ['🦑', '대왕오징어', 250, 3, 5, [600, 1200], 'emoji', 0, 0, 3], ['🦈', '고래상어', 400, 3, 3, [800, 1500], 'emoji', 0, 0, 3], ['💎', '보물 상자', 200, 3, 4, [0, 0], 'emoji'],
+  ['🐟', '전설의 황금 물고기', 500, 3, 1.2, [150, 200], 'fish', '#ffd60a', '#fff3b0', 3, 2],
+];
+const sfI = f => ({ e: f[0], n: f[1], p: f[2], z: f[3], w: f[4], s: f[5], k: f[6], c1: f[7], c2: f[8], pow: f[9] || 0, st: f[10] || 0 });
+const SEA_F = SEA_FISH.map(sfI);
+function pickSeaFish(z) {
+  const pool = SEA_F.filter(f => f.z === z || (f.z === z - 1 && f.p >= 20) || (z === 0 && f.z === 0)), tot = pool.reduce((s, f) => s + f.w, 0);
+  let r = Math.random() * tot; for (const f of pool) { r -= f.w; if (r <= 0) return f; } return pool[0];
+}
+function seaDex() { try { const d = JSON.parse(localStorage.getItem('tori-seadex') || '{}'); return d && typeof d === 'object' ? d : {}; } catch (e) { return {}; } }
+// 물고기 그리기 (g: 그릴 캔버스)
+function drawSeaFish(g, f, x, y, sc, t) {
+  g.save(); g.translate(x, y); g.scale(sc, sc);
+  if (f.k === 'emoji') { g.font = '60px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(f.e, 0, 0); g.restore(); return; }
+  const wig = Math.sin((t || 0) * 8) * 0.15;
+  g.lineWidth = 2.5; g.strokeStyle = '#2b2b2b';
+  if (f.k === 'flat') {
+    g.beginPath(); g.moveTo(-40, 0); g.quadraticCurveTo(0, -38 - wig * 20, 30, 0); g.quadraticCurveTo(0, 38 + wig * 20, -40, 0); g.fillStyle = f.c1; g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(28, 0); g.lineTo(70, 4); g.stroke(); g.fillStyle = f.c2; g.beginPath(); g.ellipse(-6, 0, 14, 8, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#2b2b2b'; g.beginPath(); g.arc(-26, -6, 2.5, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(-26, 6, 2.5, 0, Math.PI * 2); g.fill(); g.restore(); return;
+  }
+  if (f.k === 'eel') {
+    g.beginPath(); g.moveTo(-50, 0); for (let i = 0; i <= 10; i++) g.lineTo(-50 + i * 10, Math.sin(i * 0.9 + (t || 0) * 6) * 6); g.lineCap = 'round'; g.lineWidth = 16; g.strokeStyle = '#2b2b2b'; g.stroke(); g.lineWidth = 12; g.strokeStyle = f.c1; g.stroke();
+    g.lineWidth = 3; g.strokeStyle = f.c2; g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(-46, -2, 3, 0, Math.PI * 2); g.fill(); g.fillStyle = '#2b2b2b'; g.beginPath(); g.arc(-46, -2, 1.5, 0, Math.PI * 2); g.fill(); g.restore(); return;
+  }
+  const L = f.k === 'long' || f.k === 'long0' ? 46 : 34, H = f.k === 'tall' ? 26 : f.k === 'angler' ? 24 : f.k === 'long0' ? 9 : 16;
+  // 꼬리
+  g.beginPath(); g.moveTo(L - 6, 0); g.lineTo(L + 20, -14 + wig * 20); g.lineTo(L + 14, 0); g.lineTo(L + 20, 14 + wig * 20); g.closePath(); g.fillStyle = f.c1; g.fill(); g.stroke();
+  if (f.k === 'long') { g.beginPath(); g.moveTo(-L + 4, -6); g.lineTo(-L - 36, -2); g.lineTo(-L + 4, 2); g.fillStyle = f.c1; g.fill(); g.stroke(); g.beginPath(); g.moveTo(-L + 14, -H + 2); g.quadraticCurveTo(-4, -H - 34, L - 18, -H + 4); g.fillStyle = f.c2; g.fill(); g.stroke(); }
+  if (f.k === 'tall') { g.beginPath(); g.moveTo(-10, -H + 4); g.lineTo(6, -H - 16); g.lineTo(18, -H + 6); g.fillStyle = f.c1; g.fill(); g.stroke(); }
+  g.beginPath(); g.ellipse(0, 0, L, H, 0, 0, Math.PI * 2); g.fillStyle = f.c1; g.fill(); g.stroke();
+  g.save(); g.beginPath(); g.ellipse(0, 0, L, H, 0, 0, Math.PI * 2); g.clip(); g.fillStyle = f.c2; g.fillRect(-L, 2, L * 2, H);
+  if (f.st === 2) { g.fillStyle = '#fff'; for (const sx of [-14, 6]) { g.fillRect(sx, -H, 7, H * 2); } g.strokeStyle = '#2b2b2b'; g.lineWidth = 1.5; for (const sx of [-14, 6]) g.strokeRect(sx, -H, 7, H * 2); }
+  if (f.st === 1) { g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 2; for (let sx = -L + 10; sx < L - 6; sx += 9) { g.beginPath(); g.moveTo(sx, -H); g.lineTo(sx + 5, 0); g.stroke(); } }
+  g.restore();
+  g.beginPath(); g.ellipse(0, 0, L, H, 0, 0, Math.PI * 2); g.lineWidth = 2.5; g.strokeStyle = '#2b2b2b'; g.stroke();
+  if (f.k === 'angler') { g.beginPath(); g.moveTo(-14, -H + 2); g.quadraticCurveTo(-30, -H - 30, -46, -H - 12); g.stroke(); g.fillStyle = `rgba(255,214,10,${0.6 + Math.sin((t || 0) * 5) * 0.4})`; g.beginPath(); g.arc(-46, -H - 12, 6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-L + 6 + i * 4, 4); g.lineTo(-L + 8 + i * 4, 10); g.lineTo(-L + 10 + i * 4, 4); g.fill(); } }
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(-L + 12, -4, 5, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = '#2b2b2b'; g.beginPath(); g.arc(-L + 11, -4, 2.4, 0, Math.PI * 2); g.fill();
+  if (f.n.includes('황금')) { g.fillStyle = `rgba(255,255,255,${0.5 + Math.sin((t || 0) * 6) * 0.5})`; g.font = '18px sans-serif'; g.fillText('✨', L - 10, -H - 8); }
+  g.restore();
+}
+// ----- 배 낚시 놀이 -----
+let seaFishZone = 0;
+PLAY_GAMES.seafish = { name: '배 낚시', icon: '🎣', need: 1, inside: true, place: '넓은 바다', where: '낚시 포인트' };
+APT.seafish = {
+  get intro() { const Z = SEA_ZONES[seaFishZone]; return `${Z.n}에서 낚시! ${Z.d}. 바다를 톡 눌러 던지고, 찌가 쏙 들어가면 톡! 큰 물고기가 걸리면 빨리빨리 톡톡톡 눌러서 끌어올려요. 90초 동안 몇 점?`; },
+  introDraw: () => {
+    const Z = SEA_ZONES[seaFishZone], t = performance.now() / 1000;
+    const g = pg.createLinearGradient(0, 0, 0, PH); g.addColorStop(0, '#caf0f8'); g.addColorStop(0.35, Z.c); g.addColorStop(1, '#03045e'); pg.fillStyle = g; pg.fillRect(0, 0, PW, PH);
+    const big = SEA_F.filter(f => f.z === seaFishZone).sort((a, b) => b.p - a.p)[0];
+    drawSeaFish(pg, big, 300, 320 + Math.sin(t * 2) * 8, 1.1, t);
+    drawCharOn(pg, meInfo(), 300, 215, 1.1, { dir: 'down', fit: tori.fit, hop: (Math.sin(t * 4) + 1) * 0.1 });
+    pg.fillStyle = '#9c6644'; pg.beginPath(); pg.ellipse(300, 222, 90, 22, 0, 0, Math.PI); pg.fill();
+    bigText('🎣 ' + Z.n + ' 낚시', 50, 32, '#03045e'); bigText(`가장 큰 손님: ${big.n} (${big.p}점)`, 92, 16, '#03045e');
+  },
+  init: () => ({ t: 90, el: 0, st: 'idle', bob: null, wait: 0, bite: 0, score: 0, got: {}, card: null, reel: null, msg: '바다를 톡 눌러 던져요!' }),
+  tap(a, x, y) {
+    if (a.card) { if (a.card.t > 0.5) a.card = null; return; }
+    if (a.st === 'idle') { if (y < 120) return; a.bob = { x: Math.max(200, Math.min(PW - 30, x)), y: Math.min(340, Math.max(160, y)), fly: 0 }; a.st = 'cast'; a.msg = '휙~!'; if (music.ac) pluck(72, music.ac.currentTime + 0.01, 0.08); }
+    else if (a.st === 'wait') { a.st = 'idle'; a.bob = null; a.msg = '앗, 너무 빨라요! 물고기가 도망갔어요 💨'; }
+    else if (a.st === 'bite') {
+      const f = pickSeaFish(seaFishZone);
+      if (f.pow > 0) { a.st = 'reel'; a.reel = { f, p: 0.35, pull: 0.12 + f.pow * 0.1, tap: 0.09 - f.pow * 0.012, T: 0 }; a.msg = `우와! 엄청 무거워! 톡톡톡 빨리 눌러요!`; if (music.ac) pluck(60, music.ac.currentTime + 0.01, 0.15); }
+      else this.land(a, f);
+    } else if (a.st === 'reel') { a.reel.p += a.reel.tap; if (music.ac) pluck(76 + Math.round(a.reel.p * 12), music.ac.currentTime + 0.01, 0.05); }
+  },
+  land(a, f) {
+    const size = f.s[1] ? Math.round(f.s[0] + Math.random() * (f.s[1] - f.s[0])) : 0;
+    const bonus = f.s[1] && size > f.s[0] + (f.s[1] - f.s[0]) * 0.8 ? Math.round(f.p * 0.5) : 0;
+    a.score += f.p + bonus; a.got[f.n] = (a.got[f.n] || 0) + 1;
+    if (f.n !== '낡은 장화' && !f.n.includes('놓아줬')) { const bag = POINTS.bag(); bag[f.n] = (bag[f.n] || 0) + 1; POINTS.setBag(bag); }
+    const dex = seaDex(), isNew = !(f.n in dex); dex[f.n] = Math.max(dex[f.n] || 0, size || 1); try { localStorage.setItem('tori-seadex', JSON.stringify(dex)); } catch (e) {}
+    a.card = { f, size, t: 0, big: f.p >= 40, isNew, bonus };
+    a.st = 'idle'; a.bob = null; a.reel = null; a.msg = f.n === '낡은 장화' ? '에이~ 장화잖아! 😅' : `${f.n}를 낚았다!`;
+    if (music.ac) { if (f.p >= 40 || isNew) jingle(); else { pluck(79, music.ac.currentTime + 0.01, 0.12); pluck(84, music.ac.currentTime + 0.1, 0.15); } }
+  },
+  tick(a, dt) {
+    a.el += dt;
+    if (a.st !== 'reel' && !a.card) a.t -= dt;
+    if (a.t <= 0 && !a.card && a.st !== 'reel') { a.t = 0; const kinds = Object.keys(a.got).filter(k => k !== '낡은 장화').length; aptEnd(a.score, '점', (a.score >= 400 ? `🏆 바다의 낚시왕! ${kinds}종류` : `🎣 물고기 ${kinds}종류를 낚았어요!`) + ' 🧺 고기집에 가져가면 토리포인트!'); return; }
+    if (a.card) { a.card.t += dt; if (a.card.t > 2.6) a.card = null; return; }
+    const b = a.bob;
+    if (a.st === 'cast') { b.fly += dt * 2.2; if (b.fly >= 1) { a.st = 'wait'; a.wait = 1.2 + Math.random() * 2.6 + seaFishZone * 0.4; a.msg = '두근두근… 기다려요'; } }
+    else if (a.st === 'wait') { a.wait -= dt; if (a.wait <= 0) { a.st = 'bite'; a.bite = 0.95 - seaFishZone * 0.08; a.msg = '지금이야! 톡!'; if (music.ac) pluck(90, music.ac.currentTime + 0.01, 0.12); } }
+    else if (a.st === 'bite') { a.bite -= dt; if (a.bite <= 0) { a.st = 'idle'; a.bob = null; a.msg = '놓쳤어요… 다시 던져 봐요!'; } }
+    else if (a.st === 'reel') { const R = a.reel; R.T += dt; R.p -= R.pull * dt * (1 + Math.sin(R.T * 3) * 0.6);
+      if (R.p >= 1) this.land(a, R.f);
+      else if (R.p <= 0 || R.T > 12) { a.st = 'idle'; a.bob = null; a.reel = null; a.msg = '아앗! 줄이 끊어졌어요… 큰 물고기가 도망갔어요 😭'; } }
+  },
+  draw(a) {
+    const t = a.el, Z = SEA_ZONES[seaFishZone];
+    const g = pg.createLinearGradient(0, 0, 0, PH); g.addColorStop(0, '#caf0f8'); g.addColorStop(0.3, '#90e0ef'); g.addColorStop(0.31, Z.c); g.addColorStop(1, seaFishZone === 3 ? '#000814' : '#03045e');
+    pg.fillStyle = g; pg.fillRect(0, 0, PW, PH);
+    pg.strokeStyle = 'rgba(255,255,255,0.3)'; pg.lineWidth = 2; for (let r = 0; r < 7; r++) { pg.beginPath(); for (let x = 0; x <= PW; x += 12) { const yy = 140 + r * 38 + Math.sin(x / 45 + t * 2 + r) * 4; x ? pg.lineTo(x, yy) : pg.moveTo(x, yy); } pg.stroke(); }
+    // 물속 그림자 물고기
+    const pool = SEA_F.filter(f => f.z === seaFishZone && f.k !== 'emoji');
+    pg.globalAlpha = 0.28; for (let i = 0; i < 5; i++) { const f = pool[i % pool.length]; if (!f) break; drawSeaFish(pg, f, ((i * 160 + t * (18 + i * 7)) % (PW + 200)) - 100, 210 + i * 34, 0.45 + (i % 3) * 0.15, t); } pg.globalAlpha = 1;
+    // 배와 나
+    pg.fillStyle = '#9c6644'; pg.beginPath(); pg.moveTo(0, 120); pg.lineTo(170, 120); pg.quadraticCurveTo(160, 160, 120, 170); pg.lineTo(0, 170); pg.closePath(); pg.fill(); pg.strokeStyle = INK; pg.lineWidth = 3; pg.stroke();
+    pg.fillStyle = '#e63946'; pg.fillRect(0, 128, 160, 8);
+    drawCharOn(pg, meInfo(), 80, 124, 0.8, { dir: 'right', fit: tori.fit });
+    const tipX = 175, tipY = 50;
+    pg.strokeStyle = '#6d4c41'; pg.lineWidth = 4; pg.beginPath(); pg.moveTo(100, 100); pg.lineTo(tipX, tipY + (a.st === 'reel' ? 20 + Math.sin(t * 20) * 6 : 0)); pg.stroke();
+    const b = a.bob;
+    if (b) {
+      let bx = b.x, by = b.y;
+      if (a.st === 'cast') { const k = b.fly; bx = tipX + (b.x - tipX) * k; by = tipY + (b.y - tipY) * k - Math.sin(k * Math.PI) * 90; }
+      if (a.st === 'reel') { by += Math.sin(t * 14) * 6; bx += Math.sin(t * 9) * 10; }
+      const dip = a.st === 'bite' ? 8 + Math.sin(t * 30) * 3 : Math.sin(t * 3) * 2;
+      pg.strokeStyle = 'rgba(255,255,255,0.9)'; pg.lineWidth = a.st === 'reel' ? 2 : 1.2; pg.beginPath(); pg.moveTo(tipX, tipY + (a.st === 'reel' ? 20 : 0)); pg.quadraticCurveTo((tipX + bx) / 2, a.st === 'reel' ? (tipY + by) / 2 : Math.max(tipY, by) + 20, bx, by + dip); pg.stroke();
+      if (a.st !== 'reel') { pg.beginPath(); pg.arc(bx, by + dip, 7, Math.PI, 0); pg.fillStyle = '#e63946'; pg.fill(); pg.beginPath(); pg.arc(bx, by + dip, 7, 0, Math.PI); pg.fillStyle = '#fff'; pg.fill(); }
+      else { pg.globalAlpha = 0.5; drawSeaFish(pg, a.reel.f, bx + 20, by + 40, 0.5 + a.reel.f.pow * 0.25, t); pg.globalAlpha = 1; pg.font = '26px sans-serif'; pg.textAlign = 'center'; pg.fillText('💦', bx, by - 6); }
+      if (a.st === 'bite') { pg.font = 'bold 34px sans-serif'; pg.fillStyle = '#e63946'; pg.textAlign = 'center'; pg.textBaseline = 'middle'; pg.fillText('❗', bx, by - 34 + Math.sin(t * 20) * 3); }
+    }
+    if (a.st === 'reel') { const R = a.reel; pg.fillStyle = 'rgba(0,0,0,0.35)'; pg.beginPath(); pg.roundRect(PW / 2 - 160, 100, 320, 30, 15); pg.fill();
+      pg.fillStyle = R.p > 0.66 ? '#57cc99' : R.p > 0.33 ? '#ffd166' : '#e63946'; pg.beginPath(); pg.roundRect(PW / 2 - 156, 104, 312 * Math.max(0, Math.min(1, R.p)), 22, 11); pg.fill();
+      pg.fillStyle = '#fff'; pg.font = 'bold 15px "Malgun Gothic", sans-serif'; pg.textAlign = 'center'; pg.textBaseline = 'middle'; pg.fillText(`💪 톡톡톡! 끌어올리기 ${Math.round(R.p * 100)}%`, PW / 2, 115); }
+    const got = Object.entries(a.got);
+    if (got.length) { pg.font = '15px sans-serif'; pg.textAlign = 'left'; pg.textBaseline = 'middle'; let x = 10; for (const [nm, n] of got.slice(-12)) { const f = SEA_F.find(ff => ff.n === nm); pg.fillText(`${f ? f.e : '🐟'}${n}`, x, 382); x += 46; } pg.textAlign = 'center'; }
+    ppill(a.msg, PW / 2, a.st === 'reel' ? 150 : 62, a.st === 'bite' ? '#ffd166' : '#fff', 15);
+    ppill(`⏱️ ${Math.ceil(a.t)}`, 14, 24, '#fff', 16, 'left');
+    ppill(`🎣 ${a.score}점`, PW - 14, 24, '#ffd166', 16, 'right');
+    if (a.card) {
+      const c = a.card, k = Math.min(1, c.t * 4);
+      pg.save(); pg.translate(PW / 2, 210); pg.scale(k, k);
+      pg.beginPath(); pg.roundRect(-170, -120, 340, 240, 20); pg.fillStyle = c.big ? '#fff3b0' : '#fff'; pg.fill(); pg.strokeStyle = c.big ? '#f77f00' : INK; pg.lineWidth = 4; pg.stroke();
+      if (c.isNew) { pg.fillStyle = '#e63946'; pg.font = 'bold 15px "Malgun Gothic", sans-serif'; pg.textAlign = 'center'; pg.fillText('✨ 처음 잡았어요! 도감에 등록 ✨', 0, -96); }
+      drawSeaFish(pg, c.f, 0, -30 + Math.sin(c.t * 8) * 4, c.f.k === 'emoji' ? 1.1 : 1.3, c.t);
+      pg.fillStyle = INK; pg.font = 'bold 24px "Malgun Gothic", sans-serif'; pg.textAlign = 'center'; pg.textBaseline = 'middle'; pg.fillText(c.f.n + (c.big ? '!!' : '!'), 0, 46);
+      pg.font = '16px "Malgun Gothic", sans-serif'; pg.fillText(`${c.size ? c.size + 'cm · ' : ''}+${c.f.p}점${c.bonus ? ` · 🏅 큰 놈 보너스 +${c.bonus}` : ''}`, 0, 80);
+      pg.restore();
+    }
+  },
+};
+// 고기집에서 바다 물고기도 받아요
+{ const _fp = fishPrice; fishPrice = function (nm) { const old = _fp(nm); if (old) return old; const f = SEA_F.find(q => q.n === nm); return f && nm !== '낡은 장화' && !nm.includes('놓아줬') ? f.p : 0; }; }
+// ----- 도감 -----
+const dexUI = document.createElement('div'); dexUI.id = 'dexUI'; dexUI.className = 'overlay';
+dexUI.innerHTML = '<div class="panel" style="max-width:560px"><h2>📘 바다 물고기 도감</h2><div id="dexSum" class="msg"></div><div id="dexList" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:56vh;overflow:auto;margin:8px 0" class="scroll"></div><button class="btn" id="dexClose">닫기</button></div>';
+document.body.appendChild(dexUI);
+function openDex() {
+  const dex = seaDex(), list = document.getElementById('dexList'); list.innerHTML = '';
+  const real = SEA_F.filter(f => f.n !== '낡은 장화'); let n = 0;
+  for (const f of real) { const got = f.n in dex; if (got) n++;
+    const d = document.createElement('div'); d.style.cssText = `border:2px solid ${got ? '#90e0ef' : '#ddd'};border-radius:10px;background:${got ? '#f0fbff' : '#f4f4f4'};padding:4px 2px;text-align:center;font:bold 11px "Malgun Gothic",sans-serif;color:#1d3557`;
+    const cv = document.createElement('canvas'); cv.width = 120; cv.height = 70; cv.style.cssText = 'width:60px;height:35px;display:block;margin:0 auto';
+    const g = cv.getContext('2d'); if (!got) g.globalAlpha = 0.15; drawSeaFish(g, f, 60, 36, f.k === 'emoji' ? 0.7 : 0.8, 0);
+    d.appendChild(cv); const tx = document.createElement('div'); tx.innerHTML = got ? `${f.n}<br><span style="color:#e76f51">${f.p}P${dex[f.n] > 1 ? ' · ' + dex[f.n] + 'cm' : ''}</span>` : `???<br><span style="color:#999">${SEA_ZONES[f.z].n}</span>`; d.appendChild(tx); list.appendChild(d); }
+  document.getElementById('dexSum').textContent = `잡은 물고기 ${n} / ${real.length}종 ${n >= real.length ? '🏆 바다 박사!' : ''}`;
+  openUI('dexUI');
+}
+document.getElementById('dexClose').onclick = () => closeAllUI();
+// ----- 코코섬 사람들 -----
+const islFolk = [
+  mkPerson('족장 할머니 오하', 1910, 760, 9, () => { const n = Object.keys(seaDex()).length; let got = false; try { got = localStorage.getItem('tori-isl-gift') === '1'; } catch (e) {}
+    if (n >= 10 && !got) { try { localStorage.setItem('tori-isl-gift', '1'); } catch (e) {} POINTS.pt = POINTS.pt + 150; setTimeout(() => toast(`🎁 족장 할머니의 선물! 토리포인트 +150P (모두 ${POINTS.pt}P)`), 300);
+      return ['오오! 물고기를 벌써 ' + n + '종류나 낚았구나!', '너는 진짜 바다의 친구로구나. 코코섬의 선물을 주마! 🎁', '토리포인트 150점! 앞으로도 바다를 아껴 주렴 🌊']; }
+    return ['어서 오너라, 바다 건너온 손님! 여기는 코코섬이란다 🏝️', '우리 섬 사람들은 바다와 함께 살아. 필요한 만큼만 잡고, 바다에 늘 고마워하지.', got ? '도감을 꽉 채우면 너는 진정한 바다 박사란다! 📘' : `물고기를 10종류 낚아 오면 선물을 주마. 지금은 ${n}종류야!`]; }, { fit: { c: 1, h: 7, s: 0, a: 8 }, dir: 'down' }),
+  mkPerson('어부 마누', 1640, 1080, 14, ['나는 코코섬 최고의 어부 마누! 🎣', '섬 가까운 얕은 바다엔 고등어랑 꽃게가 많아.', '북쪽 산호초에선 알록달록한 흰동가리랑 문어가 잡히지!', '바깥쪽 먼 바다엔 참치랑 청새치가 있어. 엄청 힘이 세니까 톡톡톡 빨리 눌러!'], { sp: { x: 1640, y: 1080, r: 100 } }),
+  mkPerson('항해사 레아', 2200, 1100, 20, ['별을 보고 길을 찾는 게 내 일이야 ⭐', '왼쪽 위, 오른쪽 위 깊고 어두운 바다에는 대왕오징어랑 고래상어가 산대!', '그리고… 전설의 황금 물고기도 깊은 바다 어딘가에 있다는 소문이 있어 ✨'], { sp: { x: 2200, y: 1100, r: 110 } }),
+  mkPerson('북 치는 타오', 1660, 830, 24, ['둥둥둥! 내 북소리 들어 볼래? 🥁', '북을 치면 섬 친구들이 다 같이 춤을 춰!'], { dir: 'right' }),
+  mkPerson('꽃 따는 루아', 2240, 780, 31, ['섬에 피는 꽃으로 꽃목걸이를 만들어 🌺', '하나 줄까? 손님에게 주는 환영 선물이야!'], { fit: { c: 1, h: 7, s: 0, a: 0 }, sp: { x: 2240, y: 780, r: 120 } }),
+  mkPerson('코코넛 키키', 1500, 900, 37, ['코코넛 나무를 눌러 봐! 시원한 코코넛 주스가 나와 🥥', '나는 나무 타기 선수야!'], { sp: { x: 1500, y: 900, r: 90 } }),
+  mkPerson('아기 포노', 2050, 1000, 42, ['안녕! 나는 포노야 👶', '바다거북이 알 낳으러 우리 섬에 온대! 🐢'], { sp: { x: 2050, y: 1000, r: 80 } }),
+  mkPerson('조각가 누이', 2320, 960, 47, ['나무로 섬의 수호신 기둥을 깎았어 🪵', '맨 위 얼굴은 바다, 가운데는 해님, 아래는 땅을 지켜 준대.'], { sp: { x: 2320, y: 960, r: 70 } }),
+  mkPerson('요리사 하나', 1780, 1130, 52, ['바다에서 잡은 물고기는 마을 고기집에 가져가 봐!', '크고 귀한 물고기일수록 토리포인트를 많이 받는대 💰'], { sp: { x: 1780, y: 1130, r: 90 } }),
+  mkPerson('춤추는 모아', 2080, 690, 58, ['우리 섬 춤은 파도처럼 살랑살랑~ 🌊', '같이 춤추자! 북 치는 타오 옆 큰북을 눌러 봐!'], { sp: { x: 2080, y: 690, r: 90 } }),
+];
+for (const k of islFolk) { k.isl = true; k.fit = { ...k.fit, h: 7, c: k.fit.c === 1 || k.fit.c === 6 ? k.fit.c : 6, a: k.fit.a === 8 ? 8 : 0 }; }
+const ISL_HUTS = [[1560, 700, 1], [2280, 640, 1], [1910, 640, 1.35], [2420, 860, 0.9], [1440, 1010, 0.9]];
+const ISL_PALMS = [[1450, 770], [1380, 900], [2470, 1020], [2380, 720], [1700, 640], [2140, 600], [1600, 1150], [2260, 1160], [1980, 1170], [1470, 1100]];
+const ISL_FIRE = { x: 1910, y: 900 }, ISL_DRUM = { x: 1720, y: 840 }, ISL_TOTEM = { x: 2330, y: 920 }, ISL_COCO = { x: 1450, y: 860 };
+let islDance = 0;
+function onIsland(x, y, pad = 0) { return ((x - ISL.x) / (ISL.rx + pad)) ** 2 + ((y - ISL.y) / (ISL.ry + pad * 0.7)) ** 2 < 1; }
+function seaTargetsNow() {
+  if (seaBoat) return [
+    ...SEA_SPOTS.map(s => ({ kind: 'furn', name: '낚시 포인트', x: s.x, y: s.y, range: 120, promptH: 70, label: `🎣 Space 낚시하기 (${SEA_ZONES[s.z].n})`, action: () => { seaFishZone = s.z; openPlay('seafish'); } })),
+    { kind: 'door', name: '코코섬 부두', x: ISL_DOCK.x, y: ISL_DOCK.y + 60, range: 130, promptH: 70, label: '🏝️ Space 코코섬에 내리기', action: () => seaLand(true) },
+    { kind: 'door', name: '바닷가 부두', x: SEA_HOME.x, y: SEA_HOME.y, range: 150, promptH: 70, label: '🏖️ Space 바닷가로 돌아가기', action: () => exitSea() },
+    { kind: 'furn', name: '물고기 도감', x: SEA_HOME.x + 220, y: SEA_HOME.y - 20, range: 120, promptH: 110, label: '📘 Space 물고기 도감 보기', action: () => openDex() },
+  ];
+  return [
+    ...islFolk,
+    { kind: 'door', name: '배', x: ISL_DOCK.x, y: ISL_DOCK.y - 10, range: 80, promptH: 70, label: '⛵ Space 배 타고 바다로', action: () => seaLand(false) },
+    { kind: 'furn', name: '큰북', x: ISL_DRUM.x, y: ISL_DRUM.y + 16, range: 70, promptH: 70, label: '🥁 Space 북 치기 (다 같이 춤!)',
+      action: () => { islDance = 4; tori.hop = 1; tori.say = '둥! 둥! 두둥둥! 🥁'; tori.sayT = 2; try { const t0 = music.ac.currentTime + 0.02; [0, 0.25, 0.5, 0.62, 0.75, 1.0, 1.25, 1.37, 1.5].forEach((d, i) => bassNote(i % 3 === 2 ? 43 : 36, t0 + d)); } catch (e) {} } },
+    { kind: 'furn', name: '코코넛 나무', x: ISL_COCO.x, y: ISL_COCO.y + 10, range: 70, promptH: 150, label: '🥥 Space 코코넛 주스 마시기',
+      action: () => { tori.say = pick(['🥥 쭈욱~ 달콤하고 시원해!', '🥥 코코넛 주스 최고! 힘이 난다 💪', '🥥 섬의 맛이야~']); tori.sayT = 2.4; tori.hop = 1; } },
+    { kind: 'furn', name: '수호신 기둥', x: ISL_TOTEM.x, y: ISL_TOTEM.y + 10, range: 70, promptH: 190, label: '🪵 Space 살펴보기',
+      action: () => { tori.say = '바다, 해님, 땅을 지켜 주는 코코섬의 수호신 기둥이래 🌊☀️🌱'; tori.sayT = 3; } },
+    { kind: 'furn', name: '모닥불', x: ISL_FIRE.x, y: ISL_FIRE.y + 30, range: 70, promptH: 90, label: '🔥 Space 불 쬐기',
+      action: () => { tori.say = '따뜻하다~ 섬 친구들이랑 둘러앉아 노래하고 싶어 🎶'; tori.sayT = 2.6; } },
+  ];
+}
+function blockedInSea(x, y) {
+  if (seaBoat) {
+    if (onIsland(x, y, 70) && !(Math.abs(x - ISL_DOCK.x) < 40 && y > ISL_DOCK.y - 10)) return true;
+    for (const [rx, ry, r] of SEA_ROCKS) if (Math.hypot(x - rx, (y - ry) * 1.4) < r + 30) return true;
+    if (y > SEA_HOME.y + 40) return true;
+    return false;
+  }
+  if (!onIsland(x, y, 30) && !(Math.abs(x - ISL_DOCK.x) < 34 && y < ISL_DOCK.y + 10 && y > ISL.y)) return true;
+  for (const [hx, hy, s] of ISL_HUTS) if (Math.abs(x - hx) < 80 * s && y > hy - 40 * s && y < hy + 6) return true;
+  if (Math.hypot(x - ISL_FIRE.x, (y - ISL_FIRE.y) * 1.8) < 46) return true;
+  if (Math.abs(x - ISL_TOTEM.x) < 26 && Math.abs(y - ISL_TOTEM.y) < 14) return true;
+  if (Math.abs(x - ISL_DRUM.x) < 30 && Math.abs(y - ISL_DRUM.y) < 14) return true;
+  return false;
+}
+function seaLand(land) {
+  seaBoat = !land; moveTo = null;
+  if (land) { tori.x = ISL_DOCK.x; tori.y = ISL_DOCK.y - 40; tori.dir = 'up'; tori.say = '코코섬 도착! 🏝️'; tori.sayT = 2; goalEl.textContent = '🏝️ 코코섬: 섬 친구들과 이야기하고, 북을 치고, 코코넛 주스도 마셔 보자!'; }
+  else { tori.x = ISL_DOCK.x; tori.y = ISL_DOCK.y + 90; tori.dir = 'down'; goalEl.textContent = SEA_GOAL; }
+  const rito = npcs[0]; rito.x = tori.x - 50; rito.y = tori.y + 10;
+}
+const SEA_GOAL = '⛵ 넓은 바다: 거품이 보글보글한 곳에서 낚시하고, 가운데 코코섬에도 가 보자!';
+let seaSaved = '';
+function enterSea() {
+  if (scene !== 'beach') return;
+  scene = 'sea'; moveTo = null; seaBoat = true;
+  tori.x = SEA_HOME.x; tori.y = SEA_HOME.y - 80; tori.dir = 'up';
+  seaSaved = goalEl.textContent; goalEl.textContent = SEA_GOAL;
+  tori.say = '출발~! 넓은 바다로! ⛵'; tori.sayT = 2.4;
+}
+function exitSea() {
+  scene = 'beach'; moveTo = null; seaBoat = true;
+  tori.x = BEACH_BOAT.x; tori.y = BEACH_BOAT.y + 50; tori.dir = 'down';
+  const rito = npcs[0]; rito.x = tori.x - 50; rito.y = tori.y + 10;
+  goalEl.textContent = seaSaved || '🏖️ 바닷가! 서핑보드로 서핑하고, 부두 끝에서 낚시해 보자';
+}
+beachTargets.push({ kind: 'furn', name: '배 타는 곳', x: BEACH_BOAT.x, y: BEACH_BOAT.y + 14, range: 80, promptH: 120, label: '⛵ Space 배 타고 넓은 바다로!', action: () => enterSea(),
+  hit: (x, y) => Math.abs(x - BEACH_BOAT.x) < 90 && y > BEACH_BOAT.y - 150 && y < BEACH_BOAT.y + 16 });
+function drawBeachBoat() {
+  const { x, y } = BEACH_BOAT, t = performance.now() / 1000;
+  ctx.fillStyle = '#b08968'; ctx.fillRect(x - 24, y - 110, 48, 120); ink(2); ctx.strokeRect(x - 24, y - 110, 48, 120);
+  ctx.strokeStyle = '#7f5539'; ctx.lineWidth = 2; for (let yy = y - 100; yy < y + 8; yy += 14) line(x - 24, yy, x + 24, yy);
+  drawBoat(x, y - 150 + Math.sin(t * 1.6) * 3, 1, 1);
+  roundRect(x + 40, y - 70, 6, 80, 2, '#8a5a35');
+  ctx.beginPath(); ctx.roundRect(x + 2, y - 110, 120, 40, 8); ctx.fillStyle = '#fff8e1'; ctx.fill(); ink(2); ctx.stroke();
+  ctx.fillStyle = '#1d3557'; ctx.font = 'bold 13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⛵ 배 타는 곳', x + 62, y - 94); ctx.font = '11px "Malgun Gothic", sans-serif'; ctx.fillText('넓은 바다 · 코코섬', x + 62, y - 78);
+}
+function drawBoat(x, y, f, s, rider) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(f * (s || 1), s || 1);
+  ellipse(0, 10, 66, 14, 'rgba(0,40,80,0.25)');
+  ctx.beginPath(); ctx.moveTo(-58, -14); ctx.lineTo(62, -14); ctx.quadraticCurveTo(58, 8, 36, 14); ctx.lineTo(-46, 14); ctx.quadraticCurveTo(-60, 4, -58, -14); ctx.closePath(); ctx.fillStyle = '#9c6644'; ctx.fill(); ink(2.4); ctx.stroke();
+  ctx.fillStyle = '#e63946'; ctx.fillRect(-56, -10, 116, 6); ctx.fillStyle = '#fff'; ctx.font = 'bold 10px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('토리호', -10, 8);
+  ctx.strokeStyle = '#6d4c41'; ctx.lineWidth = 4; line(12, -14, 12, -96);
+  ctx.beginPath(); ctx.moveTo(16, -92); ctx.lineTo(54, -30); ctx.lineTo(16, -26); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ink(2); ctx.stroke();
+  ctx.fillStyle = '#4cc9f0'; ctx.beginPath(); ctx.moveTo(12, -96); ctx.lineTo(-10, -90); ctx.lineTo(12, -84); ctx.fill();
+  ctx.restore();
+}
+function seaTick(dt) {
+  if (scene !== 'sea') return;
+  if (islDance > 0) islDance -= dt;
+  for (const k of islFolk) {
+    blinkTick(k, dt); k.idleT += dt; k.hop = Math.max(0, (k.hop || 0) - dt * 3); if (k.sayT > 0) k.sayT -= dt;
+    if (islDance > 0 && Math.random() < dt * 3) k.hop = 1;
+    if (!k.sp || k.talking) { k.moving = false; continue; }
+    if (k.wait > 0) { k.wait -= dt; k.moving = false; continue; }
+    if (k.tx === undefined) { k.tx = k.x; k.ty = k.y; }
+    const dx = k.tx - k.x, dy = k.ty - k.y, d = Math.hypot(dx, dy);
+    if (d < 4) { k.wait = 2 + Math.random() * 3; const a = Math.random() * Math.PI * 2, r = Math.random() * k.sp.r, tx = k.sp.x + Math.cos(a) * r, ty = k.sp.y + Math.sin(a) * r * 0.6; const sb = seaBoat; seaBoat = false; const bad = blockedInSea(tx, ty); seaBoat = sb; if (!bad) { k.tx = tx; k.ty = ty; } continue; }
+    const sp = 40 * dt; k.x += dx / d * sp; k.y += dy / d * sp; k.moving = true; k.walkT += dt * 7; k.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  }
+  if (seaBoat) { const rito = npcs[0], f = tori.dir === 'left' ? -1 : tori.dir === 'right' ? 1 : (tori.bf || 1); tori.bf = f; rito.x = tori.x - f * 34; rito.y = tori.y - 2; rito.moving = false; }
+}
+function seaWater(g, detail) {
+  g.fillStyle = SEA_ZONES[2].c; g.fillRect(0, 0, SEA.w, SEA.h);
+  // 얕은 바다 (섬 둘레와 아래쪽)
+  let rg = g.createRadialGradient(ISL.x, ISL.y, 200, ISL.x, ISL.y, 1000); rg.addColorStop(0, '#90e0ef'); rg.addColorStop(0.55, SEA_ZONES[0].c); rg.addColorStop(1, 'rgba(72,202,228,0)');
+  g.save(); g.translate(0, 0); g.fillStyle = rg; g.beginPath(); g.ellipse(ISL.x, ISL.y, ISL.rx + 560, ISL.ry + 440, 0, 0, Math.PI * 2); g.fill(); g.restore();
+  const lg = g.createLinearGradient(0, 1500, 0, 1800); lg.addColorStop(0, 'rgba(72,202,228,0)'); lg.addColorStop(1, SEA_ZONES[0].c); g.fillStyle = lg; g.fillRect(0, 1500, SEA.w, SEA.h - 1500);
+  // 깊은 바다 (위쪽 양 모서리)
+  for (const cx of [0, SEA.w]) { const d = g.createRadialGradient(cx, 0, 100, cx, 0, 1150); d.addColorStop(0, '#011a3d'); d.addColorStop(0.6, SEA_ZONES[3].c); d.addColorStop(1, 'rgba(2,62,138,0)'); g.fillStyle = d; g.fillRect(cx ? cx - 1200 : 0, 0, 1200, 1200); }
+  // 산호초
+  for (const [cx, cy, r] of CORALS) { const c = g.createRadialGradient(cx, cy, 20, cx, cy, r + 40); c.addColorStop(0, '#7ae0f5'); c.addColorStop(0.7, SEA_ZONES[1].c); c.addColorStop(1, 'rgba(76,201,240,0)'); g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy, r + 40, (r + 40) * 0.85, 0, 0, Math.PI * 2); g.fill(); }
+}
+function renderSea() {
+  const t = performance.now() / 1000, M = SEA, vw = innerWidth, vh = innerHeight;
+  const cam = { x: Math.max(0, Math.min(M.w - vw, tori.x - vw / 2)), y: Math.max(0, Math.min(M.h - vh, tori.y - 40 - vh / 2)), w: vw, h: vh };
+  if (M.w < vw) cam.x = (M.w - vw) / 2; if (M.h < vh) cam.y = (M.h - vh) / 2;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#0096c7'; ctx.fillRect(0, 0, vw, vh);
+  ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+  view = { ox: -Math.round(cam.x), oy: -Math.round(cam.y), s: 1 };
+  // 바다 색 (구역마다)
+  seaWater(ctx, 1);
+  // 산호초
+  for (const [cx, cy, r] of CORALS) { if (!onScreen(cx, cy, { ...cam, x: cam.x - r, w: cam.w + r * 2 })) continue; const rr = seeded(cx); for (let i = 0; i < 26; i++) { const a = rr() * Math.PI * 2, d = rr() * r * 0.85, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.8;
+    ctx.fillStyle = ['rgba(255,143,171,0.7)', 'rgba(255,209,102,0.7)', 'rgba(199,125,255,0.6)', 'rgba(255,107,107,0.6)'][i % 4]; ctx.beginPath(); for (let k = 0; k < 5; k++) { const b = k / 5 * Math.PI * 2; ctx.ellipse(x + Math.cos(b) * 8, y + Math.sin(b) * 8, 9, 6, b, 0, Math.PI * 2); } ctx.fill(); } }
+  // 물결
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3;
+  for (let gy = Math.floor(cam.y / 60) * 60; gy < cam.y + cam.h; gy += 60) for (let gx = Math.floor(cam.x / 220) * 220; gx < cam.x + cam.w + 220; gx += 220) { const ox = ((gy / 60) % 2) * 110 + Math.sin(t + gy) * 20; ctx.beginPath(); ctx.moveTo(gx + ox, gy); ctx.quadraticCurveTo(gx + ox + 15, gy - 7, gx + ox + 30, gy); ctx.stroke(); }
+  // 깊은 바다 표시
+  ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = 'bold 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('🌑 깊은 바다', 440, 700); ctx.fillText('🌑 깊은 바다', 3380, 700); ctx.fillText('🌊 먼 바다', 650, 1300); ctx.fillText('🌊 먼 바다', 3150, 1300);
+  for (const [cx, cy] of CORALS) ctx.fillText('🪸 산호초', cx, cy - 130);
+  // 섬 (모래, 풀)
+  ctx.fillStyle = '#f6dfa8'; ctx.beginPath(); ctx.ellipse(ISL.x, ISL.y, ISL.rx + 40, ISL.ry + 30, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 6; ctx.stroke();
+  ctx.fillStyle = '#80b918'; ctx.beginPath(); ctx.ellipse(ISL.x, ISL.y - 20, ISL.rx - 80, ISL.ry - 70, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#90c91f'; const fr = seeded(4); for (let i = 0; i < 70; i++) { const a = fr() * Math.PI * 2, d = Math.sqrt(fr()), x = ISL.x + Math.cos(a) * d * (ISL.rx - 100), y = ISL.y - 20 + Math.sin(a) * d * (ISL.ry - 90); ctx.fillRect(x, y, 3, 7); }
+  for (let i = 0; i < 40; i++) { const a = fr() * Math.PI * 2, d = Math.sqrt(fr()), x = ISL.x + Math.cos(a) * d * (ISL.rx - 120), y = ISL.y - 20 + Math.sin(a) * d * (ISL.ry - 100); for (let p = 0; p < 5; p++) ellipse(x + Math.cos(p * 1.26) * 4, y + Math.sin(p * 1.26) * 4, 3.4, 3.4, ['#ff595e', '#ffca3a', '#ffffff', '#ff8fab'][i % 4]); }
+  ctx.fillStyle = '#c69c6d'; ctx.beginPath(); ctx.ellipse(ISL.x, ISL.y + 10, 150, 70, 0, 0, Math.PI * 2); ctx.fill();
+  // 섬 부두
+  ctx.fillStyle = '#b08968'; ctx.fillRect(ISL_DOCK.x - 34, ISL.y + ISL.ry - 30, 68, ISL_DOCK.y - ISL.y - ISL.ry + 60); ink(2); ctx.strokeRect(ISL_DOCK.x - 34, ISL.y + ISL.ry - 30, 68, ISL_DOCK.y - ISL.y - ISL.ry + 60);
+  ctx.strokeStyle = '#7f5539'; ctx.lineWidth = 2; for (let y = ISL.y + ISL.ry - 20; y < ISL_DOCK.y + 30; y += 14) line(ISL_DOCK.x - 34, y, ISL_DOCK.x + 34, y);
+  // 바닷가로 가는 부두
+  ctx.fillStyle = '#f6dfa8'; ctx.fillRect(0, SEA_HOME.y + 40, M.w, M.h - SEA_HOME.y); ctx.fillStyle = '#b08968'; ctx.fillRect(SEA_HOME.x - 40, SEA_HOME.y - 40, 80, 100); ink(2); ctx.strokeRect(SEA_HOME.x - 40, SEA_HOME.y - 40, 80, 100);
+  ctx.fillStyle = '#1d3557'; ctx.font = 'bold 16px "Malgun Gothic", sans-serif'; ctx.fillText('⬇ 바닷가', SEA_HOME.x, M.h - 12);
+  const objs = [];
+  // 낚시 포인트 (보글보글)
+  for (const s of SEA_SPOTS) if (onScreen(s.x, s.y, cam)) objs.push({ y: s.y - 30, draw: () => { for (let r = 0; r < 3; r++) { const ph = (t * 0.6 + r / 3 + s.ph) % 1; ctx.beginPath(); ctx.ellipse(s.x, s.y, 16 + ph * 60, 7 + ph * 26, 0, 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${0.85 * (1 - ph)})`; ctx.lineWidth = 3; ctx.stroke(); }
+    for (let i = 0; i < 5; i++) { const ph = (t * 1.2 + i / 5 + s.ph) % 1; ellipse(s.x + Math.sin(i * 2.3 + s.ph) * 24, s.y - ph * 30, 3 + i % 2 * 2, 3 + i % 2 * 2, `rgba(255,255,255,${1 - ph})`); }
+    ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(['🐟', '🐠', '🐟', '🦑'][s.z], s.x + Math.sin(t + s.ph) * 20, s.y + 16); } });
+  // 바위, 등대, 난파선
+  for (const [rx, ry, r] of SEA_ROCKS) if (onScreen(rx, ry, cam)) objs.push({ y: ry, draw: () => { ctx.beginPath(); ctx.ellipse(rx, ry, r + 16, (r + 16) * 0.4, 0, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 4; ctx.stroke(); ctx.beginPath(); ctx.moveTo(rx - r, ry); ctx.lineTo(rx - r * 0.6, ry - r * 0.8); ctx.lineTo(rx + r * 0.1, ry - r); ctx.lineTo(rx + r * 0.7, ry - r * 0.5); ctx.lineTo(rx + r, ry); ctx.closePath(); ctx.fillStyle = '#6c757d'; ctx.fill(); ink(2); ctx.stroke(); } });
+  objs.push({ y: LIGHTHOUSE.y - 1, draw: () => { const { x, y } = LIGHTHOUSE; ctx.beginPath(); ctx.moveTo(x - 26, y - 60); ctx.lineTo(x - 18, y - 220); ctx.lineTo(x + 18, y - 220); ctx.lineTo(x + 26, y - 60); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ink(2.2); ctx.stroke();
+    ctx.fillStyle = '#e63946'; ctx.fillRect(x - 23, y - 120, 46, 22); ctx.fillRect(x - 20, y - 180, 40, 20); ctx.fillStyle = '#ffd166'; ctx.fillRect(x - 16, y - 250, 32, 30); ink(2); ctx.strokeRect(x - 16, y - 250, 32, 30);
+    ctx.beginPath(); ctx.moveTo(x - 22, y - 250); ctx.lineTo(x, y - 272); ctx.lineTo(x + 22, y - 250); ctx.fillStyle = '#e63946'; ctx.fill(); ink(2); ctx.stroke();
+    const a = t * 1.5; ctx.fillStyle = 'rgba(255,240,150,0.25)'; ctx.beginPath(); ctx.moveTo(x, y - 236); ctx.lineTo(x + Math.cos(a) * 400 - 40 * Math.sin(a), y - 236 + Math.sin(a) * 120); ctx.lineTo(x + Math.cos(a) * 400 + 40 * Math.sin(a), y - 236 + Math.sin(a) * 120 + 40); ctx.fill(); } });
+  objs.push({ y: WRECK.y, draw: () => { const { x, y } = WRECK; ctx.save(); ctx.translate(x, y); ctx.rotate(-0.25); ctx.beginPath(); ctx.moveTo(-90, -10); ctx.lineTo(80, -30); ctx.lineTo(60, 10); ctx.lineTo(-70, 20); ctx.closePath(); ctx.fillStyle = '#5c4033'; ctx.fill(); ink(2); ctx.stroke(); ctx.strokeStyle = '#3b2a20'; ctx.lineWidth = 6; line(0, -16, 6, -110); ctx.fillStyle = '#ddd'; ctx.beginPath(); ctx.moveTo(8, -104); ctx.lineTo(50, -60); ctx.lineTo(10, -50); ctx.fill(); ctx.restore(); ctx.fillStyle = '#fff'; ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('☠️ 옛날 난파선', x, y + 50); } });
+  // 고래, 돌고래, 갈매기
+  { const ph = (t / 9) % 1, wx = 600 + ((Math.floor(t / 9) * 977) % 2600), wy = 500 + ((Math.floor(t / 9) * 613) % 1000); if (!onIsland(wx, wy, 120) && onScreen(wx, wy, cam)) objs.push({ y: wy, draw: () => { ctx.font = '60px sans-serif'; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, Math.sin(ph * Math.PI) * 2); ctx.fillText('🐋', wx, wy); if (ph > 0.3 && ph < 0.6) { ctx.font = '30px sans-serif'; ctx.fillText('💦', wx - 10, wy - 50 - (ph - 0.3) * 80); } ctx.globalAlpha = 1; } }); }
+  for (let i = 0; i < 3; i++) { const p = (t * 0.25 + i * 0.33) % 1, dx = 900 + i * 900, dy = 1550 - i * 150, jx = dx + p * 300, jy = dy - Math.max(0, Math.sin(p * Math.PI * 3)) * 60; if (onScreen(jx, jy, cam)) objs.push({ y: dy, draw: () => { ctx.font = '34px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🐬', jx, jy); } }); }
+  // 섬 위
+  for (const [hx, hy, s] of ISL_HUTS) objs.push({ y: hy, draw: () => { ctx.save(); ctx.translate(hx, hy); ctx.scale(s, s);
+    ctx.fillStyle = '#ddb892'; ctx.fillRect(-70, -70, 140, 70); ink(2.2); ctx.strokeRect(-70, -70, 140, 70); ctx.strokeStyle = '#b08968'; ctx.lineWidth = 2; for (let x = -60; x < 70; x += 14) line(x, -68, x, -2);
+    ctx.fillStyle = '#5c4033'; ctx.beginPath(); ctx.roundRect(-18, -46, 36, 46, [14, 14, 0, 0]); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-96, -60); ctx.lineTo(0, -150); ctx.lineTo(96, -60); ctx.closePath(); ctx.fillStyle = '#e9c46a'; ctx.fill(); ink(2.4); ctx.stroke(); ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 2; for (let k = 1; k < 5; k++) line(-96 + k * 19, -60 - k * 18, 96 - k * 19, -60 - k * 18);
+    ctx.strokeStyle = '#d4a373'; for (let k = -90; k < 96; k += 12) line(k, -60, k + 3, -50); ctx.restore(); } });
+  for (const [px, py] of ISL_PALMS) objs.push({ y: py, draw: () => drawPalm(px, py) });
+  objs.push({ y: ISL_FIRE.y + 20, draw: () => { const { x, y } = ISL_FIRE; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; ellipse(x + Math.cos(a) * 34, y + Math.sin(a) * 16, 9, 6, '#6c757d'); }
+    ctx.strokeStyle = '#6d4c41'; ctx.lineWidth = 6; line(x - 22, y + 4, x + 22, y - 6); line(x - 22, y - 6, x + 22, y + 4);
+    for (let i = 0; i < 3; i++) { const h = 30 + Math.sin(t * 9 + i) * 8; ctx.beginPath(); ctx.moveTo(x - 16 + i * 16 - 10, y); ctx.quadraticCurveTo(x - 16 + i * 16, y - h * 1.4, x - 16 + i * 16 + 10, y); ctx.fillStyle = i === 1 ? '#ffd166' : '#f77f00'; ctx.fill(); } } });
+  objs.push({ y: ISL_DRUM.y, draw: () => { const { x, y } = ISL_DRUM, b = islDance > 0 ? Math.abs(Math.sin(t * 12)) * 4 : 0; ctx.beginPath(); ctx.moveTo(x - 26, y - 60); ctx.lineTo(x - 18, y); ctx.lineTo(x + 18, y); ctx.lineTo(x + 26, y - 60); ctx.closePath(); ctx.fillStyle = '#9c6644'; ctx.fill(); ink(2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x, y - 60 + b * 0.3, 26, 9, 0, 0, Math.PI * 2); ctx.fillStyle = '#f1e3c8'; ctx.fill(); ink(2); ctx.stroke(); ctx.strokeStyle = '#e63946'; ctx.lineWidth = 3; line(x - 20, y - 40, x + 20, y - 20); line(x + 20, y - 40, x - 20, y - 20);
+    if (islDance > 0) { ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🎵', x + 30, y - 80 - (t * 40) % 40); } } });
+  objs.push({ y: ISL_TOTEM.y, draw: () => { const { x, y } = ISL_TOTEM; const cols = ['#4cc9f0', '#ffd166', '#80b918'];
+    for (let i = 0; i < 3; i++) { const yy = y - 50 - i * 52; ctx.beginPath(); ctx.roundRect(x - 24, yy - 26, 48, 52, 8); ctx.fillStyle = '#b08968'; ctx.fill(); ink(2); ctx.stroke(); ctx.fillStyle = cols[i]; ctx.fillRect(x - 24, yy - 26, 48, 8);
+      ellipse(x - 10, yy - 4, 5, 6, '#fff'); ellipse(x + 10, yy - 4, 5, 6, '#fff'); ellipse(x - 10, yy - 3, 2.5, 3, INK); ellipse(x + 10, yy - 3, 2.5, 3, INK); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, yy + 8, 8, 0.2, Math.PI - 0.2); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(x - 50, y - 170); ctx.lineTo(x, y - 150); ctx.lineTo(x + 50, y - 170); ctx.lineTo(x, y - 190); ctx.closePath(); ctx.fillStyle = '#e76f51'; ctx.fill(); ink(2); ctx.stroke(); } });
+  objs.push({ y: ISL_COCO.y, draw: () => { drawPalm(ISL_COCO.x, ISL_COCO.y); ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🥥', ISL_COCO.x - 4, ISL_COCO.y - 92); ctx.fillText('🥥', ISL_COCO.x + 10, ISL_COCO.y - 88); } });
+  objs.push({ y: ISL.y - ISL.ry + 40, draw: () => { ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.font = 'bold 24px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.strokeText('🏝️ 코코섬', ISL.x, ISL.y - ISL.ry + 20); ctx.fillText('🏝️ 코코섬', ISL.x, ISL.y - ISL.ry + 20); } });
+  // 도감 게시판
+  objs.push({ y: SEA_HOME.y - 20, draw: () => { const x = SEA_HOME.x + 220, y = SEA_HOME.y - 20; roundRect(x - 4, y - 80, 8, 82, 2, '#8a5a35'); ctx.beginPath(); ctx.roundRect(x - 70, y - 130, 140, 60, 10); ctx.fillStyle = '#e0fbfc'; ctx.fill(); ink(2); ctx.stroke();
+    ctx.fillStyle = '#1d3557'; ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('📘 물고기 도감', x, y - 106); ctx.font = '12px "Malgun Gothic", sans-serif'; ctx.fillText(`${Object.keys(seaDex()).length}종 잡았어요`, x, y - 86); } });
+  for (const k of islFolk) if (onScreen(k.x, k.y, cam)) objs.push({ y: k.y, draw: () => drawTori(k) });
+  // 배 (내린 동안 섬 부두에 묶여 있어요)
+  if (!seaBoat) objs.push({ y: ISL_DOCK.y + 60, draw: () => drawBoat(ISL_DOCK.x + 70, ISL_DOCK.y + 60 + Math.sin(t * 1.6) * 3, 1, 1) });
+  if (seaBoat) { const f = tori.bf || 1, bob = Math.sin(t * 2) * 3;
+    objs.push({ y: tori.y, draw: () => { if (tori.moving) for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.ellipse(tori.x - f * (60 + i * 26), tori.y + 8, 10 + i * 6, 4 + i * 2, 0, 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${0.6 - i * 0.12})`; ctx.lineWidth = 3; ctx.stroke(); }
+      drawBoat(tori.x, tori.y + 4 + bob, f, 1); ctx.save(); ctx.translate(0, bob - 8); drawRito({ ...npcs[0], x: tori.x - f * 34, y: tori.y, moving: false }); drawTori({ ...tori, moving: false, dir: f > 0 ? 'right' : 'left' }); ctx.restore();
+      ctx.save(); ctx.translate(tori.x, tori.y + 4 + bob); ctx.scale(f, 1); ctx.beginPath(); ctx.moveTo(-58, -14); ctx.lineTo(62, -14); ctx.quadraticCurveTo(58, 8, 36, 14); ctx.lineTo(-46, 14); ctx.quadraticCurveTo(-60, 4, -58, -14); ctx.closePath(); ctx.fillStyle = '#9c6644'; ctx.fill(); ink(2.4); ctx.stroke(); ctx.fillStyle = '#e63946'; ctx.fillRect(-56, -10, 116, 6); ctx.restore(); } });
+  } else objs.push({ y: tori.y, draw: () => drawTori(tori) }, { y: npcs[0].y, draw: () => drawRito(npcs[0]) });
+  pushOthers(objs);
+  objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
+  ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; for (let i = 0; i < 6; i++) ctx.fillText('🕊️', ((t * 50 + i * 700) % (M.w + 200)) - 100, 200 + i * 260 + Math.sin(t * 2 + i) * 14);
+  if (!talk && tori.sayT <= 0) { const tg = nearestTarget(); if (tg) drawPrompt(tg); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // 작은 지도 + 지금 구역
+  const mw = isTouch ? Math.round(Math.min(130, innerWidth * 0.28)) : 190, s = mw / M.w, mh = M.h * s;
+  let x0 = innerWidth - mw - 14, y0 = innerHeight - mh - 14;
+  if (isTouch) { x0 = innerWidth - 208 - 14 - mw; y0 = innerHeight - 30 - mh; if (x0 < 10) { x0 = innerWidth - 208; y0 = innerHeight - 130 - mh; } }
+  ctx.save(); ctx.translate(x0, y0); ctx.beginPath(); ctx.roundRect(-6, -22, mw + 12, mh + 28, 12); ctx.fillStyle = 'rgba(255,248,231,0.92)'; ctx.fill(); ctx.strokeStyle = '#c9a46a'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, mw, mh); ctx.clip(); ctx.scale(s, s); seaWater(ctx, 0); ctx.restore();
+  ctx.fillStyle = '#80b918'; ctx.beginPath(); ctx.ellipse(ISL.x * s, ISL.y * s, ISL.rx * s, ISL.ry * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff'; for (const sp of SEA_SPOTS) ctx.fillRect(sp.x * s - 1, sp.y * s - 1, 2.5, 2.5);
+  for (const o of others.values()) if (o.scene === 'sea') ellipse(o.x * s, o.y * s, 3.5, 3.5, '#4cc9f0');
+  ellipse(tori.x * s, tori.y * s, 4, 4, '#e63946');
+  ctx.fillStyle = '#3b2a1e'; ctx.font = 'bold 11px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(seaBoat ? `지금: ${SEA_ZONES[seaZone(tori.x, tori.y)].n}` : '지금: 🏝️ 코코섬', mw / 2, -8);
+  ctx.restore();
+}
+
 // ================= 모자 가게 안 + 고기집 (토리포인트) =================
 const hatBuilding = buildings.find(b => b.name === '모자 가게');
 hatBuilding.sign = ['모자 가게는 모자, 옷, 꾸미기를 파는 곳이에요 🎩', '토리포인트로 최신 유행을 살 수 있어요!'];
@@ -8607,7 +9022,7 @@ function openFishSell() {
   const list = document.getElementById('fishList'); list.innerHTML = '';
   let total = 0;
   for (const nm of names) {
-    const f = FISHES.find(ff => ff[1] === nm), n = bag[nm], p = fishPrice(nm) * n; total += p;
+    const f = FISHES.find(ff => ff[1] === nm) || (q => q ? [q.e, q.n, q.p] : ['🐟', nm, 0])(SEA_F.find(q => q.n === nm)), n = bag[nm], p = fishPrice(nm) * n; total += p;
     const d = document.createElement('div');
     d.style.cssText = 'border:3px solid #e6d3b0;border-radius:12px;background:#fff;padding:6px 2px;text-align:center;font:bold 13px "Malgun Gothic",sans-serif;color:#6b4a2b';
     d.innerHTML = `<div style="font-size:30px">${f[0]}</div>${nm} ×${n}<br><span style="color:#e76f51">${p}P</span>`;
