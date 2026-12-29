@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-29.1900';
+window.TORI_BUILD = '2026-12-29.2200';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -874,7 +874,7 @@ function update(dt) {
   beachTick(dt);
   mtTick(dt);
   hutTick(dt);
-  salonTick(dt); heavenTick(dt); seaTick(dt);
+  salonTick(dt); heavenTick(dt); seaTick(dt); tmWildTick(dt);
   kartTickAll(dt);
 
   // 눈썰매는 토리 뒤를 졸졸 따라와요
@@ -2096,6 +2096,7 @@ function render() {
   if (scene === 'salon') return renderSalon();
   if (scene === 'heaven') return renderHeaven();
   if (scene === 'sea') return renderSea();
+  if (scene === 'tmshop') return renderTmShop();
   if (scene === 'islshop') return renderIslShop();
   if (scene === 'kart') return renderKart();
   if (scene === 'beach') return renderBeach();
@@ -3865,8 +3866,8 @@ function exitHome() {
   if (tori.sled) { tori.sled.x = tori.x; tori.sled.y = tori.y - 30; }
   goalEl.textContent = savedGoal;
 }
-function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : scene === 'school' ? schoolTargets : scene === 'shall' ? hallTargets : scene.startsWith('cls') ? clsTargets() : scene === 'culture' ? cultTargets : scene === 'police' ? policeTargets : scene === 'beach' ? beachTargets : scene === 'hatshop' ? hatTargets : isMt() ? mtSceneTargets() : scene === 'hut' ? hutTargets : scene === 'sea' ? seaTargetsNow() : scene === 'islshop' ? ishopTargets : scene === 'heaven' ? heavenTargets : scene === 'salon' ? salonTargets : scene === 'kart' ? kartTargets : []; }
-function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : scene === 'school' ? blockedInSchool : scene === 'shall' ? blockedInHall : scene.startsWith('cls') ? blockedInClass : scene === 'culture' ? blockedInCulture : scene === 'police' ? blockedInPolice : scene === 'beach' ? blockedInBeach : scene === 'hatshop' ? blockedInHat : isMt() ? blockedInMt : scene === 'hut' ? blockedInHut : scene === 'sea' ? blockedInSea : scene === 'islshop' ? blockedInIslShop : scene === 'heaven' ? blockedInHeaven : scene === 'salon' ? blockedInSalon : scene === 'kart' ? blockedInKart : blockedForTori; }
+function sceneTargets() { return scene === 'art' ? roomTargets : scene === 'store' ? storeTargets : scene === 'home' ? homeTargets : scene === 'tkd' ? tkdTargets : scene === 'lib' ? libTargets : scene === 'fire' ? fireTargets : isApt() ? aptTargets() : scene === 'hosp' ? hospTargets : scene === 'school' ? schoolTargets : scene === 'shall' ? hallTargets : scene.startsWith('cls') ? clsTargets() : scene === 'culture' ? cultTargets : scene === 'police' ? policeTargets : scene === 'beach' ? beachTargets : scene === 'hatshop' ? hatTargets : isMt() ? mtSceneTargets() : scene === 'hut' ? hutTargets : scene === 'sea' ? seaTargetsNow() : scene === 'tmshop' ? tmsTargets : scene === 'islshop' ? ishopTargets : scene === 'heaven' ? heavenTargets : scene === 'salon' ? salonTargets : scene === 'kart' ? kartTargets : []; }
+function sceneBlocked() { return scene === 'art' ? blockedInRoom : scene === 'store' ? blockedInStore : scene === 'home' ? blockedInHome : scene === 'tkd' ? blockedInTkd : scene === 'lib' ? blockedInLib : scene === 'fire' ? blockedInFire : isApt() ? blockedInApt : scene === 'hosp' ? blockedInHosp : scene === 'school' ? blockedInSchool : scene === 'shall' ? blockedInHall : scene.startsWith('cls') ? blockedInClass : scene === 'culture' ? blockedInCulture : scene === 'police' ? blockedInPolice : scene === 'beach' ? blockedInBeach : scene === 'hatshop' ? blockedInHat : isMt() ? blockedInMt : scene === 'hut' ? blockedInHut : scene === 'sea' ? blockedInSea : scene === 'tmshop' ? blockedInTmShop : scene === 'islshop' ? blockedInIslShop : scene === 'heaven' ? blockedInHeaven : scene === 'salon' ? blockedInSalon : scene === 'kart' ? blockedInKart : blockedForTori; }
 
 function homeLabel(text, x, y) {
   ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -4059,7 +4060,7 @@ function updateFriendsUI() {
   const h = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; friendsPanel.appendChild(e); return e; };
   h('b', '지금 마을에 있는 친구');
   h('div', `⭐ ${tori.name} (나)`);
-  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원', school: '학교', shall: '학교 복도', cls0: '영어반', cls1: '수학반', cls2: '한자반', cls3: '한글반', cls4: '과학반', culture: '문화센터', police: '경찰서', beach: '바닷가', hatshop: '모자 가게', mtbase: '토리산', shelter: '산속 대피소', summit: '토리산 정상', hut: '대피소 안', salon: '미용실', heaven: '하늘나라', sea: '넓은 바다', islshop: '코코섬 기념품 가게', kart: '카트 경기장' };
+  const where = { village: '마을', art: '미술학원', store: '백화점', home: '토리네 집', tkd: '태권도장', lib: '도서관', fire: '소방서', apt1: '아파트 1층', apt2: '아파트 2층', apt3: '아파트 3층', apt4: '아파트 4층', apt5: '아파트 5층', hosp: '병원', school: '학교', shall: '학교 복도', cls0: '영어반', cls1: '수학반', cls2: '한자반', cls3: '한글반', cls4: '과학반', culture: '문화센터', police: '경찰서', beach: '바닷가', hatshop: '모자 가게', mtbase: '토리산', shelter: '산속 대피소', summit: '토리산 정상', hut: '대피소 안', salon: '미용실', heaven: '하늘나라', sea: '넓은 바다', tmshop: '토리몬 센터', islshop: '코코섬 기념품 가게', kart: '카트 경기장' };
   for (const o of here) h('div', `🙂 ${o.name} · ${where[o.scene] || '마을'}${o.old ? ' · ⚠️ 예전 화면 (새로 고침 필요)' : ''}`);
   if (!room) h('div', '지금은 친구와 연결할 수 없어요. 인터넷 연결을 확인하거나 잠시 후 다시 들어와 봐요.', 'dim');
   else if (!here.length) h('div', '아직 아무도 없어요. 친구를 초대해 봐요!', 'dim');
@@ -4076,7 +4077,7 @@ function sendPresence(force) {
   if (!room || !myChar) return;
   const p = { v: 1, n: tori.name, r: tori.roof || PAPER, b: tori.body || PAPER, t: tori.t || 0, sc: scene,
     x: Math.round(tori.x), y: Math.round(tori.y), d: tori.dir, m: tori.moving ? (tori.running ? 2 : 1) : 0,
-    sled: tori.hasSled ? 1 : 0, vh: scene === 'village' && tori.veh ? (tori.veh === 'bike' ? 1 : 2) : 0, bt: scene === 'sea' && seaBoat ? 1 : 0, say: mySay, g: myG || null, fit: tori.fit || null, hr: tori.hair || null, kg: myKG, kx: kartKX(), kt: kr ? 1 : 0, ka: kr ? Math.round(kr.me.a * 100) / 100 : 0, bv: window.TORI_BUILD || '' };
+    sled: tori.hasSled ? 1 : 0, vh: scene === 'village' && tori.veh ? (tori.veh === 'bike' ? 1 : 2) : 0, bt: scene === 'sea' && seaBoat ? 1 : 0, tm: tmTeam(), tc: TM.comp, tv: tmVs, say: mySay, g: myG || null, fit: tori.fit || null, hr: tori.hair || null, kg: myKG, kx: kartKX(), kt: kr ? 1 : 0, ka: kr ? Math.round(kr.me.a * 100) / 100 : 0, bv: window.TORI_BUILD || '' };
   const key = JSON.stringify(p);
   if (!force && key === lastSent) return;
   lastSent = key;
@@ -4095,7 +4096,7 @@ function syncPeers(peers) {
       o = { x: s.x, y: s.y, walkT: 0, idleT: Math.random() * 5, blink: 0, blinkT: 2, hop: 0, say: null, sayT: 0, sayAt: 0, sled: null };
       others.set(pe.peer, o);
     }
-    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp', 'school', 'shall', 'cls0', 'cls1', 'cls2', 'cls3', 'cls4', 'culture', 'police', 'beach', 'hatshop', 'mtbase', 'shelter', 'summit', 'hut', 'salon', 'kart', 'heaven', 'sea', 'islshop'].includes(s.sc) ? s.sc : 'village';
+    const sc = ['village', 'art', 'store', 'home', 'tkd', 'lib', 'fire', 'apt1', 'apt2', 'apt3', 'apt4', 'apt5', 'hosp', 'school', 'shall', 'cls0', 'cls1', 'cls2', 'cls3', 'cls4', 'culture', 'police', 'beach', 'hatshop', 'mtbase', 'shelter', 'summit', 'hut', 'salon', 'kart', 'heaven', 'sea', 'islshop', 'tmshop'].includes(s.sc) ? s.sc : 'village';
     if (sc !== o.scene) { o.x = s.x; o.y = s.y; }   // 다른 곳으로 들어가면 바로 그 자리로
     o.scene = sc;
     o.tx = Math.max(0, Math.min(WORLD.w, s.x)); o.ty = Math.max(0, Math.min(WORLD.h, s.y));
@@ -4104,7 +4105,8 @@ function syncPeers(peers) {
     o.name = cleanName(s.n) || '친구';
     o.roof = safeColor(s.r, ROOF_COLORS); o.body = safeColor(s.b, BODY_COLORS); o.t = cleanType(s.t);
     o.hasSled = s.sled === 1;
-    o.veh = s.vh === 1 ? 'bike' : s.vh === 2 ? 'kick' : null; o.boat = s.bt === 1;
+    o.veh = s.vh === 1 ? 'bike' : s.vh === 2 ? 'kick' : null; o.boat = s.bt === 1; o.tm = cleanTmTeam(s.tm); o.tc = Number.isInteger(s.tc) ? s.tc : -1;
+    if (Array.isArray(s.tv) && s.tv[0] === tori.name && s.tv[2] !== o.tvAt) { o.tvAt = s.tv[2]; toast(`⚔️ ${cleanName(s.n) || '친구'}이(가) 내 토리몬과 대전했어요! ${s.tv[1] ? '이번엔 친구가 이겼어요. 더 키워 보자! 💪' : '내 토리몬이 이겼어요 🎉'}`); }
     o.old = s.bv !== window.TORI_BUILD;
     o.id = pe.peer; o.g = cleanG(s.g); o.fit = cleanOutfit(s.fit); o.hair = cleanHair(s.hr); o.kart = s.kt === 1; o.ka = Number(s.ka) || 0; o.kg = cleanKG(s.kg); o.kx = cleanKX(s.kx); noticeWaiting(o);
     if (o.hasSled && !o.sled) o.sled = { x: o.x, y: o.y + 30 };
@@ -9610,6 +9612,515 @@ function renderIslShop() {
   objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
   if (!talk && tori.sayT <= 0) { const tg = nearestTarget(); if (tg) drawPrompt(tg); }
 }
+
+
+// ================= 토리몬: 모으고, 키우고, 대전해요 =================
+const TM_T = {
+  fire: { n: '불', e: '🔥', c: '#ff7b54', s: ['grass', 'ice'], m: ['불씨 톡', 30] },
+  water: { n: '물', e: '💧', c: '#4cc9f0', s: ['fire', 'rock'], m: ['물총 찍', 30] },
+  grass: { n: '풀', e: '🌿', c: '#80b918', s: ['water', 'rock'], m: ['잎사귀 날리기', 30] },
+  elec: { n: '번개', e: '⚡', c: '#ffd60a', s: ['water', 'wind'], m: ['찌릿 전기', 30] },
+  rock: { n: '땅', e: '🪨', c: '#b08968', s: ['elec', 'fire'], m: ['돌멩이 던지기', 30] },
+  ice: { n: '얼음', e: '❄️', c: '#a8dadc', s: ['grass', 'wind'], m: ['눈뭉치', 30] },
+  wind: { n: '바람', e: '🍃', c: '#95d5b2', s: ['grass', 'light'], m: ['산들바람', 30] },
+  light: { n: '빛', e: '✨', c: '#ffc8dd', s: ['ice', 'rock'], m: ['반짝 빛', 30] },
+};
+const TM_SIG = { fire: [['불꽃', '화염', '숯불', '용암', '불씨'], ['펀치', '돌진', '회오리', '폭죽', '소나기']], water: [['물보라', '파도', '거품', '소용돌이', '물방울'], ['대포', '돌진', '빔', '폭탄', '소나기']],
+  grass: [['꽃잎', '덩굴', '도토리', '버섯', '새싹'], ['폭풍', '채찍', '대포', '포자', '펀치']], elec: [['번개', '전기', '스파크', '자석', '천둥'], ['펀치', '빔', '폭죽', '끌어당기기', '돌진']],
+  rock: [['바위', '모래', '화석', '자갈', '산사태'], ['쿵', '폭풍', '박치기', '굴리기', '던지기']], ice: [['얼음', '눈보라', '서리', '고드름', '눈사람'], ['바람', '창', '숨결', '대포', '굴리기']],
+  wind: [['회오리', '깃털', '구름', '돌풍', '태풍'], ['칼날', '날개치기', '펀치', '돌진', '나선']], light: [['별빛', '달빛', '무지개', '햇살', '오로라'], ['쏟아짐', '빔', '화살', '노래', '파도']] };
+// [타입, 모양, 색1, 색2, 사는 곳, 귀함(1~5), 이름 3단계]
+const TM_CHAINS = [
+  ['fire', 'blob', '#ff7b54', '#ffd166', 'vb', 1, ['파이콩', '파이롱', '파이킹']], ['fire', 'cat', '#f94144', '#f9c74f', 'vm', 2, ['블레이냥', '블레이즈캣', '블레이즈라이온']],
+  ['fire', 'bear', '#6c584c', '#ff7b00', 'mt', 3, ['차콜리', '차콜베어', '차콜그리즐리']], ['fire', 'fox', '#f8961e', '#fff3b0', 'mi', 3, ['플레미', '플레임폭스', '플레임퀸']],
+  ['fire', 'bird', '#e85d04', '#ffba08', 'th', 4, ['피닉콩', '피닉시', '피닉스킹']],
+  ['water', 'blob', '#4cc9f0', '#caf0f8', 'bv', 1, ['워터콩', '워터롱', '워터킹']], ['water', 'bird', '#219ebc', '#ffd166', 'bs', 1, ['스플래시덕', '스플래시', '스플래시캡틴']],
+  ['water', 'crab', '#e76f51', '#ffddd2', 'bs', 2, ['버블리', '버블클로', '버블킹']], ['water', 'dino', '#0077b6', '#90e0ef', 's', 3, ['웨이비', '웨이브롱', '웨이브드래곤']],
+  ['water', 'turtle', '#ffafcc', '#fff0f3', 'sib', 3, ['쉘리', '펄쉘', '펄퀸']],
+  ['grass', 'blob', '#80b918', '#d9ed92', 'v', 1, ['리프콩', '리프롱', '리프트리']], ['grass', 'bug', '#55a630', '#ffff3f', 'vm', 1, ['그리니', '그린윙', '그린페어리']],
+  ['grass', 'bear', '#9c6644', '#ddb892', 'vm', 2, ['넛티', '넛츠', '넛킹']], ['grass', 'bunny', '#ff8fab', '#b5e48c', 'vi', 2, ['블루미', '블루밍', '블로썸퀸']],
+  ['grass', 'mush', '#e63946', '#ffffff', 'm', 3, ['머쉬콩', '머쉬룸', '머쉬킹']],
+  ['elec', 'mouse', '#7b2cbf', '#9bf6ff', 'v', 1, ['볼티', '볼티지', '볼트마스터']], ['elec', 'bird', '#3a0ca3', '#ffd60a', 'vt', 2, ['스파키', '스파크윙', '라이트닝호크']],
+  ['elec', 'blob', '#fff3b0', '#ffd60a', 'vb', 2, ['벌비', '벌브라이트', '라이트하우스']], ['elec', 'crab', '#adb5bd', '#e63946', 'm', 3, ['마그니', '마그넷봇', '마그넷타이탄']],
+  ['rock', 'blob', '#8d99ae', '#edf2f4', 'mv', 1, ['스토니', '스톤롱', '스톤자이언트']], ['rock', 'bear', '#6c757d', '#b08968', 'mt', 2, ['록키', '록베어', '마운틴베어']],
+  ['rock', 'mouse', '#e9c46a', '#f4a261', 'b', 2, ['샌디', '샌드몰', '샌드캐슬킹']], ['rock', 'dino', '#b08968', '#e6ccb2', 'mi', 4, ['포시콩', '포실롱', '에인션트렉스']],
+  ['ice', 'blob', '#ffffff', '#a8dadc', 't', 1, ['스노피', '스노맨콩', '스노맨킹']], ['ice', 'bird', '#1d3557', '#f1faee', 'ts', 2, ['펭귀니', '아이스펭', '엠페러펭']],
+  ['ice', 'fox', '#a8dadc', '#e0fbfc', 't', 3, ['프로스티', '프로스트울프', '프로스트킹']],
+  ['wind', 'bird', '#95d5b2', '#ffffff', 'vt', 1, ['브리지', '브리즈호크', '토네이도이글']], ['wind', 'cloud', '#e0e1dd', '#a2d2ff', 'ht', 2, ['클라우디', '클라우드롱', '스톰클라우드']],
+  ['wind', 'cat', '#b08968', '#fefae0', 'mv', 2, ['페더리', '페더아울', '그레이트아울']],
+  ['light', 'bug', '#ffc8dd', '#ffffff', 'vh', 2, ['글리미', '글리터윙', '글리터페어리']], ['light', 'star', '#ffd60a', '#fff3b0', 'h', 3, ['스타콩', '슈팅스타', '스텔라킹']],
+  ['light', 'bunny', '#e0e1dd', '#ffd60a', 'h', 3, ['루나비', '루나래빗', '문퀸']], ['light', 'dino', '#c77dff', '#ffd6ff', 'hi', 4, ['레인보콩', '레인보스네이크', '레인보드래곤']],
+  ['fire', 'mouse', '#d00000', '#ffba08', 'b', 1, ['엠버리', '엠버마우스', '엠버킹']], ['fire', 'dino', '#9d0208', '#ff8800', 'mt', 4, ['볼케콩', '볼케노롱', '볼케노드래곤']],
+  ['fire', 'bug', '#f3722c', '#f9c74f', 'vb', 2, ['히티', '히트비틀', '히트타이탄']], ['fire', 'turtle', '#6a040f', '#f48c06', 'm', 3, ['라바콩', '라바쉘', '라바터틀킹']],
+  ['water', 'cat', '#023e8a', '#48cae4', 's', 3, ['오셔니', '오션캣', '오션타이거']], ['water', 'bear', '#adb5bd', '#e9ecef', 'bs', 2, ['씰리', '씰베어', '킹씰']],
+  ['water', 'mush', '#c77dff', '#e0aaff', 's', 2, ['젤리콩', '젤리벨', '젤리퀸']], ['water', 'bunny', '#4895ef', '#caf0f8', 'vb', 1, ['레이니', '레인래빗', '레인퀸']],
+  ['grass', 'cat', '#52b788', '#d8f3dc', 'v', 2, ['허비냥', '허브캣', '허브레오']], ['grass', 'turtle', '#606c38', '#a3b18a', 'mi', 3, ['모시', '모스쉘', '모스터틀킹']],
+  ['grass', 'bird', '#38b000', '#ccff33', 'vi', 1, ['클로비', '클로버버드', '클로버이글']], ['grass', 'dino', '#2d6a4f', '#95d5b2', 'mi', 4, ['바인콩', '바인롱', '바인드래곤']],
+  ['elec', 'cat', '#4361ee', '#fee440', 'vm', 3, ['테슬리', '테슬라캣', '테슬라타이거']], ['elec', 'fox', '#ffbe0b', '#3a86ff', 'vt', 3, ['플래시콩', '플래시폭스', '플래시퀸']],
+  ['elec', 'cloud', '#6c757d', '#ffd60a', 'ht', 2, ['차지콩', '차지클라우드', '차지킹']], ['elec', 'bunny', '#ffdd00', '#7209b7', 'v', 2, ['버지', '버즈래빗', '버즈퀸']],
+  ['rock', 'cat', '#8d99ae', '#2b2d42', 'mt', 3, ['그라니콩', '그래닛캣', '그래닛라이언']], ['rock', 'bird', '#a68a64', '#ede0d4', 'm', 2, ['페블리', '페블호크', '페블이글']],
+  ['rock', 'crab', '#cdb4db', '#ffffff', 'mi', 3, ['쿼치', '쿼츠클로', '쿼츠킹']], ['rock', 'bug', '#7f5539', '#ddb892', 'b', 1, ['더스티', '더스트비틀', '더스트타이탄']],
+  ['ice', 'bunny', '#e0fbfc', '#90e0ef', 't', 2, ['플러리', '플러리래빗', '블리자퀸']], ['ice', 'bear', '#ffffff', '#caf0f8', 'ts', 3, ['폴라콩', '폴라베어', '폴라킹']],
+  ['ice', 'crab', '#a2d2ff', '#ffffff', 'ts', 2, ['아이시', '아이시클로', '아이시킹']], ['ice', 'star', '#bde0fe', '#ffffff', 'th', 3, ['플레이키', '플레이크스타', '크리스탈킹']],
+  ['ice', 'mush', '#a8dadc', '#f1faee', 't', 2, ['프로즌콩', '프로즌벨', '프로즌퀸']],
+  ['wind', 'bunny', '#caffbf', '#ffffff', 'vt', 1, ['에어리', '에어래빗', '에어퀸']], ['wind', 'bug', '#b9fbc0', '#98f5e1', 'vh', 2, ['거스티', '거스트윙', '거스트페어리']],
+  ['wind', 'fox', '#d8e2dc', '#ffe5d9', 'th', 3, ['제피', '제퍼폭스', '제퍼킹']], ['wind', 'dino', '#a2d2ff', '#ffffff', 'h', 4, ['스카이콩', '스카이롱', '스카이드래곤']],
+  ['light', 'cat', '#ffd166', '#fff3b0', 'vh', 2, ['써니냥', '써니캣', '써니라이언']], ['light', 'bird', '#ffffff', '#ffd60a', 'h', 3, ['헤일리', '헤일로버드', '헤일로이글']],
+  ['light', 'mouse', '#e0aaff', '#ffffff', 'h', 2, ['트윙클리', '트윙클마우스', '트윙클킹']], ['light', 'turtle', '#cdb4db', '#bde0fe', 'hi', 4, ['프리즈미', '프리즘쉘', '프리즘킹']],
+];
+const TM_TRAITS = [
+  { k: 'first', n: '재빠름', d: '언제나 먼저 공격해요' }, { k: 'tough', n: '단단함', d: '받는 피해가 줄어요' }, { k: 'heal', n: '쑥쑥 회복', d: '차례마다 조금씩 나아요' },
+  { k: 'crit', n: '급소 찾기', d: '가끔 두 배로 세게 때려요' }, { k: 'guts', n: '끈기', d: '쓰러질 때 한 번은 버텨요' }, { k: 'dodge', n: '요리조리', d: '가끔 공격을 쏙 피해요' },
+  { k: 'power', n: '힘셈', d: '기술이 더 세요' }, { k: 'lucky', n: '행운', d: '이기면 포인트를 두 배로 받아요' }, { k: 'shy', n: '겁쟁이', d: '야생에서 만나면 도망을 잘 가요' },
+  { k: 'thorn', n: '가시', d: '때린 상대도 조금 아파요' },
+];
+const TM_MOODS = ['씩씩해요', '수줍음이 많아요', '장난꾸러기예요', '먹보예요', '잠꾸러기예요', '느긋해요', '호기심이 많아요', '노래를 좋아해요', '정리 정돈을 잘해요', '겁이 없어요',
+  '친구를 잘 도와줘요', '고집이 세요', '춤추기를 좋아해요', '부끄럼쟁이예요', '늘 웃어요', '꼼꼼해요', '엉뚱해요', '용감해요', '다정해요', '꿈이 커요'];
+const TM_HAB = { v: '토리 마을', b: '바닷가', s: '넓은 바다', i: '코코섬', m: '토리산', t: '산꼭대기', h: '하늘나라' };
+const TM_SP = [];
+TM_CHAINS.forEach(([ty, sh, c1, c2, hab, rar, names], ci) => names.forEach((n, st) => {
+  const i = ci * 3 + st, sameType = TM_CHAINS.slice(0, ci).filter(c => c[0] === ty).length;
+  const [A, B] = TM_SIG[ty], k = (sameType * 3 + st) * 7 % 25 + (sameType * 3 + st >= 25 ? 25 : 0), sig = (k >= 25 ? '슈퍼 ' : '') + A[k % 5] + ' ' + B[Math.floor(k / 5) % 5];
+  const h = (i * 2654435761) >>> 0;
+  TM_SP.push({ i, n, ty, sh, c1, c2, hab, rar: Math.min(5, rar + st), st, ci, last: st === 2, sig,
+    tr: TM_TRAITS[(i * 7 + ci) % 10], mood: TM_MOODS[(i * 3 + ci * 5) % 20],
+    hp: 30 + st * 10 + (h % 9), atk: 10 + st * 5 + ((h >> 4) % 6), def: 9 + st * 5 + ((h >> 8) % 6), spd: 8 + st * 4 + ((h >> 12) % 8) });
+}));
+TM_SP.push({ i: TM_SP.length, n: '오로라', ty: 'light', sh: 'bird', c1: '#9bf6ff', c2: '#ffc6ff', hab: 'h', rar: 5, st: 2, ci: TM_CHAINS.length, last: true, sig: '오로라 날개춤', tr: TM_TRAITS[2], mood: '하늘나라를 지키는 전설의 토리몬이에요',
+  hp: 62, atk: 26, def: 24, spd: 22, legend: true });
+TM_SP.push({ i: TM_SP.length, n: '타이달', ty: 'water', sh: 'dino', c1: '#03045e', c2: '#00b4d8', hab: 's', rar: 5, st: 2, ci: TM_CHAINS.length + 1, last: true, sig: '대해일 파도춤', tr: TM_TRAITS[1], mood: '넓은 바다 깊은 곳을 지키는 전설의 토리몬이에요',
+  hp: 66, atk: 25, def: 26, spd: 18, legend: true });
+const TM_CATCH = [0, 0.8, 0.6, 0.42, 0.26, 0.1];
+const tmSpawnW = [0, 30, 18, 9, 4, 1];
+function tmDesc(sp) { return `${TM_HAB[sp.hab[0]]}에 살아요. ${sp.mood.endsWith('요') ? '성격은 ' + sp.mood : sp.mood}. 특기 '${sp.tr.n}': ${sp.tr.d}.`; }
+// ----- 저장 (캐릭터마다 따로) -----
+function tmLoad() { let d = null; try { d = JSON.parse(localStorage.getItem('tori-mon') || 'null'); } catch (e) {}
+  const ok = m => m && Number.isInteger(m.s) && m.s >= 0 && m.s < TM_SP.length;
+  d = d && typeof d === 'object' ? d : {};
+  return { party: (Array.isArray(d.party) ? d.party.filter(ok) : []).slice(0, 3), box: Array.isArray(d.box) ? d.box.filter(ok).slice(0, 120) : [], dex: d.dex && typeof d.dex === 'object' ? d.dex : {},
+    caps: Number.isInteger(d.caps) ? d.caps : 0, comp: Number.isInteger(d.comp) ? d.comp : 0, own: d.own && typeof d.own === 'object' ? d.own : {} }; }
+let TM = tmLoad();
+function tmSave() { try { localStorage.setItem('tori-mon', JSON.stringify(TM)); } catch (e) {} }
+if (typeof PROF_KEYS !== 'undefined' && !PROF_KEYS.includes('tori-mon')) PROF_KEYS.push('tori-mon');
+const tmNewMon = (s, lv) => ({ s, lv, xp: 0, acc: '' });
+const tmCaught = () => Object.values(TM.dex).filter(v => v === 2).length;
+function tmStats(m) { const sp = TM_SP[m.s], L = m.lv; return { max: Math.round(sp.hp + L * 3.2), atk: Math.round(sp.atk + L * 2), def: Math.round(sp.def + L * 1.8), spd: Math.round(sp.spd + L * 1.5) }; }
+function tmMoves(m) { const sp = TM_SP[m.s], t = TM_T[sp.ty], mv = [{ n: '몸통 콩', ty: 'normal', p: 25 }, { n: t.m[0], ty: sp.ty, p: 32 }];
+  if (m.lv >= 8 || sp.st > 0) mv.push({ n: sp.sig, ty: sp.ty, p: 46 + sp.st * 8, sig: 1 }); return mv; }
+const tmNeed = lv => lv * 12 + 10;
+function tmEff(aty, dty) { if (aty === 'normal') return 1; if (TM_T[aty].s.includes(dty)) return 2; if (TM_T[dty].s.includes(aty)) return 0.5; return 1; }
+// ----- 악세서리 -----
+const TM_ACC = { ribbon: { n: '리본', p: 30, e: '🎀' }, flower: { n: '꽃 핀', p: 40, e: '🌸' }, scarf: { n: '목도리', p: 50, e: '🧣' }, glasses: { n: '선글라스', p: 60, e: '🕶️' },
+  hat: { n: '꼬마 모자', p: 70, e: '🎩' }, crown: { n: '왕관', p: 100, e: '👑' }, sparkle: { n: '반짝반짝 빛', p: 120, e: '✨' } };
+// ----- 그리기 (g: 그릴 캔버스, 발이 y에 닿아요) -----
+function drawMon(g, si, x, y, s, o) {
+  o = o || {}; const sp = TM_SP[si]; if (!sp) return; const t = o.t !== undefined ? o.t : performance.now() / 1000;
+  const R = 15 * (0.82 + sp.st * 0.2) * (sp.legend ? 1.35 : 1), bob = o.moving ? Math.abs(Math.sin(t * 9)) * 3 : Math.sin(t * 2.4 + si) * 1.2;
+  g.save(); g.translate(x, y); g.scale(s * (o.flip ? -1 : 1), s);
+  g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(0, 0, R * 1.05, R * 0.3, 0, 0, Math.PI * 2); g.fill();
+  if (o.hurt) g.globalAlpha = 0.5 + Math.sin(t * 40) * 0.3;
+  g.translate(0, -R - 4 - bob); g.lineWidth = 2.2; g.strokeStyle = '#2b2b2b'; g.lineJoin = 'round'; g.lineCap = 'round';
+  const E = (ex, ey, rx, ry, col, st = true) => { g.beginPath(); g.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = col; g.fill(); if (st) g.stroke(); };
+  const P = (pts, col) => { g.beginPath(); pts.forEach(([px, py], k) => k ? g.lineTo(px, py) : g.moveTo(px, py)); g.closePath(); g.fillStyle = col; g.fill(); g.stroke(); };
+  const c1 = sp.c1, c2 = sp.c2, sh = sp.sh, ty = sp.ty;
+  // 몸 뒤 (꼬리, 날개)
+  if (sh === 'fox' || sh === 'cat' || sh === 'mouse') { g.save(); g.rotate(Math.sin(t * 3) * 0.15); P([[R * 0.6, R * 0.3], [R * 1.6, -R * 0.5], [R * 1.3, R * 0.6]], sh === 'fox' ? c1 : c2); g.restore(); }
+  if (sh === 'bird' || (sh === 'bug' && sp.st > 0)) for (const d of [-1, 1]) { g.save(); g.translate(d * R * 0.7, -R * 0.1); g.rotate(d * (0.5 + Math.sin(t * (sh === 'bug' ? 14 : 6)) * 0.3)); E(d * R * 0.4, 0, R * 0.55, R * 0.3, sh === 'bug' ? 'rgba(255,255,255,0.75)' : c2); g.restore(); }
+  if (sh === 'dino') { P([[R * 0.5, R * 0.4], [R * 1.7, R * 0.2], [R * 0.6, -R * 0.1]], c1); for (let k = 0; k < 3 + sp.st; k++) P([[-R * 0.5 + k * R * 0.35, -R * 0.85], [-R * 0.35 + k * R * 0.35, -R * 1.25], [-R * 0.2 + k * R * 0.35, -R * 0.85]], c2); }
+  if (sh === 'turtle') E(0, -R * 0.1, R * 1.1, R * 0.85, c2);
+  // 몸
+  if (sh === 'star') { g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? R * 0.55 : R * 1.15; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fillStyle = c1; g.fill(); g.stroke(); }
+  else if (sh === 'cloud') { for (const [cx, cy, r] of [[-R * 0.6, R * 0.1, R * 0.6], [R * 0.6, R * 0.1, R * 0.6], [0, -R * 0.3, R * 0.8], [0, R * 0.25, R * 0.75]]) E(cx, cy, r, r, c1, false); g.beginPath(); g.ellipse(0, 0, R * 1.2, R * 0.9, 0, 0, Math.PI * 2); g.stroke(); }
+  else if (sh === 'mush') { E(0, R * 0.35, R * 0.6, R * 0.65, c2); g.beginPath(); g.ellipse(0, -R * 0.15, R * 1.15, R * 0.75, 0, Math.PI, 0); g.closePath(); g.fillStyle = c1; g.fill(); g.stroke(); for (const [dx, dy] of [[-0.5, -0.5], [0.3, -0.65], [0.65, -0.3]]) E(dx * R, dy * R, R * 0.16, R * 0.13, '#fff', false); }
+  else if (sh === 'crab') { for (const d of [-1, 1]) { g.save(); g.translate(d * R * 1.05, -R * 0.2); g.rotate(d * Math.sin(t * 4) * 0.2); E(0, 0, R * 0.38, R * 0.32, c1); g.restore(); } E(0, 0, R * 1.05, R * 0.75, c1); }
+  else if (sh === 'bug') E(0, 0, R * 0.85, R * 0.95, c1);
+  else if (sh === 'bird') { E(0, 0, R * 0.9, R, c1); E(0, R * 0.3, R * 0.55, R * 0.55, c2, false); }
+  else E(0, 0, R, R * (sh === 'bear' ? 0.95 : 0.9), c1);
+  if (sh === 'turtle') { E(0, -R * 0.05, R * 0.75, R * 0.55, c1); }
+  // 귀, 뿔
+  if (sh === 'cat' || sh === 'fox') for (const d of [-1, 1]) P([[d * R * 0.25, -R * 0.75], [d * R * 0.7, -R * 1.35], [d * R * 0.85, -R * 0.45]], c1);
+  if (sh === 'bear' || sh === 'mouse') for (const d of [-1, 1]) { E(d * R * 0.65, -R * 0.75, R * (sh === 'mouse' ? 0.42 : 0.3), R * (sh === 'mouse' ? 0.42 : 0.3), c1); E(d * R * 0.65, -R * 0.75, R * 0.15, R * 0.15, c2, false); }
+  if (sh === 'bunny') for (const d of [-1, 1]) { g.save(); g.translate(d * R * 0.4, -R * 0.8); g.rotate(d * (0.2 + Math.sin(t * 2) * 0.05)); E(0, -R * 0.55, R * 0.25, R * 0.65, c1); E(0, -R * 0.55, R * 0.11, R * 0.45, c2, false); g.restore(); }
+  if (sh === 'bug') for (const d of [-1, 1]) { g.beginPath(); g.moveTo(d * R * 0.25, -R * 0.85); g.quadraticCurveTo(d * R * 0.6, -R * 1.5, d * R * 0.75, -R * 1.45); g.stroke(); E(d * R * 0.75, -R * 1.45, R * 0.12, R * 0.12, c2); }
+  // 배
+  if (sh !== 'star' && sh !== 'cloud' && sh !== 'mush' && sh !== 'bird' && sh !== 'turtle') E(0, R * 0.35, R * 0.55, R * 0.45, c2, false);
+  // 얼굴
+  const fy = sh === 'mush' ? R * 0.35 : sh === 'turtle' ? -R * 0.05 : -R * 0.1, ex = R * 0.36;
+  if (o.faint) { g.lineWidth = 2; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(d * ex - 3, fy - 3); g.lineTo(d * ex + 3, fy + 3); g.moveTo(d * ex + 3, fy - 3); g.lineTo(d * ex - 3, fy + 3); g.stroke(); } }
+  else for (const d of [-1, 1]) { E(d * ex, fy, R * 0.14, R * 0.18, '#2b2b2b', false); E(d * ex + 1.2, fy - 1.6, R * 0.05, R * 0.05, '#fff', false); }
+  E(-R * 0.62, fy + R * 0.28, R * 0.13, R * 0.08, 'rgba(255,120,140,0.55)', false); E(R * 0.62, fy + R * 0.28, R * 0.13, R * 0.08, 'rgba(255,120,140,0.55)', false);
+  g.lineWidth = 1.8; g.beginPath();
+  if (sh === 'bird') { P([[-R * 0.15, fy + R * 0.12], [R * 0.15, fy + R * 0.12], [0, fy + R * 0.38]], '#ffb703'); }
+  else { g.arc(0, fy + R * 0.18, R * 0.15, 0.2, Math.PI - 0.2); g.stroke(); }
+  g.lineWidth = 2.2;
+  // 타입 장식
+  if (ty === 'fire') { const f = Math.sin(t * 10) * 2; P([[-R * 0.25, -R * 0.85], [0, -R * 1.45 - f], [R * 0.25, -R * 0.85]], '#ff9f1c'); E(0, -R * 0.98, R * 0.1, R * 0.16, '#ffd166', false); }
+  if (ty === 'water' && sh !== 'crab') { g.beginPath(); g.moveTo(0, -R * 1.5); g.quadraticCurveTo(R * 0.3, -R * 1.05, 0, -R * 0.9); g.quadraticCurveTo(-R * 0.3, -R * 1.05, 0, -R * 1.5); g.fillStyle = '#90e0ef'; g.fill(); g.stroke(); }
+  if (ty === 'grass') { g.beginPath(); g.moveTo(0, -R * 0.85); g.lineTo(0, -R * 1.2); g.stroke(); for (const d of [-1, 1]) { g.beginPath(); g.ellipse(d * R * 0.25, -R * 1.25, R * 0.28, R * 0.13, d * 0.5, 0, Math.PI * 2); g.fillStyle = '#55a630'; g.fill(); g.stroke(); } }
+  if (ty === 'elec') { g.beginPath(); g.moveTo(R * 0.3, -R * 0.8); g.lineTo(R * 0.55, -R * 1.35); g.stroke(); const on = Math.floor(t * 6 + si) % 2; E(R * 0.55, -R * 1.42, R * 0.16, R * 0.16, on ? '#ffd60a' : '#fff3b0'); if (on) { g.strokeStyle = '#ffd60a'; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + t; g.beginPath(); g.moveTo(R * 0.55 + Math.cos(a) * R * 0.22, -R * 1.42 + Math.sin(a) * R * 0.22); g.lineTo(R * 0.55 + Math.cos(a) * R * 0.36, -R * 1.42 + Math.sin(a) * R * 0.36); g.stroke(); } g.strokeStyle = '#2b2b2b'; } }
+  if (ty === 'rock') for (const [dx, dy] of [[-0.55, 0.45], [0.6, 0.3], [0.2, 0.7]]) P([[dx * R - 4, dy * R + 3], [dx * R, dy * R - 4], [dx * R + 4, dy * R + 3]], '#adb5bd');
+  if (ty === 'ice') for (let k = -1; k <= 1; k++) P([[k * R * 0.32 - 4, -R * 0.82], [k * R * 0.32, -R * (1.25 + (k ? 0 : 0.2))], [k * R * 0.32 + 4, -R * 0.82]], '#e0fbfc');
+  if (ty === 'wind') { g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2.5; for (let k = 0; k < 2; k++) { g.beginPath(); g.arc(-R * 1.2 - k * 6, -R * 0.2 + k * 10, 6, t * 3 + k, t * 3 + k + 4); g.stroke(); } g.strokeStyle = '#2b2b2b'; g.lineWidth = 2.2; }
+  if (ty === 'light') for (let k = 0; k < 3; k++) { const a = t * 1.5 + k * 2.1; g.font = `${R * 0.5}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('✦', Math.cos(a) * R * 1.4, -R * 0.4 + Math.sin(a) * R * 0.6); }
+  // 다 자란 토리몬 표시
+  if (sp.st === 2 && !o.acc) { g.fillStyle = '#ffd60a'; g.beginPath(); g.moveTo(-R * 0.35, -R * 0.95); g.lineTo(-R * 0.35, -R * 1.15); g.lineTo(-R * 0.17, -R * 1.02); g.lineTo(0, -R * 1.22); g.lineTo(R * 0.17, -R * 1.02); g.lineTo(R * 0.35, -R * 1.15); g.lineTo(R * 0.35, -R * 0.95); g.closePath(); if (ty !== 'fire' && ty !== 'water' && ty !== 'grass' && ty !== 'ice') { g.fill(); g.stroke(); } }
+  if (sp.legend) { g.strokeStyle = `hsla(${(t * 80) % 360},90%,70%,0.8)`; g.lineWidth = 3; g.beginPath(); g.ellipse(0, -R * 1.25, R * 0.6, R * 0.15, 0, 0, Math.PI * 2); g.stroke(); }
+  // 악세서리
+  const ac = o.acc;
+  if (ac) { g.font = `${R * 0.75}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (ac === 'glasses') g.fillText('🕶️', 0, fy); else if (ac === 'scarf') g.fillText('🧣', 0, R * 0.5);
+    else if (ac === 'sparkle') { for (let k = 0; k < 5; k++) { const a = t * 2 + k * 1.26; g.globalAlpha = 0.6 + Math.sin(t * 5 + k) * 0.4; g.fillText('✨', Math.cos(a) * R * 1.5, Math.sin(a) * R * 1.2); } g.globalAlpha = 1; }
+    else g.fillText(TM_ACC[ac] ? TM_ACC[ac].e : '', ac === 'flower' || ac === 'ribbon' ? R * 0.55 : 0, ac === 'flower' || ac === 'ribbon' ? -R * 0.8 : -R * 1.15); }
+  g.restore();
+}
+// ----- 야생 토리몬 -----
+const TM_SCENE_LV = { v: [2, 6], b: [3, 8], s: [6, 12], i: [6, 11], m: [7, 13], t: [11, 17], h: [14, 20] };
+function tmSceneSize() { if (scene === 'village') return WORLD; if (scene === 'beach') return BEACH; if (scene === 'sea') return SEA; if (scene === 'heaven') return HEAVEN; if (typeof MTW !== 'undefined' && MTW[scene]) return MTW[scene]; return null; }
+function tmHabNow(water) { if (scene === 'village') return 'v'; if (scene === 'beach') return 'b'; if (scene === 'sea') return water ? 's' : 'i'; if (scene === 'heaven') return 'h'; if (scene === 'summit' || scene === 'shelter') return 't'; if (isMt()) return 'm'; return null; }
+function tmPick(hab) {
+  const [lo, hi] = TM_SCENE_LV[hab]; const lv = lo + Math.floor(Math.random() * (hi - lo + 1));
+  const pool = TM_SP.filter(sp => sp.hab.includes(hab) && (sp.st === 0 || (sp.st === 1 && lv >= 9) || (sp.st === 2 && lv >= 15 && !sp.legend) || (sp.legend && sp.hab.includes(hab))));
+  const w = sp => sp.legend ? 0.4 : tmSpawnW[sp.rar] * (sp.st === 0 ? 1 : sp.st === 1 ? 0.35 : 0.12);
+  let r = Math.random() * pool.reduce((a, sp) => a + w(sp), 0); for (const sp of pool) { r -= w(sp); if (r <= 0) return { s: sp.i, lv: sp.legend ? 25 : lv }; } return { s: pool[0].i, lv };
+}
+let tmWild = { sc: null, list: [] };
+function tmSpawnOne(water) {
+  const M = tmSceneSize(); if (!M) return null; const bl = sceneBlocked(); const sb = typeof seaBoat !== 'undefined' ? seaBoat : null;
+  for (let k = 0; k < 60; k++) {
+    const x = 80 + Math.random() * (M.w - 160), y = 120 + Math.random() * (M.h - 200);
+    if (scene === 'sea') { seaBoat = water; const bad = blockedInSea(x, y) || (!water && !onIsland(x, y, -40)); seaBoat = sb; if (bad) continue; }
+    else if (bl && bl(x, y)) continue;
+    if (Math.hypot(x - tori.x, y - tori.y) < 260) continue;
+    const hab = tmHabNow(water); if (!hab) return null; const p = tmPick(hab);
+    return { ...p, x, y, tx: x, ty: y, wait: Math.random() * 3, water: scene === 'sea' && water, ph: Math.random() * 6, face: 1 };
+  }
+  return null;
+}
+function tmWildTick(dt) {
+  if (tmWild.sc !== scene) { tmWild = { sc: scene, list: [] }; if (tmSceneSize()) { const n = scene === 'village' ? 9 : scene === 'sea' ? 10 : 6; for (let k = 0; k < n; k++) { const w = tmSpawnOne(scene === 'sea' ? k < 7 : false); if (w) tmWild.list.push(w); } } }
+  const M = tmSceneSize(); if (!M) return;
+  for (const w of tmWild.list) {
+    if (w.gone) { w.gone -= dt; if (w.gone <= 0) { const n = tmSpawnOne(w.water); if (n) Object.assign(w, n, { gone: 0 }); else w.gone = 5; } continue; }
+    if (w.wait > 0) { w.wait -= dt; w.moving = false; continue; }
+    const dx = w.tx - w.x, dy = w.ty - w.y, d = Math.hypot(dx, dy);
+    if (d < 3) { w.wait = 1.5 + Math.random() * 3; const a = Math.random() * Math.PI * 2, r = 40 + Math.random() * 90, nx = w.x + Math.cos(a) * r, ny = w.y + Math.sin(a) * r * 0.7;
+      let bad = nx < 60 || ny < 100 || nx > M.w - 60 || ny > M.h - 60; if (!bad) { if (scene === 'sea') { const sb = seaBoat; seaBoat = w.water; bad = blockedInSea(nx, ny) || (!w.water && !onIsland(nx, ny, -40)); seaBoat = sb; } else { const bl = sceneBlocked(); bad = bl && bl(nx, ny); } }
+      if (!bad) { w.tx = nx; w.ty = ny; } continue; }
+    const sp = 34 * dt; w.x += dx / d * sp; w.y += dy / d * sp; w.moving = true; if (Math.abs(dx) > 1) w.face = dx > 0 ? 1 : -1;
+  }
+}
+function tmWildTarget(w) {
+  const sp = TM_SP[w.s];
+  return w.tg = Object.assign(w.tg || {}, { kind: 'furn', name: sp.n, x: w.x, y: w.y, range: 75, promptH: 60 + TM_SP[w.s].st * 8,
+    label: `⚔️ Space 야생 ${sp.n} Lv${w.lv}${TM.dex[w.s] === 2 ? '' : ' (새로운 토리몬!)'}`, action: () => tmStartBattle('wild', [tmNewMon(w.s, w.lv)], w) });
+}
+// ----- 캡슐: 데리고 다니는 토리몬 -----
+function tmComp() { const m = TM.party[TM.comp]; return TM.comp >= 0 && m ? m : null; }
+{ const _dr = drawRito; drawRito = function (n) { const m = tmComp(); if (m && n && n.name === '리토') { drawMon(ctx, m.s, n.x, n.y, 1.25, { moving: n.moving, flip: (n.face || (n.dir === 'left' ? -1 : 1)) < 0, acc: m.acc });
+    ctx.font = 'bold 11px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; const nm = TM_SP[m.s].n + ' Lv' + m.lv, w = ctx.measureText(nm).width + 10;
+    ctx.beginPath(); ctx.roundRect(n.x - w / 2, n.y + 6, w, 16, 8); ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fill(); ctx.fillStyle = '#3b2a1e'; ctx.fillText(nm, n.x, n.y + 18); return; } return _dr(n); }; }
+{ const _po = pushOthers; pushOthers = function (objs) { _po(objs);
+  if (tmWild.sc === scene) for (const w of tmWild.list) if (!w.gone) objs.push({ y: w.y, draw: () => { if (w.water) { ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(w.x, w.y, 26, 8, 0, 0, Math.PI * 2); ctx.stroke(); }
+    drawMon(ctx, w.s, w.x, w.y, 1.1, { moving: w.moving, flip: w.face < 0 }); if (TM.dex[w.s] !== 2) { ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#e63946'; ctx.fillText('!', w.x + 20, w.y - 40 - TM_SP[w.s].st * 6); } } });
+  for (const o of others.values()) if (o.scene === scene && o.tm && o.tm.length && o.tc >= 0 && o.tm[o.tc]) { const m = o.tm[o.tc]; objs.push({ y: o.y + 8, draw: () => drawMon(ctx, m[0], o.x - 42, o.y + 8, 1.15, { moving: o.moving, acc: m[2] || '' }) }); } }; }
+{ const _nt = nearestTarget; nearestTarget = function () { let t = _nt(); if (t && t === npcs[0] && tmComp()) t = null;
+  const cand = []; if (tmWild.sc === scene) for (const w of tmWild.list) if (!w.gone) cand.push([Math.hypot(w.x - tori.x, w.y - tori.y), w]);
+  for (const o of others.values()) if (o.scene === scene && o.tm && o.tm.length && !o.kart) cand.push([Math.hypot(o.x - tori.x, o.y - tori.y), o]);
+  let best = null, bd = 75; for (const [d, w] of cand) if (d < bd) { bd = d; best = w; }
+  if (!best) return t; const td = t ? (t.dist ? t.dist() : Math.hypot(t.x - tori.x, t.y - tori.y)) : 1e9; if (td < bd) return t;
+  if (best.s !== undefined) return tmWildTarget(best);
+  return best.tmTg = Object.assign(best.tmTg || {}, { kind: 'furn', name: best.name, x: best.x, y: best.y, range: 75, promptH: 120, label: `⚔️ Space ${best.name}에게 토리몬 대전 신청`,
+    action: () => tmStartBattle('pvp', best.tm.map(m => tmNewMon(m[0], m[1])), best) }); }; }
+// ----- 대전 화면 -----
+const tmB = document.createElement('div'); tmB.id = 'tmBattle'; tmB.className = 'overlay';
+tmB.innerHTML = '<div class="panel" style="max-width:640px;width:min(640px,96vw);padding:10px"><canvas id="tmCv" width="600" height="330" style="width:100%;border-radius:14px;display:block"></canvas>' +
+  '<div id="tmMsg" class="msg" style="min-height:44px;margin:8px 0;font-size:16px"></div><div id="tmBtns" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div></div>';
+document.body.appendChild(tmB);
+const tmCv = document.getElementById('tmCv'), tmG = tmCv.getContext('2d');
+let B = null;
+function tmFighter(m) { const st = tmStats(m); return { m, sp: TM_SP[m.s], lv: m.lv, hp: st.max, ...st, guts: 0 }; }
+function tmStartBattle(kind, foes, src) {
+  if (!TM.party.length) { toast('🔴 먼저 캡슐 버튼에서 첫 토리몬을 골라요!'); openCap(); return; }
+  B = { kind, src, foes: foes.map(tmFighter), fi: 0, mine: TM.party.map(tmFighter), mi: Math.max(0, TM.party.indexOf(tmComp())), q: [], busy: false, t: 0, fx: [], cap: null, over: false, foeName: kind === 'pvp' ? src.name : kind === 'trainer' ? src.name : '' };
+  const f = B.foes[0];
+  if (kind === 'wild') { if (!TM.dex[f.m.s]) TM.dex[f.m.s] = 1; tmSave(); }
+  openUI('tmBattle'); startMusic && startMusic();
+  tmSay(kind === 'wild' ? `앗! 야생 ${f.sp.n}${TM.dex[f.m.s] === 2 ? '' : ' (처음 보는 토리몬!)'}이(가) 나타났다!` : `${B.foeName}이(가) 대전을 신청했다! ${B.foes.map(x => x.sp.n).join(', ')}`);
+  tmSay(`가랏, ${B.mine[B.mi].sp.n}!`, () => tmMenu());
+  cancelAnimationFrame(tmB.raf); const loop = () => { if (!B || !tmB.classList.contains('show')) return; B.t += 1 / 60; tmDraw(); tmB.raf = requestAnimationFrame(loop); }; loop();
+}
+function tmSay(text, then) { B.q.push([text, then]); if (!B.busy) tmNext(); }
+function tmNext() {
+  const it = B.q.shift(); if (!it) { B.busy = false; return; } B.busy = true; if (it[0]) document.getElementById('tmMsg').textContent = it[0]; document.getElementById('tmBtns').innerHTML = '';
+  setTimeout(() => { if (!B) return; if (it[1]) { B.busy = false; it[1](); if (B && B.q.length && !B.busy) tmNext(); } else tmNext(); }, it[0] ? 950 : 30);
+}
+function tmBtn(label, fn, sub) { const b = document.createElement('button'); b.className = 'btn' + (sub ? '' : ' main'); b.style.cssText = 'padding:10px 6px;font-size:15px'; b.innerHTML = label; b.onclick = () => { if (B && !B.busy) fn(); }; document.getElementById('tmBtns').appendChild(b); }
+function tmMenu() {
+  if (!B || B.over) return; const me = B.mine[B.mi]; document.getElementById('tmMsg').textContent = `${me.sp.n}은(는) 무엇을 할까?`; document.getElementById('tmBtns').innerHTML = '';
+  for (const mv of tmMoves(me.m)) { const ef = tmEff(mv.ty, B.foes[B.fi].sp.ty); tmBtn(`${mv.ty === 'normal' ? '👊' : TM_T[mv.ty].e} ${mv.n}<br><span style="font-size:11px;font-weight:normal">힘 ${mv.p}${ef > 1 ? ' · 💥잘 먹혀요' : ef < 1 ? ' · 💤잘 안 먹혀요' : ''}</span>`, () => tmTurn(mv)); }
+  if (B.kind === 'wild') tmBtn(`🔴 캡슐 던지기 (${TM.caps}개)`, () => tmThrow(), true);
+  if (B.mine.filter(f => f.hp > 0).length > 1) tmBtn('🔄 토리몬 바꾸기', () => tmSwitchMenu(), true);
+  tmBtn(B.kind === 'wild' ? '🏃 도망가기' : '🏳️ 그만하기', () => { tmSay('무사히 빠져나왔다!', () => tmEnd(false, true)); }, true);
+}
+function tmSwitchMenu(forced) {
+  document.getElementById('tmMsg').textContent = forced ? '다음 토리몬을 골라요!' : '누구로 바꿀까?'; document.getElementById('tmBtns').innerHTML = '';
+  B.mine.forEach((f, i) => { if (i === B.mi || f.hp <= 0) return; tmBtn(`${TM_T[f.sp.ty].e} ${f.sp.n} Lv${f.lv}<br><span style="font-size:11px;font-weight:normal">HP ${f.hp}/${f.max}</span>`, () => { B.mi = i; tmSay(`가랏, ${f.sp.n}!`, () => forced ? tmMenu() : tmFoeAct(() => tmMenu())); }); });
+  if (!forced) tmBtn('↩️ 돌아가기', () => tmMenu(), true);
+}
+function tmDamage(a, d, mv) {
+  const ef = tmEff(mv.ty, d.sp.ty); let p = mv.p * (a.sp.tr.k === 'power' ? 1.2 : 1);
+  let dmg = ((2 * a.lv / 5 + 2) * p * a.atk / Math.max(1, d.def)) / 22 + 2; dmg *= ef * (0.85 + Math.random() * 0.15) * (mv.ty === a.sp.ty ? 1.2 : 1);
+  let crit = a.sp.tr.k === 'crit' && Math.random() < 0.25; if (crit) dmg *= 2; if (d.sp.tr.k === 'tough') dmg *= 0.8;
+  return { dmg: Math.max(1, Math.round(dmg)), ef, crit, miss: d.sp.tr.k === 'dodge' && Math.random() < 0.15 };
+}
+function tmHit(a, d, mv, who, done) {
+  tmSay(`${who === 'me' ? '' : (B.kind === 'wild' ? '야생 ' : '상대 ')}${a.sp.n}의 ${mv.n}!`, () => {
+    const r = tmDamage(a, d, mv); if (r.miss) { tmSay(`${d.sp.n}이(가) 요리조리 피했다!`, done); return; }
+    d.hp -= r.dmg; if (d.hp <= 0 && d.sp.tr.k === 'guts' && !d.guts) { d.guts = 1; d.hp = 1; tmSay(`${d.sp.n}이(가) 끈기로 버텼다!`); }
+    d.hp = Math.max(0, d.hp); B.fx.push({ who: who === 'me' ? 'foe' : 'me', t: 0, ty: mv.ty });
+    try { pluck(who === 'me' ? 72 : 60, music.ac.currentTime + 0.01, 0.12); } catch (e) {}
+    if (r.crit) tmSay('급소에 맞았다! 두 배로 아파!'); if (r.ef > 1) tmSay('아주 잘 먹혔다! 💥'); else if (r.ef < 1) tmSay('별로 안 아파 보여…');
+    if (d.sp.tr.k === 'thorn' && d.hp > 0) { const th = Math.max(1, Math.round(a.max * 0.06)); a.hp = Math.max(0, a.hp - th); tmSay(`${d.sp.n}의 가시에 ${a.sp.n}도 따끔!`); }
+    tmSay('', done);
+  });
+}
+function tmFoeMove() { const f = B.foes[B.fi], me = B.mine[B.mi]; const mv = tmMoves(f.m).map(m => [m, m.p * tmEff(m.ty, me.sp.ty) * (0.7 + Math.random() * 0.6)]).sort((a, b) => b[1] - a[1])[0][0]; return mv; }
+function tmTurn(mv) {
+  const me = B.mine[B.mi], f = B.foes[B.fi]; document.getElementById('tmBtns').innerHTML = '';
+  const meFirst = me.sp.tr.k === 'first' || (f.sp.tr.k !== 'first' && me.spd >= f.spd);
+  const after = () => tmEndOfTurn();
+  if (meFirst) tmHit(me, f, mv, 'me', () => { if (f.hp <= 0) return tmCheck(); tmHit(f, me, tmFoeMove(), 'foe', () => me.hp <= 0 ? tmCheck() : after()); });
+  else tmHit(f, me, tmFoeMove(), 'foe', () => { if (me.hp <= 0) return tmCheck(); tmHit(me, f, mv, 'me', () => f.hp <= 0 ? tmCheck() : after()); });
+}
+function tmFoeAct(done) { const me = B.mine[B.mi], f = B.foes[B.fi]; tmHit(f, me, tmFoeMove(), 'foe', () => me.hp <= 0 ? tmCheck() : done()); }
+function tmEndOfTurn() {
+  for (const x of [B.mine[B.mi], B.foes[B.fi]]) if (x.sp.tr.k === 'heal' && x.hp > 0 && x.hp < x.max) { const h = Math.max(1, Math.round(x.max * 0.07)); x.hp = Math.min(x.max, x.hp + h); tmSay(`${x.sp.n}이(가) 쑥쑥 회복했다! (+${h})`); }
+  const f = B.foes[B.fi]; if (B.kind === 'wild' && f.sp.tr.k === 'shy' && f.hp < f.max * 0.5 && Math.random() < 0.3) { tmSay(`야생 ${f.sp.n}이(가) 겁먹고 도망갔다!`, () => tmEnd(false, true)); return; }
+  tmSay('', () => tmMenu());
+}
+function tmGainXp(f, xp) {
+  const m = f.m; m.xp += xp; tmSay(`${f.sp.n}은(는) 경험치 ${xp}을(를) 얻었다!`);
+  while (m.xp >= tmNeed(m.lv) && m.lv < 50) { m.xp -= tmNeed(m.lv); m.lv++; tmSay(`🎉 ${f.sp.n}의 레벨이 ${m.lv}(으)로 올랐다!`); if (m.lv === 8 && f.sp.st === 0) tmSay(`✨ 필살기 '${f.sp.sig}'를 배웠다!`); tmEvolve(m); }
+}
+function tmEvolve(m) { const sp = TM_SP[m.s]; if (sp.last || sp.legend) return false; if (m.lv >= (sp.st === 0 ? 12 : 24)) { const nx = TM_SP[m.s + 1]; m.s++; TM.dex[m.s] = 2; tmSay(`🌟 어라? ${sp.n}의 모습이…! ${nx.n}(으)로 자랐다!`); try { jingle(); } catch (e) {} return true; } return false; }
+function tmCheck() {
+  const f = B.foes[B.fi], me = B.mine[B.mi];
+  if (f.hp <= 0) {
+    tmSay(`${B.kind === 'wild' ? '야생 ' : '상대 '}${f.sp.n}이(가) 쓰러졌다!`);
+    tmGainXp(me, Math.round(f.lv * (B.kind === 'wild' ? 7 : 10) * (f.sp.legend ? 3 : 1)));
+    if (B.fi < B.foes.length - 1) { B.fi++; const n = B.foes[B.fi]; tmSay(`${B.foeName}은(는) ${n.sp.n}을(를) 내보냈다!`, () => tmMenu()); return; }
+    if (B.kind === 'wild') tmSay('쓰러뜨리면 잡을 수 없어요. 다음엔 힘을 조금 남기고 캡슐을 던져 봐요! 🔴');
+    tmSay('', () => tmEnd(true)); return;
+  }
+  if (me.hp <= 0) { tmSay(`${me.sp.n}이(가) 쓰러졌다…`); if (B.mine.some(x => x.hp > 0)) { tmSay('', () => tmSwitchMenu(true)); return; } tmSay('모든 토리몬이 지쳤어요. 다음엔 더 키워서 오자! 💪', () => tmEnd(false)); }
+}
+function tmThrow() {
+  if (TM.caps <= 0) { document.getElementById('tmMsg').textContent = '캡슐이 없어요! 토리몬 센터에서 살 수 있어요.'; return; }
+  const f = B.foes[B.fi]; TM.caps--; tmSave(); document.getElementById('tmBtns').innerHTML = '';
+  const base = TM_CATCH[f.sp.rar] * (1 - f.sp.st * 0.12), ch = Math.max(0.03, Math.min(0.95, base * (1.5 - f.hp / f.max)));
+  const ok = Math.random() < ch, shakes = ok ? 3 : Math.floor(Math.random() * 3);
+  B.cap = { t: 0, shakes, ok };
+  tmSay('🔴 캡슐을 던졌다!'); for (let k = 0; k < shakes; k++) tmSay('흔들… 흔들…');
+  if (ok) tmSay(`🎉 잡았다! ${f.sp.n}을(를) 얻었어요!`, () => tmCatchDone(f));
+  else tmSay(`앗! ${f.sp.n}이(가) 캡슐에서 나와 버렸다!${f.hp > f.max * 0.6 ? ' (힘을 더 빼면 잘 잡혀요)' : ''}`, () => { B.cap = null; tmFoeAct(() => tmEndOfTurn()); });
+}
+function tmCatchDone(f) {
+  const isNew = TM.dex[f.m.s] !== 2; TM.dex[f.m.s] = 2; const m = tmNewMon(f.m.s, f.m.lv);
+  if (TM.party.length < 3) { TM.party.push(m); tmSay(`${f.sp.n}이(가) 캡슐 가방에 들어갔어요!`); } else { TM.box.push(m); tmSay(`캡슐 가방이 꽉 차서 토리몬 센터 보관함으로 보냈어요 📦`); }
+  if (isNew) { POINTS.pt = POINTS.pt + 10 + f.sp.rar * 5; tmSay(`📘 새 토리몬 등록! 토리포인트 +${10 + f.sp.rar * 5}P`); }
+  tmGainXp(B.mine[B.mi], Math.round(f.lv * 4)); tmSay('', () => tmEnd(true, false, true));
+}
+function tmEnd(win, fled, caught) {
+  if (!B) return; const src = B.src, kind = B.kind;
+  for (const f of B.mine) { const i = TM.party.indexOf(f.m); if (i < 0) continue; }
+  if (kind === 'wild' && src && (win || caught)) { src.gone = 12; }
+  let msg = '';
+  if (win && !caught && kind !== 'wild') { const p = (kind === 'pvp' ? 20 : 15) * (B.mine[B.mi].sp.tr.k === 'lucky' ? 2 : 1); POINTS.pt = POINTS.pt + p; msg = `🏆 대전 승리! 토리포인트 +${p}P`; }
+  else if (win && kind === 'wild' && !caught) { const p = (1 + Math.floor(B.foes[0].lv / 3)) * (B.mine[B.mi].sp.tr.k === 'lucky' ? 2 : 1); POINTS.pt = POINTS.pt + p; msg = `토리포인트 +${p}P`; }
+  else if (!win && !fled && kind === 'pvp') { POINTS.pt = POINTS.pt + 5; msg = '열심히 싸웠어요! 토리포인트 +5P'; }
+  if (kind === 'pvp' && !fled) { tmVs = [src.name, win ? 1 : 0, Date.now()]; setTimeout(() => { tmVs = null; }, 15000); sendPresence(true); }
+  if (kind === 'trainer' && win) { tori.say = '몽이 센터장님을 이겼다! 🏆'; tori.sayT = 3; }
+  tmSave(); B = null; closeAllUI(); if (msg) toast('⚔️ ' + msg + ' · 토리몬은 모두 기운을 되찾았어요'); sendPresence(true);
+}
+let tmVs = null;
+const TM_BG = { village: ['#bde0fe', '#95d5b2'], beach: ['#caf0f8', '#f6dfa8'], sea: ['#90e0ef', '#0096c7'], heaven: ['#e0c3fc', '#fff'], tmshop: ['#ffe5ec', '#ffd6a5'] };
+function tmDraw() {
+  const g = tmG, W = 600, H = 330, t = B.t; const bg = TM_BG[scene] || (isMt() ? ['#dee2e6', '#adb5bd'] : TM_BG.village);
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, bg[0]); gr.addColorStop(1, bg[1]); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.ellipse(440, 150, 110, 26, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(160, 290, 130, 30, 0, 0, Math.PI * 2); g.fill();
+  const f = B.foes[B.fi], me = B.mine[B.mi];
+  const fxOn = who => B.fx.some(e => e.who === who && e.t < 0.5); for (const e of B.fx) e.t += 1 / 60; B.fx = B.fx.filter(e => e.t < 0.6);
+  if (!B.cap || !B.cap.ok || B.cap.t < 0.6) { const sh = fxOn('foe') ? Math.sin(t * 60) * 5 : 0; drawMon(g, f.m.s, 440 + sh, 150, 2.4, { t, flip: true, hurt: fxOn('foe'), faint: f.hp <= 0 }); }
+  { const sh = fxOn('me') ? Math.sin(t * 60) * 5 : 0; drawMon(g, me.m.s, 160 + sh, 292, 2.9, { t, acc: me.m.acc, hurt: fxOn('me'), faint: me.hp <= 0 }); }
+  for (const e of B.fx) if (e.ty !== 'normal' && e.t < 0.5) { const [x, y] = e.who === 'foe' ? [440, 110] : [160, 240]; g.font = '40px sans-serif'; g.textAlign = 'center'; g.globalAlpha = 1 - e.t * 2; g.fillText(TM_T[e.ty].e, x + Math.sin(e.t * 20) * 20, y - e.t * 40); g.globalAlpha = 1; }
+  if (B.cap) { B.cap.t += 1 / 60; const k = Math.min(1, B.cap.t / 0.6), cx = 160 + (440 - 160) * k, cy = 230 + (140 - 230) * k - Math.sin(k * Math.PI) * 120;
+    const wig = k >= 1 && B.cap.t < 0.6 + B.cap.shakes * 0.95 ? Math.sin(B.cap.t * 14) * 0.4 : 0;
+    g.save(); g.translate(cx, cy); g.rotate(wig + (k < 1 ? B.cap.t * 12 : 0)); g.beginPath(); g.arc(0, 0, 16, Math.PI, 0); g.fillStyle = '#e63946'; g.fill(); g.beginPath(); g.arc(0, 0, 16, 0, Math.PI); g.fillStyle = '#fff'; g.fill();
+    g.strokeStyle = '#2b2b2b'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.moveTo(-16, 0); g.lineTo(16, 0); g.stroke(); g.beginPath(); g.arc(0, 0, 5, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.stroke(); g.restore(); }
+  const bar = (x, y, F, mine) => { g.fillStyle = 'rgba(255,255,255,0.92)'; g.beginPath(); g.roundRect(x, y, 230, mine ? 62 : 52, 12); g.fill(); g.strokeStyle = '#3b2a1e'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#3b2a1e'; g.font = 'bold 16px "Malgun Gothic", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(`${TM_T[F.sp.ty].e} ${F.sp.n}`, x + 10, y + 16); g.textAlign = 'right'; g.fillText('Lv' + F.lv, x + 220, y + 16);
+    const k = F.hp / F.max; g.fillStyle = '#ddd'; g.fillRect(x + 10, y + 30, 210, 10); g.fillStyle = k > 0.5 ? '#57cc99' : k > 0.2 ? '#ffd166' : '#e63946'; g.fillRect(x + 10, y + 30, 210 * k, 10);
+    if (mine) { g.font = '12px sans-serif'; g.textAlign = 'right'; g.fillStyle = '#3b2a1e'; g.fillText(`${F.hp}/${F.max}`, x + 220, y + 50); g.fillStyle = '#4cc9f0'; g.fillRect(x + 10, y + 46, 120 * Math.min(1, F.m.xp / tmNeed(F.m.lv)), 5); }
+    else if (B.kind === 'wild') { g.font = '11px "Malgun Gothic", sans-serif'; g.textAlign = 'left'; g.fillStyle = '#6b4a2b'; g.fillText('잡기 ' + '★'.repeat(F.sp.rar) + '☆'.repeat(5 - F.sp.rar) + (TM.dex[F.m.s] === 2 ? '  ✔ 잡아 봤어요' : ''), x + 10, y + 46); } };
+  bar(20, 18, f, false); bar(350, 220, me, true);
+  if (B.kind !== 'wild') { g.font = 'bold 13px "Malgun Gothic", sans-serif'; g.textAlign = 'left'; g.fillStyle = '#3b2a1e'; g.fillText(`${B.foeName}: ${'🔴'.repeat(B.foes.length - B.fi)}${'⚫'.repeat(B.fi)}`, 20, 86); }
+}
+// ----- 캡슐 가방 화면 -----
+const tmCapUI = document.createElement('div'); tmCapUI.id = 'tmCap'; tmCapUI.className = 'overlay';
+tmCapUI.innerHTML = '<div class="panel" style="max-width:620px;width:min(620px,94vw)"><h2>🔴 내 토리몬 캡슐</h2><div id="tmCapMsg" class="msg"></div><div id="tmCapList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:8px 0"></div>' +
+  '<div class="tools"><button class="btn" id="tmDexBtn">📘 토리몬 도감</button><button class="btn" id="tmRito">🐱 리토랑 다니기</button><button class="btn" id="tmCapClose">닫기</button></div></div>';
+document.body.appendChild(tmCapUI);
+document.getElementById('tmCapClose').onclick = () => closeAllUI();
+document.getElementById('tmDexBtn').onclick = () => openTmDex();
+document.getElementById('tmRito').onclick = () => { TM.comp = -1; tmSave(); sendPresence(true); openCap(); };
+function monCanvas(si, w, h, sc, acc, dim) { const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; cv.style.cssText = `width:${w}px;height:${h}px;display:block;margin:0 auto`; const g = cv.getContext('2d'); g.scale(2, 2); if (dim) { g.globalAlpha = 1; g.filter = 'brightness(0) opacity(0.25)'; } drawMon(g, si, w / 2, h - 8, sc, { t: 0, acc }); return cv; }
+const TM_STARTERS = [0, 15, 30];
+function openCap() {
+  const list = document.getElementById('tmCapList'), msg = document.getElementById('tmCapMsg'); list.innerHTML = '';
+  if (!TM.party.length && !TM.box.length) {
+    msg.innerHTML = '토리몬 박사님이 첫 친구를 선물로 줬어요! 한 마리를 골라요 🎁<br><span style="font-weight:normal;font-size:13px">맵 곳곳에 사는 야생 토리몬과 대전해서 힘을 빼고 🔴 캡슐을 던지면 잡을 수 있어요.</span>';
+    for (const si of [0, 15, 30]) { const sp = TM_SP[si]; const d = document.createElement('div'); d.style.cssText = 'border:3px solid #e6d3b0;border-radius:14px;background:#fff;padding:8px;text-align:center;font:bold 14px "Malgun Gothic",sans-serif;color:#4a3423';
+      d.appendChild(monCanvas(si, 140, 110, 2.2)); d.insertAdjacentHTML('beforeend', `${TM_T[sp.ty].e} ${sp.n}<br><span style="font-weight:normal;font-size:12px">${TM_T[sp.ty].n} 타입 · ${sp.tr.n}</span><br>`);
+      const b = document.createElement('button'); b.className = 'btn main'; b.textContent = '이 친구로!'; b.onclick = () => { TM.party = [tmNewMon(si, 5)]; TM.dex[si] = 2; TM.caps += 5; TM.comp = 0; tmSave(); sendPresence(true); toast(`🎉 ${sp.n}와(과) 친구가 됐어요! 캡슐 5개도 받았어요 🔴`); jingle(); openCap(); }; d.appendChild(b); list.appendChild(d); }
+    openUI('tmCap'); return;
+  }
+  msg.innerHTML = `캡슐 가방에는 3마리까지 들어가요. ⭐를 누르면 그 토리몬이 리토 대신 같이 다녀요!<br><span style="font-weight:normal;font-size:13px">🔴 캡슐 ${TM.caps}개 · 📘 도감 ${tmCaught()}/200 · 📦 센터 보관함 ${TM.box.length}마리</span>`;
+  TM.party.forEach((m, i) => { const sp = TM_SP[m.s], st = tmStats(m), comp = TM.comp === i;
+    const d = document.createElement('div'); d.style.cssText = `border:3px solid ${comp ? '#f4a261' : '#e6d3b0'};border-radius:14px;background:${comp ? '#fff3e0' : '#fff'};padding:8px;text-align:center;font:bold 14px "Malgun Gothic",sans-serif;color:#4a3423`;
+    d.appendChild(monCanvas(m.s, 150, 110, 2.1, m.acc));
+    d.insertAdjacentHTML('beforeend', `${TM_T[sp.ty].e} ${sp.n} <span style="color:#e76f51">Lv${m.lv}</span><br><span style="font-weight:normal;font-size:12px">${TM_T[sp.ty].n} 타입 · 특기 ${sp.tr.n}<br>체력 ${st.max} · 힘 ${st.atk} · 방어 ${st.def} · 빠르기 ${st.spd}<br>필살기: ${m.lv >= 8 || sp.st > 0 ? sp.sig : '(Lv8에 배워요)'}</span>
+      <div style="background:#eee;border-radius:4px;height:6px;margin:4px 0"><div style="background:#4cc9f0;height:6px;border-radius:4px;width:${Math.round(Math.min(1, m.xp / tmNeed(m.lv)) * 100)}%"></div></div>`);
+    const b = document.createElement('button'); b.className = 'btn' + (comp ? '' : ' main'); b.textContent = comp ? '⭐ 같이 다니는 중' : '⭐ 같이 다니기'; b.onclick = () => { TM.comp = i; tmSave(); sendPresence(true); openCap(); }; d.appendChild(b); list.appendChild(d); });
+  openUI('tmCap');
+}
+// 도감
+const tmDexUI = document.createElement('div'); tmDexUI.id = 'tmDex'; tmDexUI.className = 'overlay';
+tmDexUI.innerHTML = '<div class="panel" style="max-width:720px;width:min(720px,94vw)"><h2>📘 토리몬 도감</h2><div id="tmDexSum" class="msg"></div><div id="tmDexInfo" class="msg" style="min-height:40px;font-weight:normal;font-size:13px"></div><div id="tmDexList" class="scroll" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:5px;max-height:52vh;overflow:auto;margin:6px 0"></div><button class="btn" id="tmDexClose">닫기</button></div>';
+document.body.appendChild(tmDexUI); document.getElementById('tmDexClose').onclick = () => closeAllUI();
+function openTmDex() {
+  const list = document.getElementById('tmDexList'); list.innerHTML = ''; const info = document.getElementById('tmDexInfo'); info.textContent = '토리몬을 누르면 자세히 볼 수 있어요.';
+  for (const sp of TM_SP) { const st = TM.dex[sp.i] || 0; const d = document.createElement('button'); d.style.cssText = `border:2px solid ${st === 2 ? '#90e0ef' : '#ddd'};border-radius:10px;background:${st === 2 ? '#f0fbff' : '#f6f6f6'};padding:2px;font:bold 11px "Malgun Gothic",sans-serif;color:#1d3557;cursor:pointer`;
+    d.appendChild(monCanvas(sp.i, 70, 62, 1.25, '', st === 0)); d.insertAdjacentHTML('beforeend', `<div>${String(sp.i + 1).padStart(3, '0')} ${st ? sp.n : '???'}</div>`);
+    d.onclick = () => { info.innerHTML = st ? `<b>${String(sp.i + 1).padStart(3, '0')} ${sp.n}</b> · ${TM_T[sp.ty].e}${TM_T[sp.ty].n} 타입 · 잡기 ${'★'.repeat(sp.rar)}${st === 2 ? '' : ' (본 적만 있어요)'}<br>${tmDesc(sp)} 필살기: ${sp.sig}${sp.st < 2 && !sp.legend ? ` · Lv${sp.st === 0 ? 12 : 24}에 ${TM_SP[sp.i + 1].n}(으)로 자라요` : ''}` : `??? · ${TM_HAB[sp.hab[0]]} 어딘가에 산대요. 잡기 ${'★'.repeat(sp.rar)}`; };
+    list.appendChild(d); }
+  document.getElementById('tmDexSum').textContent = `잡은 토리몬 ${tmCaught()} / 100 · 본 토리몬 ${Object.keys(TM.dex).length}${tmCaught() >= 200 ? ' 🏆 토리몬 박사!' : ''}`;
+  openUI('tmDex');
+}
+// 캡슐 버튼 (달리기 버튼 옆)
+{ const st = document.createElement('style'); st.textContent = '#btnCap{position:fixed;z-index:5;border-radius:50%;width:62px;height:62px;border:3px solid #3b2a1e;background:linear-gradient(#e63946 50%,#fff 50%);font:bold 12px "Malgun Gothic",sans-serif;color:#3b2a1e;box-shadow:0 4px 0 #a88350;left:14px;bottom:64px;touch-action:none}' +
+    'body.touch #btnCap{left:auto;right:218px;bottom:34px}#btnCap span{background:#fff;border-radius:8px;padding:0 4px;position:relative;top:16px}#btnCap:active{transform:translateY(3px)}body.racing #btnCap{display:none}';
+  document.head.appendChild(st); const b = document.createElement('button'); b.id = 'btnCap'; b.setAttribute('aria-label', '토리몬 캡슐'); b.innerHTML = '<span>캡슐</span>'; document.body.appendChild(b);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (!uiOpen && !talk) openCap(); }); }
+addEventListener('keydown', e => { if (e.code === 'KeyC' && !uiOpen && !talk && !e.repeat && document.activeElement.tagName !== 'INPUT') openCap(); });
+// ----- 토리몬 센터 (마을 건물 + 안) -----
+buildings.push({ name: '토리몬 센터', x: 1975, y: ROW.C, w: 190, h: 135, roof: '#e63946', wall: '#fff', icon: '🔴', sign: ['토리몬 센터예요! 토리몬을 강화하고 꾸미고, 캡슐도 살 수 있어요 🔴'] });
+const tmBuilding = buildings[buildings.length - 1];
+signs.push({ kind: 'sign', name: '토리몬 센터', rk: 'b' + (buildings.length - 1), x: tmBuilding.x + tmBuilding.w / 2 + 34, y: tmBuilding.y + 16, lines: tmBuilding.sign });
+for (let i = trees.length - 1; i >= 0; i--) if (Math.abs(trees[i].x - tmBuilding.x) < 150 && trees[i].y > tmBuilding.y - 230 && trees[i].y < tmBuilding.y + 30) trees.splice(i, 1);
+doors.push({ kind: 'door', name: '토리몬 센터', x: tmBuilding.x, y: tmBuilding.y + 22, label: '🔴 Space 토리몬 센터 들어가기', promptH: 75, action: () => enterTmShop() });
+{ const _bs = drawBuilding; drawBuilding = function (b) { if (b !== tmBuilding) return _bs(b); const L = b.x - b.w / 2, top = b.y - b.h, t = performance.now() / 1000;
+  ellipse(b.x, b.y + 2, b.w / 2 + 14, 12, 'rgba(0,0,0,0.15)');
+  ctx.beginPath(); ctx.rect(L, top, b.w, b.h); ctx.fillStyle = '#fff'; ctx.fill(); ink(2.5); ctx.stroke(); ctx.fillStyle = '#e63946'; ctx.fillRect(L, top, b.w, b.h * 0.42); ink(2.5); ctx.strokeRect(L, top, b.w, b.h * 0.42);
+  ctx.beginPath(); ctx.arc(b.x, top, 62, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#e63946'; ctx.fill(); ink(2.5); ctx.stroke(); ctx.beginPath(); ctx.moveTo(b.x - 62, top); ctx.lineTo(b.x + 62, top); ink(4); ctx.stroke();
+  ctx.beginPath(); ctx.arc(b.x, top, 18, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ink(3); ctx.stroke(); ctx.beginPath(); ctx.arc(b.x, top, 7, 0, Math.PI * 2); ctx.fillStyle = Math.floor(t * 2) % 2 ? '#ffd166' : '#fff'; ctx.fill(); ink(2); ctx.stroke();
+  for (const x of [L + 14, L + b.w - 50]) { ctx.beginPath(); ctx.rect(x, top + 66, 36, 30); ctx.fillStyle = '#bfe3ff'; ctx.fill(); ink(2); ctx.stroke(); }
+  ctx.beginPath(); ctx.rect(b.x - 22, b.y - 50, 44, 50); ctx.fillStyle = '#a8dadc'; ctx.fill(); ink(2.2); ctx.stroke(); line(b.x, b.y - 50, b.x, b.y);
+  ctx.font = 'bold 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; const s = '🔴 토리몬 센터', tw = ctx.measureText(s).width + 22;
+  ctx.beginPath(); ctx.roundRect(b.x - tw / 2, top + 20, tw, 26, 8); ctx.fillStyle = '#fff'; ctx.fill(); ink(2); ctx.stroke(); ctx.fillStyle = '#e63946'; ctx.fillText(s, b.x, top + 39);
+  drawMon(ctx, 0, L - 18, b.y - 2, 0.9, {}); drawMon(ctx, 18, L + b.w + 16, b.y - 2, 0.9, { flip: true }); }; }
+const TMS_KEEPER = { kind: 'npc', name: '센터장 몽이', x: 500, y: 418, t: 2, roof: '#e63946', body: '#fff0f3', fit: { c: 0, h: 0, s: 0, a: 0 }, blink: 0, blinkT: 2, talking: false, walkT: 0, idleT: 0, moving: false, dir: 'down', hop: 0, sayT: 0, range: 80, promptH: 130,
+  lines: () => [`어서 와요, 토리몬 센터예요! 🔴 지금 토리포인트는 ${POINTS.pt}P!`, '야생 토리몬은 대전으로 힘을 빼고 캡슐을 던지면 잡을 수 있어요. 힘이 적게 남을수록 잘 잡혀요!', '★이 많은 토리몬일수록 잡기 어려워요. 하늘나라엔 전설의 토리몬 오로라, 넓은 바다엔 타이달이 산대요 ✨', '왼쪽 기계는 강화, 오른쪽은 꾸미기, 앞 계산대는 캡슐 가게, 뒤 컴퓨터는 보관함이에요.', '저랑 연습 대전도 할 수 있어요! 대전 연습 자리를 눌러 봐요 ⚔️'] };
+const tmsTargets = [
+  TMS_KEEPER,
+  { kind: 'furn', name: '캡슐 가게', x: 380, y: 500, range: 70, promptH: 90, label: '🔴 Space 캡슐 사기', action: () => openTmShop('buy') },
+  { kind: 'furn', name: '강화 기계', x: 140, y: 380, range: 85, promptH: 140, label: '💪 Space 토리몬 강화하기', action: () => openTmShop('up'), hit: (x, y) => x > 60 && x < 230 && y > 150 && y < 340 },
+  { kind: 'furn', name: '꾸미기 거울', x: 860, y: 380, range: 85, promptH: 140, label: '🎀 Space 토리몬 꾸미기', action: () => openTmShop('deco'), hit: (x, y) => x > 770 && x < 940 && y > 150 && y < 340 },
+  { kind: 'furn', name: '보관함 컴퓨터', x: 640, y: 360, range: 75, promptH: 100, label: '📦 Space 보관함 (캡슐 가방 바꾸기)', action: () => openTmShop('box'), hit: (x, y) => x > 590 && x < 700 && y > 180 && y < 330 },
+  { kind: 'furn', name: '대전 연습', x: 500, y: 560, range: 80, promptH: 50, label: '⚔️ Space 몽이 센터장과 연습 대전', action: () => tmTrainer() },
+  { kind: 'furn', name: '도감 게시판', x: 360, y: 360, range: 70, promptH: 120, label: '📘 Space 토리몬 도감', action: () => openTmDex(), hit: (x, y) => x > 300 && x < 420 && y > 160 && y < 300 },
+  { kind: 'door', name: '문', x: 500, y: 612, range: 60, promptH: 50, label: '🚪 Space 나가기', action: () => exitTmShop() },
+];
+function tmTrainer() {
+  if (!TM.party.length) { toast('🔴 먼저 캡슐 버튼에서 첫 토리몬을 골라요!'); openCap(); return; }
+  const lv = Math.max(3, Math.round(TM.party.reduce((a, m) => Math.max(a, m.lv), 0))); const pick = () => TM_SP.filter(s => s.st <= (lv >= 24 ? 2 : lv >= 12 ? 1 : 0) && !s.legend && s.st >= (lv >= 24 ? 1 : 0));
+  const team = []; for (let k = 0; k < Math.min(3, TM.party.length); k++) { const p = pick(); team.push(tmNewMon(p[Math.floor(Math.random() * p.length)].i, Math.max(2, lv - 1 + k))); }
+  tmStartBattle('trainer', team, TMS_KEEPER);
+}
+function blockedInTmShop(x, y) { if (x > 300 && x < 700 && y > 420 && y < 482) return true; if (x < 230 && y < 345) return true; if (x > 770 && y < 345) return true; return false; }
+function enterTmShop() { scene = 'tmshop'; moveTo = null; tori.worldX = tori.x; tori.worldY = tori.y; tori.x = 500; tori.y = 590; tori.dir = 'up'; const r = npcs[0]; r.x = 560; r.y = 600;
+  savedGoal = goalEl.textContent; goalEl.textContent = `🔴 토리몬 센터: 강화, 꾸미기, 캡슐 사기, 연습 대전! (💰 ${POINTS.pt}P)`; tori.say = '토리몬 센터다! 🔴'; tori.sayT = 2; }
+function exitTmShop() { scene = 'village'; moveTo = null; tori.x = tmBuilding.x; tori.y = tmBuilding.y + 40; tori.dir = 'down'; const r = npcs[0]; r.x = tori.x - 55; r.y = tori.y + 10; goalEl.textContent = savedGoal; }
+function renderTmShop() {
+  const vw = innerWidth, vh = innerHeight, t = performance.now() / 1000;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#3b2a1e'; ctx.fillRect(0, 0, vw, vh);
+  const s = Math.min(vw / ROOM.w, vh / ROOM.h); ctx.translate((vw - ROOM.w * s) / 2, (vh - ROOM.h * s) / 2); ctx.scale(s, s); view = { ox: (vw - ROOM.w * s) / 2, oy: (vh - ROOM.h * s) / 2, s };
+  ctx.fillStyle = '#fff5f5'; ctx.fillRect(0, 0, ROOM.w, ROOM.floorY); ctx.fillStyle = '#ffe3e3'; for (let x = 0; x < ROOM.w; x += 60) { ctx.beginPath(); ctx.arc(x + 30, 60, 14, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(x, 150, 14, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#e63946'; ctx.fillRect(0, ROOM.floorY - 40, ROOM.w, 40); ctx.fillStyle = '#fff'; ctx.fillRect(0, ROOM.floorY - 22, ROOM.w, 4);
+  ctx.fillStyle = '#f1f3f5'; ctx.fillRect(0, ROOM.floorY, ROOM.w, ROOM.h - ROOM.floorY); ctx.fillStyle = '#e9ecef'; for (let y = ROOM.floorY; y < ROOM.h; y += 50) for (let x = ((y - ROOM.floorY) / 50 % 2) * 50; x < ROOM.w; x += 100) ctx.fillRect(x, y, 50, 50);
+  ink(2.5); line(0, ROOM.floorY, ROOM.w, ROOM.floorY);
+  // 큰 캡슐 그림 깔개
+  ctx.save(); ctx.translate(500, 560); ctx.beginPath(); ctx.ellipse(0, 0, 130, 40, 0, Math.PI, 0); ctx.fillStyle = '#ffc9c9'; ctx.fill(); ctx.beginPath(); ctx.ellipse(0, 0, 130, 40, 0, 0, Math.PI); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#e63946'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(0, 0, 130, 40, 0, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-130, 0); ctx.lineTo(130, 0); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 0, 20, 8, 0, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); ctx.restore();
+  ctx.beginPath(); ctx.roundRect(340, 12, 320, 38, 14); ctx.fillStyle = '#e63946'; ctx.fill(); ink(2.4); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = 'bold 20px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔴 토리몬 센터', 500, 39);
+  // 강화 기계 (왼쪽)
+  ctx.beginPath(); ctx.roundRect(70, 150, 150, 190, 16); ctx.fillStyle = '#4cc9f0'; ctx.fill(); ink(2.5); ctx.stroke(); ctx.beginPath(); ctx.roundRect(90, 170, 110, 80, 10); ctx.fillStyle = '#caf0f8'; ctx.fill(); ink(2); ctx.stroke();
+  const ph = (t * 0.8) % 1; ctx.fillStyle = `rgba(255,214,10,${1 - ph})`; ctx.beginPath(); ctx.arc(145, 210, 10 + ph * 30, 0, Math.PI * 2); ctx.fill(); ctx.font = '30px sans-serif'; ctx.fillText('💪', 145, 222);
+  for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(110 + k * 35, 290, 10, 0, Math.PI * 2); ctx.fillStyle = ['#ff595e', '#ffca3a', '#8ac926'][k]; ctx.fill(); ink(2); ctx.stroke(); }
+  ctx.fillStyle = '#1d3557'; ctx.font = 'bold 15px "Malgun Gothic", sans-serif'; ctx.fillText('💪 강화 기계', 145, 140);
+  // 꾸미기 거울 (오른쪽)
+  ctx.beginPath(); ctx.roundRect(790, 150, 140, 190, 16); ctx.fillStyle = '#ffafcc'; ctx.fill(); ink(2.5); ctx.stroke(); ctx.beginPath(); ctx.ellipse(860, 225, 50, 62, 0, 0, Math.PI * 2); ctx.fillStyle = '#e0fbfc'; ctx.fill(); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 6; ctx.stroke();
+  ctx.font = '20px sans-serif'; ctx.fillText('🎀', 840, 315); ctx.fillText('👑', 870, 315); ctx.fillText('✨', 900, 300 + Math.sin(t * 3) * 3); ctx.fillStyle = '#9d0208'; ctx.font = 'bold 15px "Malgun Gothic", sans-serif'; ctx.fillText('🎀 꾸미기', 860, 140);
+  // 보관함 컴퓨터, 도감 게시판
+  ctx.beginPath(); ctx.roundRect(600, 190, 100, 140, 8); ctx.fillStyle = '#adb5bd'; ctx.fill(); ink(2.2); ctx.stroke(); ctx.beginPath(); ctx.roundRect(612, 202, 76, 56, 6); ctx.fillStyle = '#1d3557'; ctx.fill(); ink(1.5); ctx.stroke();
+  ctx.fillStyle = '#9bf6ff'; ctx.font = 'bold 12px sans-serif'; ctx.fillText(`📦 ${TM.box.length}`, 650, 236); ctx.fillStyle = '#1d3557'; ctx.font = 'bold 13px "Malgun Gothic", sans-serif'; ctx.fillText('📦 보관함', 650, 182);
+  ctx.beginPath(); ctx.roundRect(305, 170, 110, 120, 8); ctx.fillStyle = '#fff8e1'; ctx.fill(); ctx.strokeStyle = '#9c6644'; ctx.lineWidth = 6; ctx.stroke(); ctx.fillStyle = '#1d3557'; ctx.font = 'bold 13px "Malgun Gothic", sans-serif'; ctx.fillText('📘 도감', 360, 192); ctx.font = 'bold 22px sans-serif'; ctx.fillText(`${tmCaught()}/200`, 360, 240);
+  drawMon(ctx, 6, 330, 282, 0.8, { t }); drawMon(ctx, 33, 390, 282, 0.8, { t, flip: true });
+  const objs = [];
+  objs.push({ y: 482, draw: () => { ctx.beginPath(); ctx.roundRect(300, 430, 400, 52, 10); ctx.fillStyle = '#fff'; ctx.fill(); ink(2.2); ctx.stroke(); ctx.fillStyle = '#e63946'; ctx.fillRect(300, 430, 400, 14); ink(1.5); ctx.strokeRect(300, 430, 400, 14);
+    for (let k = 0; k < 5; k++) { const x = 340 + k * 22, y = 420; ctx.beginPath(); ctx.arc(x, y, 9, Math.PI, 0); ctx.fillStyle = '#e63946'; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI); ctx.fillStyle = '#fff'; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ink(1.5); ctx.stroke(); }
+    ctx.font = 'bold 11px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#e63946'; ctx.textAlign = 'center'; ctx.fillText('캡슐 10P', 384, 470); } });
+  objs.push({ y: TMS_KEEPER.y - 30, draw: () => { blinkTick(TMS_KEEPER, 1 / 60); TMS_KEEPER.idleT += 1 / 60; drawTori(TMS_KEEPER); drawMon(ctx, 3, 560, 420, 0.9, { t }); } });
+  for (const [x, y] of [[40, 600], [960, 600]]) objs.push({ y, draw: () => { ctx.font = '40px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🪴', x, y); } });
+  objs.push({ y: 640, draw: () => { ctx.fillStyle = '#5c4033'; ctx.fillRect(460, 626, 80, 14); } });
+  objs.push({ y: tori.y, draw: () => drawTori(tori) }, { y: npcs[0].y, draw: () => drawRito(npcs[0]) });
+  pushOthers(objs); objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
+  if (!talk && tori.sayT <= 0) { const tg = nearestTarget(); if (tg) drawPrompt(tg); }
+}
+// 센터 창 (사기 · 강화 · 꾸미기 · 보관함)
+const tmShopUI = document.createElement('div'); tmShopUI.id = 'tmShop'; tmShopUI.className = 'overlay';
+tmShopUI.innerHTML = '<div class="panel" style="max-width:640px;width:min(640px,94vw)"><h2 id="tmShopT"></h2><div id="tmShopMsg" class="msg"></div><div id="tmShopList" class="scroll" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;max-height:56vh;overflow:auto;margin:8px 0"></div><button class="btn" id="tmShopClose">닫기</button></div>';
+document.body.appendChild(tmShopUI); document.getElementById('tmShopClose').onclick = () => closeAllUI();
+const tmUpCost = m => 10 + m.lv * 4;
+function tmCard(m, extra) { const sp = TM_SP[m.s], d = document.createElement('div'); d.style.cssText = 'border:3px solid #e6d3b0;border-radius:14px;background:#fff;padding:6px;text-align:center;font:bold 13px "Malgun Gothic",sans-serif;color:#4a3423';
+  d.appendChild(monCanvas(m.s, 140, 96, 1.9, m.acc)); d.insertAdjacentHTML('beforeend', `${TM_T[sp.ty].e} ${sp.n} <span style="color:#e76f51">Lv${m.lv}</span>${extra || ''}`); return d; }
+function tmBtnEl(label, fn, main) { const b = document.createElement('button'); b.className = 'btn' + (main ? ' main' : ''); b.style.cssText = 'padding:4px 8px;font-size:13px;margin:3px 2px'; b.innerHTML = label; b.onclick = fn; return b; }
+function openTmShop(mode) {
+  const T = document.getElementById('tmShopT'), M = document.getElementById('tmShopMsg'), L = document.getElementById('tmShopList'); L.innerHTML = ''; const pt = POINTS.pt;
+  const re = () => { openTmShop(mode); goalEl.textContent = `🔴 토리몬 센터: 강화, 꾸미기, 캡슐 사기, 연습 대전! (💰 ${POINTS.pt}P)`; };
+  if (mode === 'buy') { T.textContent = '🔴 캡슐 가게'; M.textContent = `💰 ${pt}P · 가진 캡슐 ${TM.caps}개. 캡슐 하나에 10P예요.`;
+    for (const [n, p] of [[1, 10], [5, 45], [10, 85]]) { const d = document.createElement('div'); d.style.cssText = 'border:3px solid #e6d3b0;border-radius:14px;background:#fff;padding:10px;text-align:center;font:bold 15px "Malgun Gothic",sans-serif;color:#4a3423';
+      d.innerHTML = `<div style="font-size:30px">${'🔴'.repeat(Math.min(n, 5))}</div>캡슐 ${n}개<br><span style="color:#e76f51">${p}P</span>${n > 1 ? ' <span style="font-size:11px;color:#2a9d8f">할인!</span>' : ''}<br>`;
+      d.appendChild(tmBtnEl('사기', () => { if (POINTS.pt < p) { M.textContent = `💰 ${p - POINTS.pt}P가 모자라요! 대전에서 이기거나 낚시해서 모아요.`; return; } POINTS.pt = POINTS.pt - p; TM.caps += n; tmSave(); jingle(); re(); }, true)); L.appendChild(d); } }
+  else if (mode === 'up') { T.textContent = '💪 토리몬 강화 기계'; M.textContent = `💰 ${pt}P · 토리포인트로 레벨을 하나 올려요. Lv12, Lv24가 되면 다음 모습으로 자라요!`;
+    if (!TM.party.length) M.textContent = '캡슐 가방에 토리몬이 없어요!';
+    TM.party.forEach(m => { const c = tmUpCost(m), sp = TM_SP[m.s]; const d = tmCard(m, `<br><span style="font-weight:normal;font-size:12px">${!sp.last && !sp.legend ? `Lv${sp.st === 0 ? 12 : 24}에 ${TM_SP[m.s + 1].n}(으)로!` : '다 자랐어요 👑'}</span><br>`);
+      d.appendChild(tmBtnEl(`💪 레벨 업 (${c}P)`, () => { if (POINTS.pt < c) { M.textContent = `💰 ${c - POINTS.pt}P가 모자라요!`; return; } if (m.lv >= 50) { M.textContent = '레벨 50이 최고예요!'; return; }
+        POINTS.pt = POINTS.pt - c; m.lv++; m.xp = 0; const old = TM_SP[m.s].n; const ev = (() => { const s0 = TM_SP[m.s]; if (!s0.last && !s0.legend && m.lv >= (s0.st === 0 ? 12 : 24)) { m.s++; TM.dex[m.s] = 2; return true; } return false; })();
+        tmSave(); sendPresence(true); jingle(); toast(ev ? `🌟 ${old}이(가) ${TM_SP[m.s].n}(으)로 자랐어요!` : `💪 ${TM_SP[m.s].n} Lv${m.lv}!`); re(); }, true)); L.appendChild(d); }); }
+  else if (mode === 'deco') { T.textContent = '🎀 토리몬 꾸미기'; M.textContent = `💰 ${pt}P · 한 번 산 장식은 계속 쓸 수 있어요. 토리몬마다 하나씩 달 수 있어요.`;
+    TM.party.forEach((m, i) => { const d = tmCard(m, '<br>'); for (const [k, a] of Object.entries(TM_ACC)) { const own = TM.own[k]; d.appendChild(tmBtnEl(`${a.e}${m.acc === k ? '✔' : own ? '' : ' ' + a.p + 'P'}`, () => {
+        if (m.acc === k) { m.acc = ''; } else if (own) m.acc = k; else { if (POINTS.pt < a.p) { M.textContent = `${a.n}: 💰 ${a.p - POINTS.pt}P가 모자라요!`; return; } POINTS.pt = POINTS.pt - a.p; TM.own[k] = 1; m.acc = k; jingle(); }
+        tmSave(); sendPresence(true); re(); }, m.acc === k)); } d.appendChild(tmBtnEl('❌ 빼기', () => { m.acc = ''; tmSave(); sendPresence(true); re(); })); L.appendChild(d); });
+    if (!TM.party.length) M.textContent = '캡슐 가방에 토리몬이 없어요!'; }
+  else if (mode === 'box') { T.textContent = '📦 토리몬 보관함'; M.textContent = `캡슐 가방(최대 3마리)과 보관함 토리몬을 바꿀 수 있어요. 보관함 ${TM.box.length}마리.`;
+    TM.party.forEach((m, i) => { const d = tmCard(m, '<br><span style="font-size:11px;color:#2a9d8f">캡슐 가방</span><br>'); if (TM.party.length > 1) d.appendChild(tmBtnEl('📦 보관함에 넣기', () => { TM.box.push(...TM.party.splice(i, 1)); if (TM.comp >= TM.party.length) TM.comp = 0; tmSave(); sendPresence(true); re(); })); L.appendChild(d); });
+    TM.box.forEach((m, i) => { const d = tmCard(m, '<br><span style="font-size:11px;color:#888">보관함</span><br>');
+      d.appendChild(tmBtnEl(TM.party.length < 3 ? '🔴 가방에 넣기' : '🔄 가방 첫째와 바꾸기', () => { const [b] = TM.box.splice(i, 1); if (TM.party.length < 3) TM.party.push(b); else TM.box.push(TM.party.splice(0, 1, b)[0]); tmSave(); sendPresence(true); re(); }, true)); L.appendChild(d); });
+  }
+  openUI('tmShop');
+}
+// ----- 같이 놀기: 내 토리몬 알려 주기 -----
+function tmTeam() { return TM.party.map(m => [m.s, m.lv, m.acc || '']); }
+function cleanTmTeam(a) { return Array.isArray(a) ? a.slice(0, 3).filter(m => Array.isArray(m) && Number.isInteger(m[0]) && m[0] >= 0 && m[0] < TM_SP.length).map(m => [m[0], Math.max(1, Math.min(50, Number(m[1]) || 1)), TM_ACC[m[2]] ? m[2] : '']) : []; }
 
 // ================= 모자 가게 안 + 고기집 (토리포인트) =================
 const hatBuilding = buildings.find(b => b.name === '모자 가게');
