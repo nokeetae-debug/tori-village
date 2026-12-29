@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.0300';
+window.TORI_BUILD = '2026-12-30.0330';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -9693,6 +9693,28 @@ TM_SP.push({ i: TM_SP.length, n: '타이달', ty: 'water', sh: 'dino', c1: '#030
 // 특별 토리몬: 찌릿토 (동그란 귀 + 번개 꼬리 다람쥐)
 TM_SP.push({ i: TM_SP.length, n: '찌릿토', ty: 'elec', sh: 'squirrel', c1: '#ffcf56', c2: '#fff4c2', hab: 'vbm', rar: 4, st: 1, ci: TM_CHAINS.length + 2, last: true, sig: '번개꼬리 찌릿찌릿', tr: TM_TRAITS[0], mood: '번개 꼬리를 흔들며 온 마을을 신나게 뛰어다녀요',
   hp: 44, atk: 21, def: 15, spd: 26, special: true });
+// ----- 몸 모양: 동글, 네모, 세모, 오각형, 육각형, 마름모 … (가족마다 정해져요) -----
+const TM_FORM_EAR = ['square', 'hexa', 'round', 'mochi', 'vtri', 'octa', 'capsule'];
+const TM_FORM_ANY = ['tri', 'penta', 'diamond', 'egg', 'square', 'hexa', 'round', 'octa', 'mochi', 'vtri', 'capsule'];
+{ const used = {}, cnt = { e: 0, a: 0 }; TM_SP.forEach(sp => { if (sp.legend || sp.special || ['star', 'cloud', 'mush', 'crab', 'turtle'].includes(sp.sh)) { sp.form = 'round'; return; } if (used[sp.ci]) { sp.form = used[sp.ci]; return; }
+  const ear = ['cat', 'fox', 'bear', 'mouse', 'bunny', 'squirrel', 'bug'].includes(sp.sh), L = ear ? TM_FORM_EAR : TM_FORM_ANY, k = ear ? cnt.e++ : cnt.a++;
+  sp.form = used[sp.ci] = L[k % L.length]; }); }
+const TM_FORM_NAME = { round: '동글', square: '네모', mochi: '납작 네모', hexa: '육각형', vtri: '거꾸로 세모', capsule: '길쭉 동글', octa: '팔각형', tri: '세모', penta: '오각형', diamond: '마름모', egg: '달걀' };
+function tmBodyPath(g, form, R) {
+  const rp = (pts, r) => { const n = pts.length; g.beginPath(); for (let k = 0; k <= n; k++) { const a = pts[k % n], b = pts[(k + 1) % n]; if (!k) g.moveTo((a[0] + b[0]) / 2 * R, (a[1] + b[1]) / 2 * R); else g.arcTo(a[0] * R, a[1] * R, b[0] * R, b[1] * R, r * R); } g.closePath(); };
+  const ng = (n, rad, rot, sy = 1, dy = 0) => Array.from({ length: n }, (_, k) => { const a = rot + k * Math.PI * 2 / n; return [Math.cos(a) * rad, Math.sin(a) * rad * sy + dy]; });
+  if (form === 'square') rp([[-1, -0.92], [1, -0.92], [1, 0.92], [-1, 0.92]], 0.38);
+  else if (form === 'mochi') rp([[-1.2, -0.75], [1.2, -0.75], [1.2, 0.9], [-1.2, 0.9]], 0.5);
+  else if (form === 'capsule') rp([[-0.82, -1.1], [0.82, -1.1], [0.82, 0.95], [-0.82, 0.95]], 0.8);
+  else if (form === 'hexa') rp(ng(6, 1.12, 0, 0.88), 0.3);
+  else if (form === 'octa') rp(ng(8, 1.08, Math.PI / 8, 0.92), 0.22);
+  else if (form === 'tri') rp([[0, -1.3], [1.32, 0.95], [-1.32, 0.95]], 0.38);
+  else if (form === 'vtri') rp([[-1.3, -0.95], [1.3, -0.95], [0, 1.15]], 0.42);
+  else if (form === 'penta') rp(ng(5, 1.15, -Math.PI / 2, 1, 0.06), 0.3);
+  else if (form === 'diamond') rp([[0, -1.25], [1.2, -0.05], [0, 1.08], [-1.2, -0.05]], 0.3);
+  else if (form === 'egg') { g.beginPath(); g.moveTo(0, -1.15 * R); g.bezierCurveTo(0.75 * R, -1.15 * R, 1.05 * R, 0.1 * R, 1.0 * R, 0.4 * R); g.bezierCurveTo(0.95 * R, 0.95 * R, -0.95 * R, 0.95 * R, -1.0 * R, 0.4 * R); g.bezierCurveTo(-1.05 * R, 0.1 * R, -0.75 * R, -1.15 * R, 0, -1.15 * R); g.closePath(); }
+  else { g.beginPath(); g.ellipse(0, 0, R, R * 0.9, 0, 0, Math.PI * 2); }
+}
 const TM_CATCH = [0, 0.8, 0.6, 0.42, 0.26, 0.1];
 const tmSpawnW = [0, 30, 18, 9, 4, 1];
 function tmDesc(sp) { return `${TM_HAB[sp.hab[0]]}에 살아요. ${sp.mood.endsWith('요') ? '성격은 ' + sp.mood : sp.mood}. 특기 '${sp.tr.n}': ${sp.tr.d}.`; }
@@ -9817,6 +9839,7 @@ function drawMon(g, si, x, y, s, o) {
   else if(false)shape('M-.9 .72 C-1.44 .54 -.93 .17 -.83 -.31 Q-.7 -.94 -.19 -.94 Q.04 -1.38 .36 -1.19 L.22 -.91 C1 -.79 .8 .04 1.1 .41 Q1.29 .97 .45 .82 Q-.11 1.06 -.9 .72Z',sp.c1);
   else if (sh === 'mush') { E(0, R * 0.35, R * 0.6, R * 0.65, c2); g.beginPath(); g.ellipse(0, -R * 0.15, R * 1.15, R * 0.75, 0, Math.PI, 0); g.closePath(); g.fillStyle = c1; g.fill(); g.stroke(); for (const [dx, dy] of [[-0.5, -0.5], [0.3, -0.65], [0.65, -0.3]]) E(dx * R, dy * R, R * 0.16, R * 0.13, '#fff', false); }
   else if (sh === 'crab') { for (const d of [-1, 1]) { g.save(); g.translate(d * R * 1.05, -R * 0.2); g.rotate(d * Math.sin(t * 4) * 0.2); E(0, 0, R * 0.38, R * 0.32, c1); g.restore(); } E(0, 0, R * 1.05, R * 0.75, c1); }
+  else if (sp.form && sp.form !== 'round' && sh !== 'turtle') { tmBodyPath(g, sp.form, R); g.fillStyle = c1; g.fill(); g.stroke(); if (sh === 'bird') E(0, R * 0.3, R * 0.55, R * 0.5, c2, false); }
   else if (sh === 'bug') E(0, 0, R * 0.85, R * 0.95, c1);
   else if (sh === 'bird') { E(0, 0, R * 0.9, R, c1); E(0, R * 0.3, R * 0.55, R * 0.55, c2, false); }
   else E(0, 0, R, R * (sh === 'bear' ? 0.95 : 0.9), c1);
