@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.0800';
+window.TORI_BUILD = '2026-12-30.0930';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -101,6 +101,12 @@ window.TORI_BUILD = '2026-12-30.0800';
     position: fixed; left: 14px; top: 14px; background: rgba(255,248,231,.92);
     border: 3px solid #c9a46a; border-radius: 14px; padding: 8px 12px; font-size: 13px; color: #6b4a2b;
   }
+  #tmBattle.big .panel { max-width: 780px !important; width: min(780px, 98vw) !important; }
+  #tmBattle.big #tmBtns { gap: 8px !important; }
+  #tmBattle.big #tmBtns .btn { padding: 15px 8px !important; font-size: 17px !important; min-height: 60px; }
+  #tmBattle.big #tmMsg { font-size: 18px !important; }
+  #tmAsk { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 9999; background: #fff; border: 4px solid #e63946; border-radius: 20px; padding: 18px 16px; width: min(360px, 92vw); text-align: center; font: bold 17px 'Malgun Gothic', sans-serif; color: #3b2a1e; box-shadow: 0 8px 30px rgba(0,0,0,.3); display: none; }
+  #tmAsk .btn { padding: 14px 18px; font-size: 17px; margin: 10px 4px 0; }
   #goal { pointer-events: none;
     position: fixed; left: 50%; top: 14px; transform: translateX(-50%);
     background: #f2a541; color: #fff; font-weight: bold; font-size: 15px;
@@ -4085,7 +4091,7 @@ function sendPresence(force) {
   if (!room || !myChar) return;
   const p = { v: 1, n: tori.name, r: tori.roof || PAPER, b: tori.body || PAPER, t: tori.t || 0, sc: scene,
     x: Math.round(tori.x), y: Math.round(tori.y), d: tori.dir, m: tori.moving ? (tori.running ? 2 : 1) : 0,
-    sled: tori.hasSled ? 1 : 0, vh: scene === 'village' && tori.veh ? (tori.veh === 'bike' ? 1 : 2) : 0, bt: scene === 'sea' && seaBoat ? 1 : 0, tm: tmTeam(), tc: TM.comp, tv: tmVs, say: mySay, g: myG || null, fit: tori.fit || null, hr: tori.hair || null, kg: myKG, kx: kartKX(), kt: kr ? 1 : 0, ka: kr ? Math.round(kr.me.a * 100) / 100 : 0, bv: window.TORI_BUILD || '' };
+    sled: tori.hasSled ? 1 : 0, vh: scene === 'village' && tori.veh ? (tori.veh === 'bike' ? 1 : 2) : 0, bt: scene === 'sea' && seaBoat ? 1 : 0, tm: tmTeam(), tc: TM.comp, tv: tmVs, pk: window.TMPK, pv: window.tmLiveOut ? tmLiveOut() : null, say: mySay, g: myG || null, fit: tori.fit || null, hr: tori.hair || null, kg: myKG, kx: kartKX(), kt: kr ? 1 : 0, ka: kr ? Math.round(kr.me.a * 100) / 100 : 0, bv: window.TORI_BUILD || '' };
   const key = JSON.stringify(p);
   if (!force && key === lastSent) return;
   lastSent = key;
@@ -4113,7 +4119,7 @@ function syncPeers(peers) {
     o.name = cleanName(s.n) || '친구';
     o.roof = safeColor(s.r, ROOF_COLORS); o.body = safeColor(s.b, BODY_COLORS); o.t = cleanType(s.t);
     o.hasSled = s.sled === 1;
-    o.veh = s.vh === 1 ? 'bike' : s.vh === 2 ? 'kick' : null; o.boat = s.bt === 1; o.tm = cleanTmTeam(s.tm); o.tc = Number.isInteger(s.tc) ? s.tc : -1;
+    o.veh = s.vh === 1 ? 'bike' : s.vh === 2 ? 'kick' : null; o.boat = s.bt === 1; o.tm = cleanTmTeam(s.tm); o.tc = Number.isInteger(s.tc) ? s.tc : -1; o.pk = typeof s.pk === 'string' ? s.pk.slice(0, 16) : ''; o.pv = s.pv && typeof s.pv === 'object' ? s.pv : null;
     if (Array.isArray(s.tv) && s.tv[0] === tori.name && s.tv[2] !== o.tvAt) { o.tvAt = s.tv[2]; toast(`⚔️ ${cleanName(s.n) || '친구'}이(가) 내 토리몬과 대전했어요! ${s.tv[1] ? '이번엔 친구가 이겼어요. 더 키워 보자! 💪' : '내 토리몬이 이겼어요 🎉'}`); }
     o.old = s.bv !== window.TORI_BUILD;
     o.id = pe.peer; o.g = cleanG(s.g); o.fit = cleanOutfit(s.fit); o.hair = cleanHair(s.hr); o.kart = s.kt === 1; o.ka = Number(s.ka) || 0; o.kg = cleanKG(s.kg); o.kx = cleanKX(s.kx); noticeWaiting(o);
@@ -4125,6 +4131,7 @@ function syncPeers(peers) {
     }
   }
   for (const k of [...others.keys()]) if (!seen.has(k)) others.delete(k);
+  if (window.tmLiveSeen) for (const o of others.values()) tmLiveSeen(o);
   updateFriendsUI();
 }
 
@@ -9820,7 +9827,7 @@ function tmLoad() { let d = null; try { d = JSON.parse(localStorage.getItem('tor
   const ok = m => m && Number.isInteger(m.s) && m.s >= 0 && m.s < TM_SP.length;
   d = d && typeof d === 'object' ? d : {};
   return { party: (Array.isArray(d.party) ? d.party.filter(ok) : []).slice(0, 3), box: Array.isArray(d.box) ? d.box.filter(ok).slice(0, 120) : [], dex: d.dex && typeof d.dex === 'object' ? d.dex : {},
-    caps: Number.isInteger(d.caps) ? d.caps : 0, comp: Number.isInteger(d.comp) ? d.comp : 0, own: d.own && typeof d.own === 'object' ? d.own : {} }; }
+    caps: Number.isInteger(d.caps) ? d.caps : 0, comp: Number.isInteger(d.comp) ? d.comp : 0, own: d.own && typeof d.own === 'object' ? d.own : {}, it: d.it && typeof d.it === 'object' ? d.it : {} }; }
 let TM = tmLoad();
 function tmSave() { try { localStorage.setItem('tori-mon', JSON.stringify(TM)); } catch (e) {} }
 if (typeof PROF_KEYS !== 'undefined' && !PROF_KEYS.includes('tori-mon')) PROF_KEYS.push('tori-mon');
@@ -9861,7 +9868,18 @@ const tmNeed = lv => lv * 12 + 10;
 function tmEff(aty, dty) { if (aty === 'normal') return 1; if (TM_T[aty].s.includes(dty)) return 2; if (TM_T[dty].s.includes(aty)) return 0.5; return 1; }
 // ----- 악세서리 -----
 const TM_ACC = { ribbon: { n: '리본', p: 30, e: '🎀' }, flower: { n: '꽃 핀', p: 40, e: '🌸' }, scarf: { n: '목도리', p: 50, e: '🧣' }, glasses: { n: '선글라스', p: 60, e: '🕶️' },
-  hat: { n: '꼬마 모자', p: 70, e: '🎩' }, crown: { n: '왕관', p: 100, e: '👑' }, sparkle: { n: '반짝반짝 빛', p: 120, e: '✨' } };
+  hat: { n: '꼬마 모자', p: 70, e: '🎩' }, crown: { n: '왕관', p: 100, e: '👑' }, sparkle: { n: '반짝반짝 빛', p: 120, e: '✨' },
+  heart: { n: '하트 핀', p: 35, e: '💗' }, star: { n: '별 핀', p: 45, e: '⭐' }, bowtie: { n: '나비넥타이', p: 55, e: '🎀' }, bell: { n: '방울 목걸이', p: 60, e: '🔔' }, leaf: { n: '나뭇잎 모자', p: 65, e: '🍃' },
+  phones: { n: '헤드폰', p: 80, e: '🎧' }, wreath: { n: '꽃 화관', p: 90, e: '💐' }, witch: { n: '마법사 모자', p: 110, e: '🧙' }, halo: { n: '천사 고리', p: 140, e: '😇' }, rainbow: { n: '무지개 빛', p: 160, e: '🌈' } };
+const TM_ITEMS = {
+  cap: { n: '캡슐', e: '🔴', p: 10, d: '야생 토리몬을 잡아요', cat: 'cap', m: 1 }, cap2: { n: '슈퍼 캡슐', e: '🔵', p: 25, d: '더 잘 잡혀요 (×1.6)', cat: 'cap', m: 1.6 }, cap3: { n: '골드 캡슐', e: '🟡', p: 60, d: '아주 잘 잡혀요 (×2.5)', cat: 'cap', m: 2.5 },
+  berry: { n: '회복 열매', e: '🍓', p: 15, d: '대전 중 체력 40% 회복', cat: 'bt' }, honey: { n: '꿀 물약', e: '🍯', p: 35, d: '대전 중 체력 모두 회복', cat: 'bt' },
+  candy: { n: '힘 사탕', e: '🍭', p: 20, d: '대전 중 힘이 쑥 (×1.3)', cat: 'bt' }, cookie: { n: '단단 쿠키', e: '🍪', p: 20, d: '대전 중 방어가 쑥 (×1.3)', cat: 'bt' },
+  wake: { n: '깨우기 별', e: '🌟', p: 40, d: '쓰러진 토리몬을 반만큼 깨워요', cat: 'bt' },
+  book: { n: '경험치 책', e: '📗', p: 30, d: '경험치 +60', cat: 'grow', xp: 60 }, bigbook: { n: '두꺼운 경험치 책', e: '📚', p: 80, d: '경험치 +200', cat: 'grow', xp: 200 },
+};
+function tmItN(k) { return k === 'cap' ? TM.caps : (TM.it && TM.it[k]) || 0; }
+function tmItAdd(k, n) { if (k === 'cap') TM.caps += n; else { TM.it = TM.it || {}; TM.it[k] = Math.max(0, (TM.it[k] || 0) + n); } }
 // ----- 그리기 (g: 그릴 캔버스, 발이 y에 닿아요) -----
 // 그림: Claude의 둥근 몸 + GPT의 입체감, 눈, 볼, 이마 무늬, 발, 장식
 function drawMon(g, si, x, y, s, o) {
@@ -10034,6 +10052,16 @@ function drawMon(g, si, x, y, s, o) {
   if(ac==='scarf')shape('M-.79 .42 Q0 .71 .79 .42 L.74 .69 L1.11 .97 L.73 1.07 L.48 .76 Q0 .9 -.74 .69Z','#ff5069');
   if(ac==='glasses'){g.fillStyle=ink;g.fillRect(-ex,fy-2,2*ex,3);pair(()=>{oval(ex/R,fy/R,.26,.215,ink,0,true);oval(ex/R-.06,fy/R-.05,.1,.036,'#72b9dd',-.7)})}
   if(ac==='sparkle')for(let k=0;k<5;k++)gem(1.26*Math.cos(t+1.257*k),1.19*Math.sin(t+1.257*k),.14,'#fff290');
+  if(ac==='heart')shape('M.62 -.72 C.36 -.88 .4 -1.12 .62 -.97 C.84 -1.12 .88 -.88 .62 -.72Z','#ff4d8d');
+  if(ac==='star'){let d='';for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?.09:.22;d+=(k?'L':'M')+(.62+Math.cos(a)*r).toFixed(3)+' '+(-.88+Math.sin(a)*r).toFixed(3)+' ';}shape(d+'Z','#ffd43b');}
+  if(ac==='bowtie'){shape('M0 .55 L-.34 .38 L-.34 .72Z','#4361ee');shape('M0 .55 L.34 .38 L.34 .72Z','#4361ee');oval(0,.55,.09,.09,'#3a0ca3',0,true);}
+  if(ac==='bell'){shape('M-.74 .44 Q0 .66 .74 .44 L.72 .54 Q0 .78 -.72 .54Z','#e63946');oval(0,.7,.14,.14,'#ffd43b',0,true);oval(0,.74,.04,.04,ink);}
+  if(ac==='leaf'){shape('M0 -.96 Q.48 -1.42 .08 -1.78 Q-.42 -1.44 0 -.96Z','#52b788');g.save();g.strokeStyle='#2d6a4f';g.lineWidth=R*.04;g.beginPath();g.moveTo(0,-.98*R);g.lineTo(.05*R,-1.6*R);g.stroke();g.restore();}
+  if(ac==='phones'){g.save();g.strokeStyle='#495057';g.lineWidth=R*.11;g.beginPath();g.arc(0,-.3*R,.98*R,Math.PI*1.1,Math.PI*1.9);g.stroke();g.restore();pair(()=>oval(.92,-.32,.17,.27,'#ff6b6b',0,true));}
+  if(ac==='wreath')for(let k=0;k<7;k++){const x=-.6+k*.2,y=-.93-Math.cos(x*1.6)*.12;oval(x,y,.12,.12,['#ff8fab','#ffd166','#ffffff','#b5e48c'][k%4],0,true);}
+  if(ac==='witch'){shape('M-.5 -.96 L.5 -.96 L.2 -1.78 Z','#7b2cbf');oval(0,-.97,.74,.11,'#5a189a',0,true);gem(.08,-1.3,.12,'#ffe066');}
+  if(ac==='halo'){g.save();g.strokeStyle='#ffd43b';g.shadowColor='#fff3b0';g.shadowBlur=8;g.lineWidth=R*.09;g.beginPath();g.ellipse(0,-1.4*R+Math.sin(t*3)*R*.05,.42*R,.11*R,0,0,Math.PI*2);g.stroke();g.restore();}
+  if(ac==='rainbow'){g.save();g.lineWidth=R*.07;['#ff595e','#ffca3a','#8ac926','#1982c4','#6a4c93'].forEach((c,k)=>{g.strokeStyle=c;g.globalAlpha=.85;g.beginPath();g.arc(0,-.2*R,(1.3+k*.08)*R,Math.PI*1.12+Math.sin(t)*.05,Math.PI*1.88+Math.sin(t)*.05);g.stroke();});g.restore();}
   g.restore();
 }
 // ----- 야생 토리몬 -----
@@ -10041,10 +10069,14 @@ const TM_SCENE_LV = { v: [2, 6], b: [3, 8], s: [6, 12], i: [6, 11], m: [7, 13], 
 function tmSceneSize() { if (scene === 'village') return WORLD; if (scene === 'beach') return BEACH; if (scene === 'sea') return SEA; if (scene === 'heaven') return HEAVEN; if (typeof MTW !== 'undefined' && MTW[scene]) return MTW[scene]; return null; }
 function tmHabNow(water) { if (scene === 'village') return 'v'; if (scene === 'beach') return 'b'; if (scene === 'sea') return water ? 's' : 'i'; if (scene === 'heaven') return 'h'; if (scene === 'summit' || scene === 'shelter') return 't'; if (isMt()) return 'm'; return null; }
 function tmPick(hab) {
-  const [lo, hi] = TM_SCENE_LV[hab]; const lv = lo + Math.floor(Math.random() * (hi - lo + 1));
+  const [lo, hi] = TM_SCENE_LV[hab]; let lv = lo + Math.floor(Math.random() * (hi - lo + 1)), strong = 0;
+  { // 가끔 센 토리몬도 나와요: 💪 강한 토리몬 (약 16%), 👑 대장 토리몬 (약 4%)
+    const top = TM.party.reduce((a, m) => Math.max(a, m.lv), 0), roll = Math.random();
+    if (roll < 0.04) { strong = 2; lv = Math.min(48, Math.max(hi + 15, top + 4) + Math.floor(Math.random() * 6)); }
+    else if (roll < 0.2) { strong = 1; lv = Math.min(42, Math.max(hi + 5, top - 2) + Math.floor(Math.random() * 7)); } }
   const pool = TM_SP.filter(sp => sp.hab.includes(hab) && (sp.st === 0 || (sp.st === 1 && lv >= 9) || (sp.st === 2 && lv >= 15 && !sp.legend) || (sp.legend && sp.hab.includes(hab))));
   const pt = TM_PERIOD_TY[tmPeriod()], w = sp => (sp.legend ? 0.4 : tmSpawnW[sp.rar] * (sp.st === 0 ? 1 : sp.st === 1 ? 0.35 : 0.12)) * (pt.includes(sp.ty) ? 2.2 : 1);
-  let r = Math.random() * pool.reduce((a, sp) => a + w(sp), 0); for (const sp of pool) { r -= w(sp); if (r <= 0) return { s: sp.i, lv: sp.legend ? 25 : lv }; } return { s: pool[0].i, lv };
+  let r = Math.random() * pool.reduce((a, sp) => a + w(sp), 0); for (const sp of pool) { r -= w(sp); if (r <= 0) return { s: sp.i, lv: sp.legend ? Math.max(25, lv) : lv, strong }; } return { s: pool[0].i, lv, strong };
 }
 let tmWild = { sc: null, list: [] };
 // ----- 시간에 따라 바뀌는 나오는 자리: 15분마다 새 자리, 아침·낮·저녁·밤마다 잘 나오는 타입도 달라요 -----
@@ -10097,7 +10129,11 @@ function tmComp() { const m = TM.party[TM.comp]; return TM.comp >= 0 && m ? m : 
     ctx.beginPath(); ctx.roundRect(n.x - w / 2, n.y + 6, w, 16, 8); ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fill(); ctx.fillStyle = '#3b2a1e'; ctx.fillText(nm, n.x, n.y + 18); return; } return _dr(n); }; }
 { const _po = pushOthers; pushOthers = function (objs) { _po(objs);
   if (tmWild.sc === scene) for (const w of tmWild.list) if (!w.gone) objs.push({ y: w.y, draw: () => { if (w.water) { ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(w.x, w.y, 26, 8, 0, 0, Math.PI * 2); ctx.stroke(); }
-    drawMon(ctx, w.s, w.x, w.y, 1.1, { moving: w.moving, flip: w.face < 0 }); if (TM.dex[w.s] !== 2) { ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#e63946'; ctx.fillText('!', w.x + 20, w.y - 40 - TM_SP[w.s].st * 6); } } });
+    if (w.strong) { const t = performance.now() / 1000, c = w.strong > 1 ? '255,200,40' : '255,90,90'; ctx.save(); ctx.fillStyle = `rgba(${c},${0.18 + Math.sin(t * 4) * 0.08})`; ctx.beginPath(); ctx.ellipse(w.x, w.y, 44 + w.strong * 8, 14 + w.strong * 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+    drawMon(ctx, w.s, w.x, w.y, w.strong > 1 ? 1.45 : w.strong ? 1.28 : 1.1, { moving: w.moving, flip: w.face < 0 });
+    if (w.strong) { const tx = (w.strong > 1 ? '👑 ' : '💪 ') + 'Lv' + w.lv; ctx.font = 'bold 12px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; const tw = ctx.measureText(tx).width + 12, ty = w.y + 10;
+      ctx.beginPath(); ctx.roundRect(w.x - tw / 2, ty, tw, 17, 8); ctx.fillStyle = w.strong > 1 ? '#ffd60a' : '#ff595e'; ctx.fill(); ctx.fillStyle = w.strong > 1 ? '#3b2a1e' : '#fff'; ctx.fillText(tx, w.x, ty + 13); }
+    if (TM.dex[w.s] !== 2) { ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#e63946'; ctx.fillText('!', w.x + 20, w.y - 40 - TM_SP[w.s].st * 6); } } });
   for (const o of others.values()) if (o.scene === scene && o.tm && o.tm.length && o.tc >= 0 && o.tm[o.tc]) { const m = o.tm[o.tc]; objs.push({ y: o.y + 8, draw: () => drawMon(ctx, m[0], o.x - 42, o.y + 8, 1.15, { moving: o.moving, acc: m[2] || '' }) }); } }; }
 { const _nt = nearestTarget; nearestTarget = function () { let t = _nt(); if (t && t === npcs[0] && tmComp()) t = null;
   const cand = []; if (tmWild.sc === scene) for (const w of tmWild.list) if (!w.gone) cand.push([Math.hypot(w.x - tori.x, w.y - tori.y), w]);
@@ -10106,7 +10142,7 @@ function tmComp() { const m = TM.party[TM.comp]; return TM.comp >= 0 && m ? m : 
   if (!best) return t; const td = t ? (t.dist ? t.dist() : Math.hypot(t.x - tori.x, t.y - tori.y)) : 1e9; if (td < bd) return t;
   if (best.s !== undefined) return tmWildTarget(best);
   return best.tmTg = Object.assign(best.tmTg || {}, { kind: 'furn', name: best.name, x: best.x, y: best.y, range: 75, promptH: 120, label: `⚔️ Space ${best.name}에게 토리몬 대전 신청`,
-    action: () => tmStartBattle('pvp', best.tm.map(m => tmNewMon(m[0], m[1])), best) }); }; }
+    action: () => tmLiveAsk(best) }); }; }
 // ----- 대전 화면 -----
 const tmB = document.createElement('div'); tmB.id = 'tmBattle'; tmB.className = 'overlay';
 tmB.innerHTML = '<div class="panel" style="max-width:640px;width:min(640px,96vw);padding:10px"><canvas id="tmCv" width="600" height="330" style="width:100%;border-radius:14px;display:block"></canvas>' +
@@ -10121,8 +10157,9 @@ function tmStartBattle(kind, foes, src) {
   const f = B.foes[0];
   if (kind === 'wild') { if (!TM.dex[f.m.s]) TM.dex[f.m.s] = 1; tmSave(); }
   openUI('tmBattle'); startMusic && startMusic(); setTimeout(() => tmSnd('start'), 60);
-  tmSay(kind === 'wild' ? `앗! 야생 ${f.sp.n}${TM.dex[f.m.s] === 2 ? '' : ' (처음 보는 토리몬!)'}이(가) 나타났다!` : `${B.foeName}이(가) 대전을 신청했다! ${B.foes.map(x => x.sp.n).join(', ')}`);
+  tmSay(kind === 'wild' ? `앗! ${src && src.strong ? (src.strong > 1 ? '👑 대장 ' : '💪 강한 ') : ''}야생 ${f.sp.n} Lv${f.lv}${TM.dex[f.m.s] === 2 ? '' : ' (처음 보는 토리몬!)'}이(가) 나타났다!` : B.kind === 'pvp' && B.src && B.src.liveOn ? `⚔️ ${B.foeName}와(과) 같이 대전 시작! ${B.foes.map(x => x.sp.n).join(', ')}` : `${B.foeName}이(가) 대전을 신청했다! ${B.foes.map(x => x.sp.n).join(', ')}`);
   tmSay(`가랏, ${B.mine[B.mi].sp.n}!`, () => tmMenu());
+  tmB.classList.toggle('big', kind === 'pvp' || kind === 'pvpg' || document.body.classList.contains('touch'));
   cancelAnimationFrame(tmB.raf); const loop = () => { if (!B || !tmB.classList.contains('show')) return; B.t += 1 / 60; tmDraw(); tmB.raf = requestAnimationFrame(loop); }; loop();
 }
 function tmSay(text, then, snd) { B.q.push([text, then, snd]); if (!B.busy) tmNext(); }
@@ -10135,8 +10172,24 @@ function tmMenu() {
   if (!B || B.over) return; const me = B.mine[B.mi]; document.getElementById('tmMsg').textContent = `${me.sp.n}은(는) 무엇을 할까?`; document.getElementById('tmBtns').innerHTML = '';
   for (const mv of tmMoves(me.m)) { const ef = tmEff(mv.ty, B.foes[B.fi].sp.ty); tmBtn(`${mv.sig ? '🌟' : mv.ty === 'normal' ? '👊' : TM_T[mv.ty].e} ${mv.n}<br><span style="font-size:11px;font-weight:normal">${tmMoveInfo(mv)}${mv.p && ef > 1 ? ' · 💥잘 먹혀요' : mv.p && ef < 1 ? ' · 💤잘 안 먹혀요' : ''}</span>`, () => tmTurn(mv)); }
   if (B.kind === 'wild') tmBtn(`🔴 캡슐 던지기 (${TM.caps}개)`, () => tmThrow(), true);
-  if (B.mine.filter(f => f.hp > 0).length > 1) tmBtn('🔄 토리몬 바꾸기', () => tmSwitchMenu(), true);
+  if (!B.live && tmBagList().length) tmBtn(`🎒 가방 (${tmBagList().reduce((a, k) => a + tmItN(k), 0)})`, () => tmBagMenu(), true);
+  if (B.mine.filter(f => f.hp > 0).length > 1 && !B.live) tmBtn('🔄 토리몬 바꾸기', () => tmSwitchMenu(), true);
   tmBtn(B.kind === 'wild' ? '🏃 도망가기' : '🏳️ 그만하기', () => { tmSay('무사히 빠져나왔다!', () => tmEnd(false, true)); }, true);
+}
+function tmBagList() { return Object.keys(TM_ITEMS).filter(k => tmItN(k) > 0 && (TM_ITEMS[k].cat === 'bt' || (TM_ITEMS[k].cat === 'cap' && k !== 'cap' && B && B.kind === 'wild'))); }
+function tmBagMenu() {
+  document.getElementById('tmMsg').textContent = '🎒 무엇을 쓸까? (쓰면 한 차례가 지나가요)'; document.getElementById('tmBtns').innerHTML = '';
+  for (const k of tmBagList()) { const it = TM_ITEMS[k]; tmBtn(`${it.e} ${it.n} ×${tmItN(k)}<br><span style="font-size:11px;font-weight:normal">${it.d}</span>`, () => it.cat === 'cap' ? tmThrow(k) : tmUseItem(k)); }
+  tmBtn('↩️ 돌아가기', () => tmMenu(), true);
+}
+function tmUseItem(k) {
+  const me = B.mine[B.mi], it = TM_ITEMS[k]; let msg = '', snd = 'heal';
+  if (k === 'berry' || k === 'honey') { if (me.hp >= me.max) { document.getElementById('tmMsg').textContent = '체력이 가득 차 있어요!'; return; } const h = k === 'honey' ? me.max - me.hp : Math.min(me.max - me.hp, Math.round(me.max * 0.4)); me.hp += h; B.pop.push({ who: 'me', txt: '+' + h, c: '#57cc99', t: 0, big: true }); msg = `${it.e} ${it.n}! ${me.sp.n}의 체력이 ${h} 회복됐다!`; }
+  else if (k === 'candy') { if (me.atkM >= 2) { document.getElementById('tmMsg').textContent = '힘이 이미 최고예요!'; return; } me.atkM = Math.min(2, me.atkM * 1.3); B.pop.push({ who: 'me', txt: '힘↑', c: '#ff7b54', t: 0, big: true }); msg = `${it.e} ${it.n}! ${me.sp.n}의 힘이 쑥 올랐다!`; snd = 'up'; }
+  else if (k === 'cookie') { if (me.defM >= 2) { document.getElementById('tmMsg').textContent = '방어가 이미 최고예요!'; return; } me.defM = Math.min(2, me.defM * 1.3); B.pop.push({ who: 'me', txt: '방어↑', c: '#4cc9f0', t: 0, big: true }); msg = `${it.e} ${it.n}! ${me.sp.n}이(가) 단단해졌다!`; snd = 'up'; }
+  else if (k === 'wake') { const F = B.mine.find(x => x.hp <= 0); if (!F) { document.getElementById('tmMsg').textContent = '쓰러진 토리몬이 없어요!'; return; } F.hp = Math.round(F.max / 2); F.ft = 0; msg = `${it.e} ${it.n}! ${F.sp.n}이(가) 기운을 차렸다!`; }
+  tmItAdd(k, -1); tmSave(); B.ring.push({ who: 'me', t: 0, c: '#ffd166' }); tmBurst('me', 'light', 16);
+  tmSay(msg, () => tmFoeAct(() => tmEndOfTurn()), snd);
 }
 function tmSwitchMenu(forced) {
   document.getElementById('tmMsg').textContent = forced ? '다음 토리몬을 골라요!' : '누구로 바꿀까?'; document.getElementById('tmBtns').innerHTML = '';
@@ -10149,7 +10202,7 @@ function tmDamage(a, d, mv, scale = 1) {
   let crit = (a.sp.tr.k === 'crit' && Math.random() < 0.25) || (mv.fx === 'crit' && Math.random() < 0.3); if (crit) dmg *= 2; if (d.sp.tr.k === 'tough') dmg *= 0.8;
   return { dmg: Math.max(1, Math.round(dmg)), ef, crit, miss: (d.sp.tr.k === 'dodge' && Math.random() < 0.15) || (mv.acc && Math.random() > mv.acc) };
 }
-const tmWho = (who) => who === 'me' ? '' : (B.kind === 'wild' ? '야생 ' : '상대 ');
+const tmWho = (who) => B.live ? (who === 'me' ? tori.name : B.foeName) + '의 ' : who === 'me' ? '' : (B.kind === 'wild' ? '야생 ' : '상대 ');
 function tmHit(a, d, mv, who, done) {
   const tgt = who === 'me' ? 'foe' : 'me';
   if (a.stun) { a.stun = 0; B.pop.push({ who, txt: '꼼짝!', c: '#ffd60a', t: 0 }); tmSnd('stun'); tmSay(`${tmWho(who)}${a.sp.n}은(는) 몸이 굳어서 움직일 수 없다!`, done); return; }
@@ -10312,7 +10365,7 @@ function tmFoeMove() { const f = B.foes[B.fi], me = B.mine[B.mi];
     return m.p * tmEff(m.ty, me.sp.ty) * (m.acc || 1) * (m.fx === 'multi' ? 2.8 : 1) * r; };
   return tmMoves(f.m).map(m => [m, score(m)]).sort((a, b) => b[1] - a[1])[0][0]; }
 function tmTurn(mv) {
-  const me = B.mine[B.mi], f = B.foes[B.fi]; document.getElementById('tmBtns').innerHTML = ''; const fm = tmFoeMove();
+  const me = B.mine[B.mi], f = B.foes[B.fi]; document.getElementById('tmBtns').innerHTML = ''; const fm = B.live && B.live.gm ? B.live.gm : tmFoeMove();
   const pr = (x, m) => (m.fx === 'quick' ? 2 : 0) + (x.sp.tr.k === 'first' ? 1 : 0);
   const meFirst = pr(me, mv) !== pr(f, fm) ? pr(me, mv) > pr(f, fm) : me.spd >= f.spd;
   const after = () => tmEndOfTurn();
@@ -10336,21 +10389,21 @@ function tmEvolve(m) { const sp = TM_SP[m.s]; if (sp.last || sp.legend) return f
 function tmCheck() {
   const f = B.foes[B.fi], me = B.mine[B.mi];
   if (f.hp <= 0) {
-    tmSay(`${B.kind === 'wild' ? '야생 ' : '상대 '}${f.sp.n}이(가) 쓰러졌다!`);
+    tmSay(`${B.live ? B.foeName + '의 ' : B.kind === 'wild' ? '야생 ' : '상대 '}${f.sp.n}이(가) 쓰러졌다!`);
     tmGainXp(me, Math.round(f.lv * (B.kind === 'wild' ? 7 : 10) * (f.sp.legend ? 3 : 1)));
     if (B.fi < B.foes.length - 1) { B.fi++; const n = B.foes[B.fi]; tmSay(`${B.foeName}은(는) ${n.sp.n}을(를) 내보냈다!`, () => tmMenu()); return; }
     if (B.kind === 'wild') tmSay('쓰러뜨리면 잡을 수 없어요. 다음엔 힘을 조금 남기고 캡슐을 던져 봐요! 🔴');
     tmSay('', () => tmEnd(true)); return;
   }
-  if (me.hp <= 0) { tmSay(`${me.sp.n}이(가) 쓰러졌다…`); if (B.mine.some(x => x.hp > 0)) { tmSay('', () => tmSwitchMenu(true)); return; } tmSay('모든 토리몬이 지쳤어요. 다음엔 더 키워서 오자! 💪', () => tmEnd(false)); }
+  if (me.hp <= 0) { tmSay(`${B.live ? tori.name + '의 ' : ''}${me.sp.n}이(가) 쓰러졌다…`); if (B.mine.some(x => x.hp > 0)) { tmSay('', () => tmSwitchMenu(true)); return; } tmSay(B.live ? `${tori.name}의 토리몬이 모두 지쳤어요! ${B.foeName} 승리! 🏆` : '모든 토리몬이 지쳤어요. 다음엔 더 키워서 오자! 💪', () => tmEnd(false)); }
 }
-function tmThrow() {
-  if (TM.caps <= 0) { document.getElementById('tmMsg').textContent = '캡슐이 없어요! 토리몬 센터에서 살 수 있어요.'; return; }
-  const f = B.foes[B.fi]; TM.caps--; tmSave(); document.getElementById('tmBtns').innerHTML = '';
-  const base = TM_CATCH[f.sp.rar] * (1 - f.sp.st * 0.12), ch = Math.max(0.03, Math.min(0.95, base * (1.5 - f.hp / f.max)));
+function tmThrow(ck = 'cap') {
+  if (tmItN(ck) <= 0) { document.getElementById('tmMsg').textContent = `${TM_ITEMS[ck].n}이 없어요! 토리몬 센터에서 살 수 있어요.`; return; }
+  const f = B.foes[B.fi]; tmItAdd(ck, -1); tmSave(); document.getElementById('tmBtns').innerHTML = '';
+  const base = TM_CATCH[f.sp.rar] * (1 - f.sp.st * 0.12), ch = Math.max(0.03, Math.min(ck === 'cap3' ? 0.97 : 0.95, base * (1.5 - f.hp / f.max) * TM_ITEMS[ck].m));
   const ok = Math.random() < ch, shakes = ok ? 3 : Math.floor(Math.random() * 3);
-  B.cap = { t: 0, shakes, ok };
-  tmSnd('throw'); tmSay('🔴 캡슐을 던졌다!'); for (let k = 0; k < shakes; k++) tmSay('흔들… 흔들…', null, 'shake');
+  B.cap = { t: 0, shakes, ok, k: ck };
+  tmSnd('throw'); tmSay(`${TM_ITEMS[ck].e} ${TM_ITEMS[ck].n}을 던졌다!`); for (let k = 0; k < shakes; k++) tmSay('흔들… 흔들…', null, 'shake');
   if (ok) tmSay(`🎉 잡았다! ${f.sp.n}을(를) 얻었어요!`, () => tmCatchDone(f), 'catch');
   else tmSay(`앗! ${f.sp.n}이(가) 캡슐에서 나와 버렸다!${f.hp > f.max * 0.6 ? ' (힘을 더 빼면 잘 잡혀요)' : ''}`, () => { B.cap = null; tmFoeAct(() => tmEndOfTurn()); }, 'escape');
 }
@@ -10368,11 +10421,115 @@ function tmEnd(win, fled, caught) {
   if (win && !caught && kind !== 'wild') { const p = (kind === 'pvp' ? 20 : 15) * (B.mine[B.mi].sp.tr.k === 'lucky' ? 2 : 1); POINTS.pt = POINTS.pt + p; msg = `🏆 대전 승리! 토리포인트 +${p}P`; }
   else if (win && kind === 'wild' && !caught) { const p = (1 + Math.floor(B.foes[0].lv / 3)) * (B.mine[B.mi].sp.tr.k === 'lucky' ? 2 : 1); POINTS.pt = POINTS.pt + p; msg = `토리포인트 +${p}P`; }
   else if (!win && !fled && kind === 'pvp') { POINTS.pt = POINTS.pt + 5; msg = '열심히 싸웠어요! 토리포인트 +5P'; }
-  if (kind === 'pvp' && !fled) { tmVs = [src.name, win ? 1 : 0, Date.now()]; setTimeout(() => { tmVs = null; }, 15000); sendPresence(true); }
+  if (kind === 'pvp' && !fled && !B.live) { tmVs = [src.name, win ? 1 : 0, Date.now()]; setTimeout(() => { tmVs = null; }, 15000); sendPresence(true); }
   if (kind === 'trainer' && win) { tori.say = '몽이 센터장님을 이겼다! 🏆'; tori.sayT = 3; }
   if (win) tmSnd('win'); tmSave(); B = null; closeAllUI(); if (msg) toast('⚔️ ' + msg + ' · 토리몬은 모두 기운을 되찾았어요'); sendPresence(true);
 }
 let tmVs = null;
+
+// ----- 친구와 같이 하는 토리몬 대전 (두 화면에 같이 떠요) -----
+window.TMPK = Math.random().toString(36).slice(2, 12);
+let tmLive = null;   // { role: 'host' | 'guest', pk, name, at, out, ... }
+const tmAskEl = document.createElement('div'); tmAskEl.id = 'tmAsk'; document.body.appendChild(tmAskEl);
+function tmLiveOut() {
+  if (!tmLive) return null;
+  if (tmLive.role === 'host' && B && B.live) { const L = B.live;
+    if (B.anim !== L.lastA) { L.lastA = B.anim; if (B.anim) L.aid++; }
+    const A = B.anim;
+    return { k: 'bt', to: L.pk, n: L.n, pk: L.pick ? 1 : 0, m: (document.getElementById('tmMsg').textContent || '').slice(0, 90), mi: B.mi, fi: B.fi,
+      h: B.mine.map(f => f.hp), hm: B.mine.map(f => f.max), fh: B.foes.map(f => f.hp), fm: B.foes.map(f => f.max), ms: B.mine.map(f => [f.m.s, f.m.lv]),
+      a: A ? [L.aid, A.who, A.ty, A.v, A.sig ? 1 : 0, A.self ? 1 : 0, A.gr] : 0 }; }
+  return tmLive.out || null;
+}
+function tmLiveAsk(o) {
+  if (!TM.party.length) { toast('🔴 먼저 캡슐 버튼에서 첫 토리몬을 골라요!'); openCap(); return; }
+  if (!o.pk || o.old) { toast(`⚔️ ${o.name}의 게임이 예전 버전이라, ${o.name}의 토리몬과 연습 대전을 해요`); tmStartBattle('pvp', o.tm.map(m => tmNewMon(m[0], m[1])), o); return; }
+  if (tmLive) return;
+  const at = Date.now(); tmLive = { role: 'host', pk: o.pk, name: o.name, at, out: { k: 'ask', to: o.pk, at } };
+  toast(`⚔️ ${o.name}에게 토리몬 대전을 신청했어요! 대답을 기다려요…`); tori.say = `${o.name}, 토리몬 대전 하자! ⚔️`; tori.sayT = 3; sendPresence(true);
+  setTimeout(() => { if (tmLive && tmLive.role === 'host' && tmLive.at === at && !B) { tmLive = null; toast(`⏰ ${o.name}이(가) 대답이 없어요. 조금 있다 다시 신청해 봐요!`); sendPresence(true); } }, 25000);
+}
+function tmAskShow(o) {
+  const at = o.pv.at;
+  tmAskEl.innerHTML = `⚔️ <b>${o.name}</b>이(가)<br>토리몬 대전을 신청했어요!<br><span style="font-size:13px;font-weight:normal">${o.tm.map(m => TM_SP[m[0]].n + ' Lv' + m[1]).join(', ')}</span><br>`;
+  const yes = document.createElement('button'); yes.className = 'btn main'; yes.textContent = '⚔️ 같이 하기';
+  const no = document.createElement('button'); no.className = 'btn'; no.textContent = '다음에';
+  yes.onclick = () => { tmAskEl.style.display = 'none'; if (!TM.party.length) { toast('🔴 먼저 캡슐 버튼에서 첫 토리몬을 골라요!'); tmLive = { role: 'guest', pk: o.pk, out: { k: 'no', to: o.pk, at } }; setTimeout(() => { if (tmLive && !B) tmLive = null; }, 4000); return; }
+    talk = null; closeAllUI(); tmLive = { role: 'guest', pk: o.pk, name: o.name, at, seen: Date.now(), out: { k: 'ok', to: o.pk, at } }; toast('⚔️ 대전 화면을 여는 중…'); sendPresence(true);
+    setTimeout(() => { if (tmLive && tmLive.role === 'guest' && tmLive.at === at && !B) { tmLive = null; toast('연결이 잘 안 돼요. 다시 신청해 달라고 해요!'); } }, 15000); };
+  no.onclick = () => { tmAskEl.style.display = 'none'; tmLive = { role: 'guest', pk: o.pk, out: { k: 'no', to: o.pk, at } }; sendPresence(true); setTimeout(() => { if (tmLive && !B && tmLive.out && tmLive.out.k === 'no') tmLive = null; }, 4000); };
+  tmAskEl.appendChild(yes); tmAskEl.appendChild(no); tmAskEl.style.display = 'block'; tmAskEl.dataset.at = at;
+  if (music.ac && music.on) { pluck(84, music.ac.currentTime + 0.01, 0.15); pluck(91, music.ac.currentTime + 0.12, 0.15); }
+  setTimeout(() => { if (tmAskEl.dataset.at == at && tmAskEl.style.display === 'block') tmAskEl.style.display = 'none'; }, 22000);
+}
+function tmLiveSeen(o) {
+  const v = o.pv; if (!v || v.to !== window.TMPK) return;
+  // 나에게 온 신청
+  if (v.k === 'ask') { if (o.askAt === v.at) return; o.askAt = v.at;
+    if (B || (tmLive && tmLive.role === 'host')) return; tmAskShow(o); return; }
+  if (!tmLive || tmLive.pk !== o.pk) return;
+  if (tmLive.role === 'host') {
+    if (v.k === 'no' && !B && v.at === tmLive.at) { tmLive = null; toast(`${o.name}이(가) 다음에 하자고 했어요 🙂`); sendPresence(true); return; }
+    if (v.k === 'ok' && !B && v.at === tmLive.at && !tmLive.started) { tmLive.started = true; o.liveOn = true;
+      tmStartBattle('pvp', o.tm.map(m => tmNewMon(m[0], m[1])), o); o.liveOn = false;
+      if (B) { B.live = { pk: o.pk, n: 0, gm: null, pick: false, aid: 0, lastA: null }; } else tmLive = null; return; }
+    if (B && B.live) {
+      if (v.k === 'mv' && v.n === B.live.n && B.live.pick && !B.live.gm) { const mv = tmMoves(B.foes[B.fi].m)[v.i | 0]; B.live.gm = mv || tmFoeMove(); }
+      if (v.k === 'quit' && !B.live.quit) { B.live.quit = true; B.q.length = 0; B.busy = false; document.getElementById('tmBtns').innerHTML = ''; tmSay(`${B.foeName}이(가) 대전을 그만뒀어요!`, () => tmEnd(true)); }
+    }
+    return;
+  }
+  // 친구가 연 대전을 내 화면에도
+  tmLive.seen = Date.now();
+  if (v.k === 'bt') { if (!B) tmGuestStart(o, v); if (B && B.kind === 'pvpg') tmGuestApply(v); return; }
+  if (v.k === 'end' && B && B.kind === 'pvpg') tmGuestEnd(v.f ? null : !v.w);
+}
+function tmGuestStart(o, v) {
+  const team = tmTeam(); if (!team.length) return;
+  const mine = team.map(m => tmNewMon(m[0], m[1])), foes = (v.ms || o.tm).map(m => tmNewMon(m[0], m[1]));
+  TM.party.length && tmStartBattle('pvpg', foes, o); if (!B) return;
+  B.q.length = 0; B.busy = false; B.mine = mine.map(tmFighter); B.foeName = o.name; B.guest = { n: -1, ans: -1, aid: 0 };
+  document.getElementById('tmMsg').textContent = `⚔️ ${o.name}와(과) 같이 대전 시작!`; document.getElementById('tmBtns').innerHTML = '';
+}
+function tmGuestApply(v) {
+  const G = B.guest, mir = w => w === 'me' ? 'foe' : 'me';
+  B.mi = Math.min(B.mine.length - 1, v.fi | 0); B.fi = Math.min(B.foes.length - 1, v.mi | 0);
+  const sync = (arr, hp, mx, who, cur) => arr.forEach((F, i) => { if (!Array.isArray(hp) || typeof hp[i] !== 'number') return; if (Array.isArray(mx) && mx[i]) F.max = mx[i];
+    const d = hp[i] - F.hp; if (d && i === cur && G.ready) { if (d < 0) { B.pop.push({ who, txt: String(d), c: '#ffffff', big: d < -F.max * 0.3, t: 0 }); B.fx.push({ who, t: 0, ty: G.ty || 'normal' }); tmBurst(who, G.ty || 'normal', 20); B.shake = 10; tmSnd('hit', G.ty || 'normal'); } else B.pop.push({ who, txt: '+' + d, c: '#57cc99', t: 0 }); }
+    F.hp = hp[i]; });
+  sync(B.mine, v.fh, v.fm, 'me', B.mi); sync(B.foes, v.h, v.hm, 'foe', B.fi); G.ready = true;
+  if (Array.isArray(v.a) && v.a[0] !== G.aid) { G.aid = v.a[0]; const [, who, ty, vv, sig, self, gr] = v.a, w = mir(who); G.ty = TM_T[ty] ? ty : 'normal';
+    B.anim = { who: w, ty: G.ty, sig: !!sig, t: 0, v: vv | 0, self: !!self, fx: null, gr: gr | 0 }; B.chant = { who: w, ty: G.ty, gr: gr | 0, t: 0 }; tmSnd('cast', G.ty, vv | 0, !!sig); tmSnd('castg', G.ty, gr | 0);
+    setTimeout(() => { if (B && B.anim && B.anim.t >= 0) B.anim = null; }, 900); }
+  if (v.pk) { if (v.n !== G.ans && G.n !== v.n) { G.n = v.n; tmGuestMenu(); } }
+  else if (typeof v.m === 'string' && v.m) document.getElementById('tmMsg').textContent = v.m;
+}
+function tmGuestMenu() {
+  const me = B.mine[B.mi], G = B.guest; if (!me || me.hp <= 0) return; document.getElementById('tmMsg').textContent = `${me.sp.n}은(는) 무엇을 할까? (${B.foeName}도 고르는 중)`; const box = document.getElementById('tmBtns'); box.innerHTML = '';
+  tmMoves(me.m).forEach((mv, i) => { const ef = tmEff(mv.ty, B.foes[B.fi].sp.ty); tmBtn(`${mv.sig ? '🌟' : mv.ty === 'normal' ? '👊' : TM_T[mv.ty].e} ${mv.n}<br><span style="font-size:11px;font-weight:normal">${tmMoveInfo(mv)}${mv.p && ef > 1 ? ' · 💥잘 먹혀요' : mv.p && ef < 1 ? ' · 💤잘 안 먹혀요' : ''}</span>`, () => {
+    G.ans = G.n; tmLive.out = { k: 'mv', to: tmLive.pk, n: G.n, i }; sendPresence(true); box.innerHTML = ''; document.getElementById('tmMsg').textContent = `${mv.n}! ${B.foeName}을(를) 기다려요…`; }); });
+  tmBtn('🏳️ 그만하기', () => { tmLive.out = { k: 'quit', to: tmLive.pk }; sendPresence(true); tmGuestEnd(null, true); }, true);
+}
+function tmGuestEnd(win, quit) {
+  if (!B) return; const nm = B.foeName; let msg;
+  if (quit) msg = '대전을 그만뒀어요'; else if (win === null) msg = `${nm}이(가) 대전을 그만뒀어요`;
+  else if (win) { const p = 20; POINTS.pt = POINTS.pt + p; msg = `🏆 ${nm}을(를) 이겼어요! 토리포인트 +${p}P`; tmSnd('win'); }
+  else { POINTS.pt = POINTS.pt + 5; msg = `${nm}이(가) 이겼어요. 열심히 싸웠어요! 토리포인트 +5P`; }
+  B = null; closeAllUI(); toast('⚔️ ' + msg); const pk = tmLive && tmLive.pk; setTimeout(() => { if (tmLive && tmLive.pk === pk && !B) { tmLive = null; sendPresence(true); } }, quit ? 3000 : 0);
+}
+{ const _tm = tmMenu; tmMenu = function () { if (B && B.live && !B.over) { B.live.n++; B.live.gm = null; B.live.pick = true; } return _tm(); }; }
+{ const _tt = tmTurn; tmTurn = function (mv) {
+  if (!B || !B.live) return _tt(mv);
+  document.getElementById('tmBtns').innerHTML = ''; document.getElementById('tmMsg').textContent = `${mv.n}! ${B.foeName}이(가) 고르는 중…`;
+  const n = B.live.n, t0 = Date.now();
+  const iv = setInterval(() => { if (!B || !B.live || B.live.n !== n) { clearInterval(iv); return; }
+    if (B.live.gm || Date.now() - t0 > 30000) { clearInterval(iv); if (!B.live.gm) B.live.gm = tmFoeMove(); B.live.pick = false; _tt(mv); } }, 150); }; }
+{ const _te = tmEnd; tmEnd = function (win, fled, caught) {
+  if (B && B.live) { const pk = B.live.pk; tmLive = { role: 'host', pk, out: { k: 'end', to: pk, w: win ? 1 : 0, f: fled ? 1 : 0 } }; sendPresence(true); setTimeout(() => { if (tmLive && tmLive.pk === pk && !B) { tmLive = null; sendPresence(true); } }, 6000); }
+  return _te(win, fled, caught); }; }
+setInterval(() => { // 친구가 사라지면 정리
+  if (tmLive && tmLive.role === 'guest' && B && B.kind === 'pvpg' && Date.now() - (tmLive.seen || 0) > 25000) tmGuestEnd(null);
+}, 2000);
 const TM_BG = { village: ['#bde0fe', '#95d5b2'], beach: ['#caf0f8', '#f6dfa8'], sea: ['#90e0ef', '#0096c7'], heaven: ['#e0c3fc', '#fff'], tmshop: ['#ffe5ec', '#ffd6a5'] };
 // ----- 기술 모습: 타입마다 5가지, 랜덤으로 -----
 function tmFx(g, A, S, T2, p, q, n, t) { // 크기가 음수가 되지 않게 감싸서 그려요
@@ -10662,7 +10819,7 @@ function tmDraw() {
   if (B.cap) { B.cap.t += dt; const k = Math.min(1, B.cap.t / 0.6), cx = 160 + (440 - 160) * k, cy = 230 + (140 - 230) * k - Math.sin(k * Math.PI) * 120;
     if (k >= 1 && B.cap.t < 0.75) { g.fillStyle = `rgba(255,80,80,${0.75 - (B.cap.t - 0.6) * 5})`; g.beginPath(); g.arc(440, 120, 60 * (1 - (B.cap.t - 0.6) * 4), 0, Math.PI * 2); g.fill(); }
     const wig = k >= 1 && B.cap.t < 0.6 + B.cap.shakes * 0.95 ? Math.sin(B.cap.t * 14) * 0.4 : 0;
-    g.save(); g.translate(cx, k >= 1 ? 140 : cy); g.rotate(wig + (k < 1 ? B.cap.t * 12 : 0)); g.beginPath(); g.arc(0, 0, 16, Math.PI, 0); g.fillStyle = '#e63946'; g.fill(); g.beginPath(); g.arc(0, 0, 16, 0, Math.PI); g.fillStyle = '#fff'; g.fill();
+    g.save(); g.translate(cx, k >= 1 ? 140 : cy); g.rotate(wig + (k < 1 ? B.cap.t * 12 : 0)); g.beginPath(); g.arc(0, 0, 16, Math.PI, 0); g.fillStyle = B.cap.k === 'cap2' ? '#3a86ff' : B.cap.k === 'cap3' ? '#ffc300' : '#e63946'; g.fill(); g.beginPath(); g.arc(0, 0, 16, 0, Math.PI); g.fillStyle = '#fff'; g.fill();
     g.strokeStyle = '#2b2b2b'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.moveTo(-16, 0); g.lineTo(16, 0); g.stroke(); g.beginPath(); g.arc(0, 0, 5, 0, Math.PI * 2); g.fillStyle = B.cap.ok && B.cap.t > 0.6 + B.cap.shakes * 0.95 ? '#ffd60a' : '#fff'; g.fill(); g.stroke(); g.restore();
     if (B.cap.ok && B.cap.t > 0.6 + B.cap.shakes * 0.95 && B.cap.t < 1.0 + B.cap.shakes * 0.95) { g.font = '22px sans-serif'; g.textAlign = 'center'; for (let k2 = 0; k2 < 5; k2++) { const an = k2 * 1.26 + B.cap.t * 3; g.fillText('⭐', 440 + Math.cos(an) * 40, 130 + Math.sin(an) * 28); } } }
   g.restore();
@@ -10744,7 +10901,7 @@ const TMS_KEEPER = { kind: 'npc', name: '센터장 몽이', x: 500, y: 418, t: 2
   lines: () => [`어서 와요, 토리몬 센터예요! 🔴 지금 토리포인트는 ${POINTS.pt}P!`, '야생 토리몬은 대전으로 힘을 빼고 캡슐을 던지면 잡을 수 있어요. 힘이 적게 남을수록 잘 잡혀요!', '★이 많은 토리몬일수록 잡기 어려워요. 하늘나라엔 전설의 토리몬 오로라, 넓은 바다엔 타이달이 산대요 ✨', '왼쪽 기계는 강화, 오른쪽은 꾸미기, 앞 계산대는 캡슐 가게, 뒤 컴퓨터는 보관함이에요.', '저랑 연습 대전도 할 수 있어요! 대전 연습 자리를 눌러 봐요 ⚔️'] };
 const tmsTargets = [
   TMS_KEEPER,
-  { kind: 'furn', name: '캡슐 가게', x: 380, y: 500, range: 70, promptH: 90, label: '🔴 Space 캡슐 사기', action: () => openTmShop('buy') },
+  { kind: 'furn', name: '캡슐 가게', x: 380, y: 500, range: 70, promptH: 90, label: '🔴 Space 토리몬 가게 (캡슐 · 아이템)', action: () => openTmShop('buy') },
   { kind: 'furn', name: '강화 기계', x: 140, y: 380, range: 85, promptH: 140, label: '💪 Space 토리몬 강화하기', action: () => openTmShop('up'), hit: (x, y) => x > 60 && x < 230 && y > 150 && y < 340 },
   { kind: 'furn', name: '꾸미기 거울', x: 860, y: 380, range: 85, promptH: 140, label: '🎀 Space 토리몬 꾸미기', action: () => openTmShop('deco'), hit: (x, y) => x > 770 && x < 940 && y > 150 && y < 340 },
   { kind: 'furn', name: '보관함 컴퓨터', x: 640, y: 360, range: 75, promptH: 100, label: '📦 Space 보관함 (캡슐 가방 바꾸기)', action: () => openTmShop('box'), hit: (x, y) => x > 590 && x < 700 && y > 180 && y < 330 },
@@ -10817,10 +10974,23 @@ function tmBtnEl(label, fn, main) { const b = document.createElement('button'); 
 function openTmShop(mode) {
   const T = document.getElementById('tmShopT'), M = document.getElementById('tmShopMsg'), L = document.getElementById('tmShopList'); L.innerHTML = ''; const pt = POINTS.pt;
   const re = () => { openTmShop(mode); goalEl.textContent = `🔴 토리몬 센터: 강화, 꾸미기, 캡슐 사기, 연습 대전! (💰 ${POINTS.pt}P)`; };
-  if (mode === 'buy') { T.textContent = '🔴 캡슐 가게'; M.textContent = `💰 ${pt}P · 가진 캡슐 ${TM.caps}개. 캡슐 하나에 10P예요.`;
-    for (const [n, p] of [[1, 10], [5, 45], [10, 85]]) { const d = document.createElement('div'); d.style.cssText = 'border:3px solid #e6d3b0;border-radius:14px;background:#fff;padding:10px;text-align:center;font:bold 15px "Malgun Gothic",sans-serif;color:#4a3423';
-      d.innerHTML = `<div style="font-size:30px">${'🔴'.repeat(Math.min(n, 5))}</div>캡슐 ${n}개<br><span style="color:#e76f51">${p}P</span>${n > 1 ? ' <span style="font-size:11px;color:#2a9d8f">할인!</span>' : ''}<br>`;
-      d.appendChild(tmBtnEl('사기', () => { if (POINTS.pt < p) { M.textContent = `💰 ${p - POINTS.pt}P가 모자라요! 대전에서 이기거나 낚시해서 모아요.`; return; } POINTS.pt = POINTS.pt - p; TM.caps += n; tmSave(); jingle(); re(); }, true)); L.appendChild(d); } }
+  if (mode === 'buy') { T.textContent = '🔴 토리몬 가게'; M.textContent = `💰 ${pt}P · 캡슐 🔴${TM.caps} 🔵${tmItN('cap2')} 🟡${tmItN('cap3')} · 대전 아이템은 대전 중 🎒 가방에서 써요`;
+    const head = t => { const h = document.createElement('div'); h.style.cssText = 'grid-column:1/-1;font:bold 15px "Malgun Gothic",sans-serif;color:#e63946;margin-top:6px;text-align:left'; h.textContent = t; L.appendChild(h); };
+    const buy = (k, n, p) => { if (POINTS.pt < p) { M.textContent = `💰 ${p - POINTS.pt}P가 모자라요! 대전에서 이기거나 낚시해서 모아요.`; return; } POINTS.pt = POINTS.pt - p; tmItAdd(k, n); tmSave(); jingle(); re(); };
+    const card = (k, extra) => { const it = TM_ITEMS[k], d = document.createElement('div'); d.style.cssText = 'border:3px solid #e6d3b0;border-radius:14px;background:#fff;padding:8px;text-align:center;font:bold 14px "Malgun Gothic",sans-serif;color:#4a3423';
+      d.innerHTML = `<div style="font-size:30px">${it.e}</div>${it.n} <span style="font-size:11px;color:#2a9d8f">(${tmItN(k)}개)</span><br><span style="font-weight:normal;font-size:12px">${it.d}</span><br>`; if (extra) extra(d); L.appendChild(d); return d; };
+    head('🔴 캡슐');
+    for (const k of ['cap', 'cap2', 'cap3']) card(k, d => { const p = TM_ITEMS[k].p, p5 = Math.round(p * 4.5); d.appendChild(tmBtnEl(`1개 ${p}P`, () => buy(k, 1, p), true)); d.appendChild(tmBtnEl(`5개 ${p5}P`, () => buy(k, 5, p5), true)); });
+    head('🎒 대전 아이템');
+    for (const k of ['berry', 'honey', 'candy', 'cookie', 'wake']) card(k, d => { const p = TM_ITEMS[k].p; d.appendChild(tmBtnEl(`1개 ${p}P`, () => buy(k, 1, p), true)); d.appendChild(tmBtnEl(`3개 ${p * 3 - 5}P`, () => buy(k, 3, p * 3 - 5), true)); });
+    head('📚 성장 아이템 (바로 먹여요)');
+    for (const k of ['book', 'bigbook']) card(k, d => { const it = TM_ITEMS[k];
+      if (!TM.party.length) { d.appendChild(document.createTextNode('토리몬이 없어요')); return; }
+      TM.party.forEach(m => d.appendChild(tmBtnEl(`${TM_SP[m.s].n} Lv${m.lv} (${it.p}P)`, () => { if (POINTS.pt < it.p) { M.textContent = `💰 ${it.p - POINTS.pt}P가 모자라요!`; return; } if (m.lv >= 50) { M.textContent = '레벨 50이 최고예요!'; return; }
+        POINTS.pt = POINTS.pt - it.p; const old = TM_SP[m.s].n, lv0 = m.lv; m.xp = (m.xp || 0) + it.xp; let ev = false;
+        while (m.lv < 50 && m.xp >= tmNeed(m.lv)) { m.xp -= tmNeed(m.lv); m.lv++; const s0 = TM_SP[m.s]; if (!s0.last && !s0.legend && m.lv >= (s0.st === 0 ? 12 : 24)) { m.s++; TM.dex[m.s] = 2; ev = true; } }
+        tmSave(); sendPresence(true); jingle(); toast(ev ? `🌟 ${old}이(가) ${TM_SP[m.s].n}(으)로 자랐어요! (Lv${m.lv})` : m.lv > lv0 ? `📗 ${TM_SP[m.s].n} Lv${m.lv}!` : `📗 ${TM_SP[m.s].n} 경험치 +${it.xp} (다음 레벨까지 ${tmNeed(m.lv) - m.xp})`); re(); }, false))); });
+  }
   else if (mode === 'up') { T.textContent = '💪 토리몬 강화 기계'; M.textContent = `💰 ${pt}P · 토리포인트로 레벨을 하나 올려요. Lv12, Lv24가 되면 다음 모습으로 자라요!`;
     if (!TM.party.length) M.textContent = '캡슐 가방에 토리몬이 없어요!';
     TM.party.forEach(m => { const c = tmUpCost(m), sp = TM_SP[m.s]; const d = tmCard(m, `<br><span style="font-weight:normal;font-size:12px">${!sp.last && !sp.legend ? `Lv${sp.st === 0 ? 12 : 24}에 ${TM_SP[m.s + 1].n}(으)로!` : '다 자랐어요 👑'}</span><br>`);
