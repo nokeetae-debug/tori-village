@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.1030';
+window.TORI_BUILD = '2026-12-30.1100';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -10940,11 +10940,11 @@ const TMS_KEEPER = { kind: 'npc', name: '센터장 몽이', x: 500, y: 418, t: 2
   lines: () => [`어서 와요, 토리몬 센터예요! 🔴 지금 토리포인트는 ${POINTS.pt}P!`, '야생 토리몬은 대전으로 힘을 빼고 캡슐을 던지면 잡을 수 있어요. 힘이 적게 남을수록 잘 잡혀요!', '★이 많은 토리몬일수록 잡기 어려워요. 하늘나라엔 전설의 토리몬 오로라, 넓은 바다엔 타이달이 산대요 ✨', '왼쪽 기계는 강화, 오른쪽은 꾸미기, 앞 계산대는 캡슐 가게, 뒤 컴퓨터는 보관함이에요.', '저랑 연습 대전도 할 수 있어요! 대전 연습 자리를 눌러 봐요 ⚔️'] };
 const tmsTargets = [
   TMS_KEEPER,
-  { kind: 'furn', name: '캡슐 가게', x: 380, y: 500, range: 70, promptH: 90, label: '🔴 Space 토리몬 가게 (캡슐 · 아이템)', action: () => openTmShop('buy') },
+  { kind: 'furn', name: '캡슐 가게', x: 420, y: 500, range: 65, promptH: 90, hit: (x, y) => x > 300 && x < 700 && y > 395 && y < 505, label: '🔴 Space 토리몬 가게 (캡슐 · 아이템)', action: () => openTmShop('buy') },
   { kind: 'furn', name: '강화 기계', x: 140, y: 380, range: 85, promptH: 140, label: '💪 Space 토리몬 강화하기', action: () => openTmShop('up'), hit: (x, y) => x > 60 && x < 230 && y > 150 && y < 340 },
   { kind: 'furn', name: '꾸미기 거울', x: 860, y: 380, range: 85, promptH: 140, label: '🎀 Space 토리몬 꾸미기', action: () => openTmShop('deco'), hit: (x, y) => x > 770 && x < 940 && y > 150 && y < 340 },
   { kind: 'furn', name: '보관함 컴퓨터', x: 640, y: 360, range: 75, promptH: 100, label: '📦 Space 보관함 (캡슐 가방 바꾸기)', action: () => openTmShop('box'), hit: (x, y) => x > 590 && x < 700 && y > 180 && y < 330 },
-  { kind: 'furn', name: '대전 연습', x: 500, y: 545, range: 55, promptH: 50, label: '⚔️ Space 몽이 센터장과 연습 대전', action: () => tmTrainer() },
+  { kind: 'furn', name: '대전 연습', x: 165, y: 535, range: 75, hit: (x, y) => ((x - 165) / 110) ** 2 + ((y - 535) / 45) ** 2 < 1, promptH: 50, label: '⚔️ Space 몽이 센터장과 연습 대전', action: () => tmTrainer() },
   { kind: 'furn', name: '도감 게시판', x: 360, y: 360, range: 70, promptH: 120, label: '📘 Space 토리몬 도감', action: () => openTmDex(), hit: (x, y) => x > 300 && x < 420 && y > 160 && y < 300 },
   { kind: 'door', name: '문', x: 500, y: 612, range: 45, promptH: 50, label: '🚪 Space 나가기', action: () => exitTmShop(), hit: (x, y) => Math.abs(x - 500) < 70 && y > 595 },
   { kind: 'door', name: '나가는 문', x: 745, y: 345, range: 75, promptH: 150, label: '🚪 Space 밖으로 나가기', action: () => exitTmShop(), hit: (x, y) => x > 705 && x < 785 && y > 170 && y < 370 },
@@ -10968,7 +10968,8 @@ function renderTmShop() {
   ctx.fillStyle = '#f1f3f5'; ctx.fillRect(0, ROOM.floorY, ROOM.w, ROOM.h - ROOM.floorY); ctx.fillStyle = '#e9ecef'; for (let y = ROOM.floorY; y < ROOM.h; y += 50) for (let x = ((y - ROOM.floorY) / 50 % 2) * 50; x < ROOM.w; x += 100) ctx.fillRect(x, y, 50, 50);
   ink(2.5); line(0, ROOM.floorY, ROOM.w, ROOM.floorY);
   // 큰 캡슐 그림 깔개
-  ctx.save(); ctx.translate(500, 560); ctx.beginPath(); ctx.ellipse(0, 0, 130, 40, 0, Math.PI, 0); ctx.fillStyle = '#ffc9c9'; ctx.fill(); ctx.beginPath(); ctx.ellipse(0, 0, 130, 40, 0, 0, Math.PI); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#e63946'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(0, 0, 130, 40, 0, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-130, 0); ctx.lineTo(130, 0); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 0, 20, 8, 0, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.translate(165, 535); ctx.scale(0.8, 0.85); ctx.beginPath(); ctx.ellipse(0, 0, 130, 40, 0, Math.PI, 0); ctx.fillStyle = '#ffc9c9'; ctx.fill(); ctx.beginPath(); ctx.ellipse(0, 0, 130, 40, 0, 0, Math.PI); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#e63946'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(0, 0, 130, 40, 0, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-130, 0); ctx.lineTo(130, 0); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 0, 20, 8, 0, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); ctx.restore();
+  ctx.beginPath(); ctx.roundRect(105, 470, 120, 24, 10); ctx.fillStyle = '#1d3557'; ctx.fill(); ink(1.8); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = 'bold 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚔️ 연습 대전', 165, 487);
   ctx.beginPath(); ctx.roundRect(340, 12, 320, 38, 14); ctx.fillStyle = '#e63946'; ctx.fill(); ink(2.4); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = 'bold 20px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔴 토리몬 센터', 500, 39);
   // 강화 기계 (왼쪽)
   ctx.beginPath(); ctx.roundRect(70, 150, 150, 190, 16); ctx.fillStyle = '#4cc9f0'; ctx.fill(); ink(2.5); ctx.stroke(); ctx.beginPath(); ctx.roundRect(90, 170, 110, 80, 10); ctx.fillStyle = '#caf0f8'; ctx.fill(); ink(2); ctx.stroke();
