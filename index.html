@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.0400';
+window.TORI_BUILD = '2026-12-30.0410';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -10274,7 +10274,11 @@ function tmEnd(win, fled, caught) {
 let tmVs = null;
 const TM_BG = { village: ['#bde0fe', '#95d5b2'], beach: ['#caf0f8', '#f6dfa8'], sea: ['#90e0ef', '#0096c7'], heaven: ['#e0c3fc', '#fff'], tmshop: ['#ffe5ec', '#ffd6a5'] };
 // ----- 기술 모습: 타입마다 5가지, 랜덤으로 -----
-function tmFx(g, A, S, T2, p, q, n, t) {
+function tmFx(g, A, S, T2, p, q, n, t) { // 크기가 음수가 되지 않게 감싸서 그려요
+  const e0 = g.ellipse, a0 = g.arc; g.ellipse = function (x, y, rx, ry, ...r) { return e0.call(this, x, y, Math.max(0.1, rx), Math.max(0.1, ry), ...r); }; g.arc = function (x, y, r, ...o) { return a0.call(this, x, y, Math.max(0.1, r), ...o); };
+  try { tmFxRaw(g, A, S, T2, p, q, n, t); } finally { delete g.ellipse; delete g.arc; if (g.ellipse !== e0) { g.ellipse = e0; g.arc = a0; } }
+}
+function tmFxRaw(g, A, S, T2, p, q, n, t) {
   const v = A.v || 0, e = Math.max(0,Math.min(1, (p - 0.25) / 0.7)), cl = (x) => Math.max(0, Math.min(1, x));
   const lerp = (k, lift = 40) => [S.x + (T2.x - S.x) * k, S.c + (T2.c - S.c) * k - Math.sin(k * Math.PI) * lift];
   const dot = (x, y, r, c) => { g.beginPath(); g.arc(x, y, Math.max(0.5, r), 0, Math.PI * 2); g.fillStyle = c; g.fill(); };
