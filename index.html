@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.1400';
+window.TORI_BUILD = '2026-12-30.1430';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -3556,9 +3556,28 @@ const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').re
 function newCode() { const a = new Uint32Array(10); crypto.getRandomValues(a); return [...a].map(v => CODE_ABC[v % 32]).join(''); }
 let cloudState = 'wait', cloudLastJson = '', cloudBusy = false;
 function cloudDoc(code) { return db && typeof db.doc === 'function' ? db.doc('saves/' + code) : null; }
+// ----- 같은 캐릭터는 한 기기에서만: 나중에 들어온 기기는 기다려요 -----
+const CHAR_JOIN = Date.now();
+window.charLocked = false;
+function charCode() { try { const [, p] = profCur(); return p ? String(p.code || p.id || '') : ''; } catch (e) { return ''; } }
+const charLockEl = document.createElement('div'); charLockEl.id = 'charLock'; charLockEl.className = 'overlay';
+charLockEl.innerHTML = '<div class="panel" style="max-width:380px;text-align:center"><div style="font-size:54px">🔒</div><h2 id="charLockT">이 캐릭터는 지금 다른 곳에서 놀고 있어요</h2>' +
+  '<div class="msg" id="charLockM" style="margin-bottom:12px"></div><div class="tools" style="flex-direction:column;gap:8px"><button class="btn main" id="charLockPick">🗂️ 다른 캐릭터 고르기</button><button class="btn" id="charLockRe">🔄 다시 확인하기</button></div></div>';
+document.body.appendChild(charLockEl);
+document.getElementById('charLockPick').onclick = () => openProfiles();
+document.getElementById('charLockRe').onclick = () => { charLockCheck(); if (!window.charLocked) toast('✅ 이제 들어갈 수 있어요!'); else toast('⏳ 아직 다른 곳에서 놀고 있어요'); };
+function charLockCheck() {
+  if (!myChar) return; const mine = charCode(); if (!mine) return;
+  const clash = [...others.values()].find(o => o.cc && o.cc === mine && o.cj && (o.cj < CHAR_JOIN || (o.cj === CHAR_JOIN && String(o.pk) < String(window.TMPK))));
+  if (clash && !window.charLocked) { window.charLocked = true; moveTo = null;
+    document.getElementById('charLockM').innerHTML = `<b>'${cleanName(myChar.n) || '내 캐릭터'}'</b>(으)로 다른 기기나 창에서 이미 놀고 있어요.<br>한 캐릭터는 한 곳에서만 놀 수 있어요.<br><span style="font-weight:normal;font-size:13px">저쪽을 끄면 자동으로 들어가요. 아니면 다른 캐릭터로 놀아요!</span>`;
+    try { if (B) { B = null; } } catch (e) {} talk = null; try { dialogEl.style.display = 'none'; } catch (e) {} openUI('charLock'); sendPresence(true); }
+  else if (!clash && window.charLocked) { window.charLocked = false; if (document.getElementById('charLock').classList.contains('show')) closeAllUI(); toast('✅ 다른 곳에서 나가서, 이제 이 캐릭터로 놀 수 있어요!'); sendPresence(true); }
+}
+setInterval(() => { if (window.charLocked && !uiOpen) openUI('charLock'); }, 800);   // 잠겨 있는 동안은 계속 보여요
 function profCur() { const s = profStore(); return [s, s.list.find(p => p.id === s.cur)]; }
 async function cloudUpload(force) {
-  if (cloudBusy || !myChar) return; const [s, p] = profCur(); if (!p) return;
+  if (cloudBusy || !myChar || window.charLocked) return; const [s, p] = profCur(); if (!p) return;
   const d = profLive(), js = JSON.stringify(d); if (!force && js === cloudLastJson) return;
   if (!p.code) { p.code = newCode(); profSave(s); }
   const ref = cloudDoc(p.code); if (!ref) return;
@@ -4104,9 +4123,10 @@ friendsBtn.onclick = e => { e.currentTarget.blur(); friendsPanel.classList.toggl
 let lastSent = '';
 function sendPresence(force) {
   if (!room || !myChar) return;
+  if (window.charLocked) { const key = 'locked'; if (!force && lastSent === key) return; lastSent = key; room.presence({ v: 1, hid: 1, cc: charCode(), cj: CHAR_JOIN, x: 0, y: 0 }).catch(() => {}); return; }
   const p = { v: 1, n: tori.name, r: tori.roof || PAPER, b: tori.body || PAPER, t: tori.t || 0, sc: scene,
     x: Math.round(tori.x), y: Math.round(tori.y), d: tori.dir, m: tori.moving ? (tori.running ? 2 : 1) : 0,
-    sled: tori.hasSled ? 1 : 0, vh: scene === 'village' && tori.veh ? (tori.veh === 'bike' ? 1 : 2) : 0, bt: scene === 'sea' && seaBoat ? 1 : 0, tm: tmTeam(), tc: TM.comp, tv: tmVs, pk: window.TMPK, pv: window.tmLiveOut ? tmLiveOut() : null, say: mySay, g: myG || null, fit: tori.fit || null, hr: tori.hair || null, kg: myKG, kx: kartKX(), kt: kr ? 1 : 0, ka: kr ? Math.round(kr.me.a * 100) / 100 : 0, bv: window.TORI_BUILD || '' };
+    sled: tori.hasSled ? 1 : 0, vh: scene === 'village' && tori.veh ? (tori.veh === 'bike' ? 1 : 2) : 0, bt: scene === 'sea' && seaBoat ? 1 : 0, tm: tmTeam(), tc: TM.comp, tv: tmVs, pk: window.TMPK, cc: charCode(), cj: CHAR_JOIN, pv: window.tmLiveOut ? tmLiveOut() : null, say: mySay, g: myG || null, fit: tori.fit || null, hr: tori.hair || null, kg: myKG, kx: kartKX(), kt: kr ? 1 : 0, ka: kr ? Math.round(kr.me.a * 100) / 100 : 0, bv: window.TORI_BUILD || '' };
   const key = JSON.stringify(p);
   if (!force && key === lastSent) return;
   lastSent = key;
@@ -4119,6 +4139,7 @@ function syncPeers(peers) {
     if (pe.sameTab || pe.kind !== 'viewer') continue;
     const s = pe.presence || {};
     if (![0, 1, 2].includes(s.v) || typeof s.x !== 'number' || typeof s.y !== 'number') continue;   // 예전 버전 친구도 보여요
+    if (s.hid === 1) continue;   // 같은 캐릭터라서 기다리는 기기는 안 보여요
     seen.add(pe.peer);
     let o = others.get(pe.peer);
     if (!o) {
@@ -4134,7 +4155,7 @@ function syncPeers(peers) {
     o.name = cleanName(s.n) || '친구';
     o.roof = safeColor(s.r, ROOF_COLORS); o.body = safeColor(s.b, BODY_COLORS); o.t = cleanType(s.t);
     o.hasSled = s.sled === 1;
-    o.veh = s.vh === 1 ? 'bike' : s.vh === 2 ? 'kick' : null; o.boat = s.bt === 1; o.tm = cleanTmTeam(s.tm); o.tc = Number.isInteger(s.tc) ? s.tc : -1; o.pk = typeof s.pk === 'string' ? s.pk.slice(0, 16) : ''; o.pv = s.pv && typeof s.pv === 'object' ? s.pv : null;
+    o.veh = s.vh === 1 ? 'bike' : s.vh === 2 ? 'kick' : null; o.boat = s.bt === 1; o.tm = cleanTmTeam(s.tm); o.tc = Number.isInteger(s.tc) ? s.tc : -1; o.pk = typeof s.pk === 'string' ? s.pk.slice(0, 16) : ''; o.cc = typeof s.cc === 'string' ? s.cc.slice(0, 40) : ''; o.cj = Number(s.cj) || 0; o.pv = s.pv && typeof s.pv === 'object' ? s.pv : null;
     if (Array.isArray(s.tv) && s.tv[0] === tori.name && s.tv[2] !== o.tvAt) { o.tvAt = s.tv[2]; toast(`⚔️ ${cleanName(s.n) || '친구'}이(가) 내 토리몬과 대전했어요! ${s.tv[1] ? '이번엔 친구가 이겼어요. 더 키워 보자! 💪' : '내 토리몬이 이겼어요 🎉'}`); }
     o.old = s.bv !== window.TORI_BUILD;
     o.id = pe.peer; o.g = cleanG(s.g); o.fit = cleanOutfit(s.fit); o.hair = cleanHair(s.hr); o.kart = s.kt === 1; o.ka = Number(s.ka) || 0; o.kg = cleanKG(s.kg); o.kx = cleanKX(s.kx); noticeWaiting(o);
@@ -4147,6 +4168,7 @@ function syncPeers(peers) {
   }
   for (const k of [...others.keys()]) if (!seen.has(k)) others.delete(k);
   if (window.tmLiveSeen) for (const o of others.values()) tmLiveSeen(o);
+  charLockCheck();
   updateFriendsUI();
 }
 
