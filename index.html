@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-29.1400';
+window.TORI_BUILD = '2026-12-29.1600';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -3450,6 +3450,78 @@ document.getElementById('charGo').onclick = () => {
   if (f) f();
 };
 document.getElementById('charBtn').onclick = e => { e.currentTarget.blur(); if (!uiOpen && !talk) openCharUI(); };
+// ----- 🗂️ 캐릭터 보관함: 캐릭터마다 포인트·옷·바구니·도감을 따로 저장해요 -----
+const PROF_KEYS = ['tori-char', 'tori-pt', 'tori-owned', 'tori-fishbag', 'tori-seadex', 'tori-isl-gift', 'tori-kart-type', 'tori-tkd-lv'];
+const PROF_MAX = 8;
+let profIsNew = false; try { profIsNew = sessionStorage.getItem('tori-newchar') === '1'; sessionStorage.removeItem('tori-newchar'); } catch (e) {}
+function profStore() {
+  let s = null; try { s = JSON.parse(localStorage.getItem('tori-profiles') || 'null'); } catch (e) {}
+  if (!s || !Array.isArray(s.list) || !s.list.length) s = { cur: 'p1', list: [{ id: 'p1', data: {} }] };
+  if (!s.list.some(p => p.id === s.cur)) s.cur = s.list[0].id;
+  return s;
+}
+function profSave(s) { try { localStorage.setItem('tori-profiles', JSON.stringify(s)); } catch (e) {} }
+function profLive() { const d = {}; for (const k of PROF_KEYS) { let v = null; try { v = localStorage.getItem(k); } catch (e) {} if (v !== null) d[k] = v; } return d; }
+function profSnap(s) { const p = s.list.find(q => q.id === s.cur); if (p) { p.data = profLive(); p.at = Date.now(); } }
+function profApply(d) { for (const k of PROF_KEYS) try { if (d && d[k] != null) localStorage.setItem(k, d[k]); else localStorage.removeItem(k); } catch (e) {} }
+function profInfo(p, live) {
+  const d = live ? profLive() : p.data || {}; let c = null; try { c = JSON.parse(d['tori-char'] || 'null'); } catch (e) {}
+  let owned = 0; try { owned = (JSON.parse(d['tori-owned'] || '[]') || []).length; } catch (e) {}
+  let dex = 0; try { dex = Object.keys(JSON.parse(d['tori-seadex'] || '{}') || {}).length; } catch (e) {}
+  return { c, pt: Math.max(0, Number(d['tori-pt']) || 0), owned, dex };
+}
+function profSwitch(id) {
+  const s = profStore(); if (id === s.cur) { closeAllUI(); return; }
+  profSnap(s); const p = s.list.find(q => q.id === id); if (!p) return;
+  s.cur = id; profApply(p.data); profSave(s);
+  toast('🗂️ 캐릭터를 바꾸는 중…'); setTimeout(() => location.reload(), 300);
+}
+function profNew() {
+  const s = profStore(); if (s.list.length >= PROF_MAX) { toast(`🗂️ 캐릭터는 ${PROF_MAX}명까지 저장할 수 있어요. 하나를 지우고 만들어요.`); return; }
+  profSnap(s); const id = 'p' + Date.now().toString(36); s.list.push({ id, data: {}, at: Date.now() }); s.cur = id; profApply({}); profSave(s);
+  try { sessionStorage.setItem('tori-newchar', '1'); } catch (e) {}
+  toast('✨ 새 캐릭터를 만들러 가요!'); setTimeout(() => location.reload(), 300);
+}
+function profDelete(id) {
+  const s = profStore(); if (id === s.cur) return; const p = s.list.find(q => q.id === id); if (!p) return;
+  const nm = (profInfo(p).c || {}).n || '이름 없음';
+  if (!confirm(`'${nm}' 캐릭터를 지울까요? 이 캐릭터의 토리포인트와 산 옷도 같이 사라져요.`)) return;
+  profSnap(s); s.list = s.list.filter(q => q.id !== id); profSave(s); openProfiles();
+}
+const profUI = document.createElement('div'); profUI.id = 'profUI'; profUI.className = 'overlay';
+profUI.innerHTML = '<div class="panel" style="max-width:640px"><h2>🗂️ 내 캐릭터 보관함</h2><div class="msg" style="margin-bottom:8px">캐릭터마다 토리포인트, 산 옷, 물고기 바구니, 물고기 도감이 따로 저장돼요. 놀 캐릭터를 골라요!</div>' +
+  '<div id="profList" class="scroll" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;max-height:58vh;overflow:auto;margin-bottom:10px"></div>' +
+  '<div class="tools"><button class="btn main" id="profNew">➕ 새 캐릭터 만들기</button><button class="btn" id="profClose">닫기</button></div></div>';
+document.body.appendChild(profUI);
+document.getElementById('profNew').onclick = () => profNew();
+document.getElementById('profClose').onclick = () => closeAllUI();
+function openProfiles() {
+  const s = profStore(), list = document.getElementById('profList'); list.innerHTML = '';
+  if (!s.list.some(p => p.id === s.cur)) s.list.unshift({ id: s.cur, data: {} });
+  for (const p of s.list) {
+    const cur = p.id === s.cur, I = profInfo(p, cur), c = I.c;
+    const d = document.createElement('div');
+    d.style.cssText = `border:3px solid ${cur ? '#f4a261' : '#e6d3b0'};border-radius:14px;background:${cur ? '#fff3e0' : '#fff'};padding:6px;text-align:center;font:bold 13px "Malgun Gothic",sans-serif;color:#4a3423`;
+    const cv = document.createElement('canvas'); cv.width = 180; cv.height = 150; cv.style.cssText = 'width:100%;max-width:120px;display:block;margin:0 auto';
+    const g = cv.getContext('2d'), saved = ctx; ctx = g;
+    try { g.fillStyle = '#e9f5df'; g.fillRect(0, 0, 180, 150); if (c) { g.translate(90, 128); g.scale(1.25, 1.25);
+      drawTori({ x: 0, y: 0, dir: 'down', moving: false, walkT: 0, idleT: 0, hop: 0, blink: 0, name: cleanName(c.n) || '토리', roof: safeColor(c.r, ROOF_COLORS), body: safeColor(c.b, BODY_COLORS), t: cleanType(c.t), fit: cleanOutfit(c.fit), hair: cleanHair(c.hair), sayT: 0 }); }
+      else { g.font = '50px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('❔', 90, 70); } } finally { ctx = saved; }
+    d.appendChild(cv);
+    const tx = document.createElement('div'); tx.innerHTML = `${cur ? '⭐ 지금 노는 중<br>' : ''}${c ? cleanName(c.n) : '아직 안 만들었어요'}<br><span style="color:#e76f51">💰 ${I.pt}P</span><br><span style="font-weight:normal;font-size:11px">👕 산 물건 ${I.owned} · 📘 도감 ${I.dex}종</span>`; d.appendChild(tx);
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:4px;justify-content:center;margin-top:6px;flex-wrap:wrap';
+    const b1 = document.createElement('button'); b1.className = 'btn' + (cur ? '' : ' main'); b1.style.cssText = 'padding:4px 10px;font-size:13px';
+    b1.textContent = cur ? '✏️ 꾸미기' : '▶ 이 캐릭터로'; b1.onclick = () => { if (cur) { closeAllUI(); openCharUI(); } else profSwitch(p.id); }; row.appendChild(b1);
+    if (!cur) { const b2 = document.createElement('button'); b2.className = 'btn'; b2.style.cssText = 'padding:4px 8px;font-size:13px'; b2.textContent = '🗑️'; b2.setAttribute('aria-label', '지우기'); b2.onclick = () => profDelete(p.id); row.appendChild(b2); }
+    d.appendChild(row); list.appendChild(d);
+  }
+  document.getElementById('profNew').style.display = s.list.length >= PROF_MAX ? 'none' : '';
+  openUI('profUI');
+}
+{ const bar = document.getElementById('onlineBar'), bt = document.createElement('button'); bt.id = 'profBtn'; bt.className = 'hudBtn'; bt.textContent = innerWidth < 700 ? '🗂️' : '🗂️ 캐릭터 고르기'; bt.setAttribute('aria-label', '캐릭터 고르기');
+  bar.insertBefore(bt, document.getElementById('charBtn').nextSibling); bt.onclick = e => { e.currentTarget.blur(); if (!uiOpen && !talk) openProfiles(); };
+  const tools = document.querySelector('#charUI .tools'), b2 = document.createElement('button'); b2.className = 'btn'; b2.id = 'charProf'; b2.textContent = '🗂️ 저장한 캐릭터';
+  tools.appendChild(b2); b2.onclick = () => { afterChar = null; closeAllUI(); openProfiles(); }; }
 
 // ----- 토리네 집 옷장 -----
 const homeBuilding = buildings.find(b => b.name === '토리네 집');
@@ -4141,7 +4213,7 @@ async function initOnline() {
         const mine = myId && villagers.find(v => v.id === myId);
         if (mine && !reviewsLoaded && !(snap.metadata && snap.metadata.fromCache)) { reviewsLoaded = true; myReviews = { ...mine.rv, ...myReviews }; mySchool = mergeSchool(mine.sb, mySchool); }
         if (document.getElementById('reviewUI').classList.contains('show')) renderReviews();
-        if (mine && !hadLocalChar && !charLoadedFromDb && !(snap.metadata && snap.metadata.fromCache)) {
+        if (mine && !hadLocalChar && !profIsNew && !charLoadedFromDb && !(snap.metadata && snap.metadata.fromCache)) {
           charLoadedFromDb = true;
           applyChar(mine);
           try { localStorage.setItem('tori-char', JSON.stringify(myChar)); } catch (e) {}
