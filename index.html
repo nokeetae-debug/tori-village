@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.0030';
+window.TORI_BUILD = '2026-12-30.0230';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -9690,6 +9690,9 @@ TM_SP.push({ i: TM_SP.length, n: '오로라', ty: 'light', sh: 'bird', c1: '#9bf
   hp: 62, atk: 26, def: 24, spd: 22, legend: true });
 TM_SP.push({ i: TM_SP.length, n: '타이달', ty: 'water', sh: 'dino', c1: '#03045e', c2: '#00b4d8', hab: 's', rar: 5, st: 2, ci: TM_CHAINS.length + 1, last: true, sig: '대해일 파도춤', tr: TM_TRAITS[1], mood: '넓은 바다 깊은 곳을 지키는 전설의 토리몬이에요',
   hp: 66, atk: 25, def: 26, spd: 18, legend: true });
+// 특별 토리몬: 찌릿토 (동그란 귀 + 번개 꼬리 다람쥐)
+TM_SP.push({ i: TM_SP.length, n: '찌릿토', ty: 'elec', sh: 'squirrel', c1: '#ffcf56', c2: '#fff4c2', hab: 'vbm', rar: 4, st: 1, ci: TM_CHAINS.length + 2, last: true, sig: '번개꼬리 찌릿찌릿', tr: TM_TRAITS[0], mood: '번개 꼬리를 흔들며 온 마을을 신나게 뛰어다녀요',
+  hp: 44, atk: 21, def: 15, spd: 26, special: true });
 const TM_CATCH = [0, 0.8, 0.6, 0.42, 0.26, 0.1];
 const tmSpawnW = [0, 30, 18, 9, 4, 1];
 function tmDesc(sp) { return `${TM_HAB[sp.hab[0]]}에 살아요. ${sp.mood.endsWith('요') ? '성격은 ' + sp.mood : sp.mood}. 특기 '${sp.tr.n}': ${sp.tr.d}.`; }
@@ -9705,8 +9708,36 @@ if (typeof PROF_KEYS !== 'undefined' && !PROF_KEYS.includes('tori-mon')) PROF_KE
 const tmNewMon = (s, lv) => ({ s, lv, xp: 0, acc: '' });
 const tmCaught = () => Object.values(TM.dex).filter(v => v === 2).length;
 function tmStats(m) { const sp = TM_SP[m.s], L = m.lv; return { max: Math.round(sp.hp + L * 3.2), atk: Math.round(sp.atk + L * 2), def: Math.round(sp.def + L * 1.8), spd: Math.round(sp.spd + L * 1.5) }; }
-function tmMoves(m) { const sp = TM_SP[m.s], t = TM_T[sp.ty], mv = [{ n: '몸통 콩', ty: 'normal', p: 25 }, { n: t.m[0], ty: sp.ty, p: 32 }];
-  if (m.lv >= 8 || sp.st > 0) mv.push({ n: sp.sig, ty: sp.ty, p: 46 + sp.st * 8, sig: 1 }); return mv; }
+// ----- 기술: 타입마다 6가지 + 보통 기술 6가지 -----
+// fx: multi(2~4번) drain(흡수) recoil(반동) stun(멈춤) dot(따끔 상처) defdown(상대 방어↓) atkup(힘↑) defup(방어↑) heal(회복) quick(먼저) crit(급소)
+const TM_MOVES = {
+  normal: [{ n: '몸통 콩', p: 25 }, { n: '할퀴기', p: 35, fx: 'crit' }, { n: '꼬리 흔들기', p: 0, fx: 'defdown' }, { n: '몸통 박치기', p: 60, fx: 'recoil' }, { n: '연속 콩콩', p: 14, fx: 'multi' }, { n: '쿨쿨 낮잠', p: 0, fx: 'heal' }],
+  fire: [{ n: '불씨 톡', p: 32 }, { n: '불꽃 연타', p: 16, fx: 'multi' }, { n: '뜨끈 힘내기', p: 0, fx: 'atkup' }, { n: '화르륵 돌진', p: 72, fx: 'recoil' }, { n: '불덩이 펑', p: 55, fx: 'dot', c: 0.3 }, { n: '모닥불 쉼', p: 0, fx: 'heal' }],
+  water: [{ n: '물총 찍', p: 32 }, { n: '거품 방울', p: 42, fx: 'defdown', c: 0.3 }, { n: '물대포', p: 70, acc: 0.85 }, { n: '촉촉 회복', p: 0, fx: 'heal' }, { n: '물수제비', p: 16, fx: 'multi' }, { n: '소용돌이', p: 48, fx: 'stun', c: 0.2 }],
+  grass: [{ n: '잎사귀 날리기', p: 32 }, { n: '쪽쪽 흡수', p: 42, fx: 'drain' }, { n: '씨앗 따다닥', p: 16, fx: 'multi' }, { n: '꽃향기 쉼', p: 0, fx: 'heal' }, { n: '덩굴 묶기', p: 44, fx: 'stun', c: 0.25 }, { n: '햇살 빔', p: 78, acc: 0.8 }],
+  elec: [{ n: '찌릿 전기', p: 32 }, { n: '전광석화', p: 36, fx: 'quick' }, { n: '감전 찌릿', p: 46, fx: 'stun', c: 0.3 }, { n: '번개 꽝', p: 78, acc: 0.8 }, { n: '찌릿 충전', p: 0, fx: 'atkup' }, { n: '스파크 연타', p: 16, fx: 'multi' }],
+  rock: [{ n: '돌멩이 던지기', p: 32 }, { n: '단단해지기', p: 0, fx: 'defup' }, { n: '바위 떨구기', p: 64, acc: 0.85 }, { n: '모래 뿌리기', p: 0, fx: 'defdown' }, { n: '바위 박치기', p: 74, fx: 'recoil' }, { n: '자갈 연타', p: 16, fx: 'multi' }],
+  ice: [{ n: '눈뭉치', p: 32 }, { n: '얼음 숨결', p: 46, fx: 'stun', c: 0.25 }, { n: '고드름 연타', p: 16, fx: 'multi' }, { n: '눈보라', p: 74, acc: 0.8 }, { n: '서리 갑옷', p: 0, fx: 'defup' }, { n: '얼음 쨍', p: 36, fx: 'quick' }],
+  wind: [{ n: '산들바람', p: 32 }, { n: '회오리 감기', p: 44, fx: 'defdown', c: 0.35 }, { n: '바람 칼날', p: 52, fx: 'crit' }, { n: '날개 치기', p: 36, fx: 'quick' }, { n: '돌풍', p: 72, acc: 0.85 }, { n: '깃털 쉼', p: 0, fx: 'heal' }],
+  light: [{ n: '반짝 빛', p: 32 }, { n: '별빛 쏟아짐', p: 16, fx: 'multi' }, { n: '달빛 쉼', p: 0, fx: 'heal' }, { n: '눈부심', p: 42, fx: 'stun', c: 0.25 }, { n: '무지개 빔', p: 72, acc: 0.85 }, { n: '빛의 축복', p: 0, fx: 'atkup' }],
+};
+const TM_LEARN_LV = [1, 5, 10, 16, 22, 30];
+function tmLearnset(sp) {
+  const L = TM_MOVES[sp.ty], h = (sp.ci * 2654435761 + 977) >>> 0, idx = [1, 2, 3, 4, 5];
+  for (let k = 4; k > 0; k--) { const r = (h >>> (k * 3)) % (k + 1); [idx[k], idx[r]] = [idx[r], idx[k]]; }
+  const out = [[1, { ...TM_MOVES.normal[0], ty: 'normal' }], [1, { ...L[0], ty: sp.ty }]];
+  idx.forEach((ii, k) => out.push([TM_LEARN_LV[k + 1], { ...L[ii], ty: sp.ty }]));
+  out.push([9, { ...TM_MOVES.normal[1 + (sp.ci % 5)], ty: 'normal' }]);
+  out.push([sp.st > 0 ? 1 : 8, { n: sp.sig, ty: sp.ty, p: 46 + sp.st * 8, sig: 1 }]);
+  return out.sort((a, b) => a[0] - b[0]);
+}
+function tmMoves(m) { const all = tmLearnset(TM_SP[m.s]).filter(([lv]) => lv <= m.lv).map(x => x[1]);
+  const sig = all.find(x => x.sig), rest = all.filter(x => !x.sig), pw = x => x.p * (x.fx === 'multi' ? 2.8 : 1) * (x.acc || 1);
+  const atk = rest.filter(x => x.p).sort((a, b) => pw(b) - pw(a)).slice(0, 2), pick = [...atk], last = [...rest].reverse().find(x => !pick.includes(x)); if (last) pick.push(last);
+  const out = rest.filter(x => pick.includes(x)); return sig ? [...out, sig] : out; }
+function tmMoveInfo(mv) { const f = mv.fx, c = mv.c ? ` ${Math.round(mv.c * 100)}%` : '';
+  const d = { multi: '2~4번 공격', drain: '때리고 회복', recoil: '세지만 나도 아파요', stun: `멈추게 해요${c}`, dot: `따끔 상처${c}`, defdown: mv.p ? `상대 방어↓${c}` : '상대 방어↓', atkup: '내 힘↑', defup: '내 방어↑', heal: '체력 회복', quick: '항상 먼저', crit: '급소 잘 맞아요' }[f] || '';
+  return [mv.p ? '힘 ' + mv.p : '', d, mv.acc ? `명중 ${Math.round(mv.acc * 100)}%` : ''].filter(Boolean).join(' · '); }
 const tmNeed = lv => lv * 12 + 10;
 function tmEff(aty, dty) { if (aty === 'normal') return 1; if (TM_T[aty].s.includes(dty)) return 2; if (TM_T[dty].s.includes(aty)) return 0.5; return 1; }
 // ----- 악세서리 -----
@@ -9763,6 +9794,9 @@ function drawMon(g, si, x, y, s, o) {
   if(!['cloud','star','blob','crab'].includes(sh))pair(side=>oval(.44,.89+(o.moving?.08*side*Math.sin(t*9):0),.29,.18,sh==='bird'?'#ffb54a':sp.c2,-.2,true));
   // 몸 뒤 (꼬리, 날개)
   if (sh === 'cat' || sh === 'mouse') { g.save(); g.rotate(Math.sin(t * 3) * 0.15); P([[R * 0.6, R * 0.3], [R * 1.6, -R * 0.5], [R * 1.3, R * 0.6]], sh === 'fox' ? c1 : c2); g.restore(); }
+  if (sh === 'squirrel') { g.save(); g.translate(R * 0.55, R * 0.25); g.rotate(-0.25 + Math.sin(t * 5) * 0.12);
+    const zz = [[0, 0], [R * 0.9, -R * 0.35], [R * 0.55, -R * 0.75], [R * 1.35, -R * 1.25], [R * 0.95, -R * 1.55], [R * 1.75, -R * 2.2], [R * 0.55, -R * 1.65], [R * 0.95, -R * 1.35], [R * 0.15, -R * 0.95], [R * 0.45, -R * 0.6], [-R * 0.2, -R * 0.25]];
+    const tg = g.createLinearGradient(0, 0, R * 1.5, -R * 2.2); tg.addColorStop(0, '#ffb703'); tg.addColorStop(0.6, '#ffe066'); tg.addColorStop(1, '#fff7c2'); g.shadowColor = '#7ae7ff'; g.shadowBlur = 8 + Math.sin(t * 8) * 4; P(zz, tg); g.shadowBlur = 0; P([[R * 0.95, -R * 1.55], [R * 1.75, -R * 2.2], [R * 1.05, -R * 1.75]], '#7ae7ff'); g.restore(); }
   if (sh === 'bird' || (sh === 'bug' && sp.st > 0)) for (const d of [-1, 1]) { g.save(); g.translate(d * R * 0.7, -R * 0.1); g.rotate(d * (0.5 + Math.sin(t * (sh === 'bug' ? 14 : 6)) * 0.3)); E(d * R * 0.4, 0, R * 0.55, R * 0.3, sh === 'bug' ? 'rgba(255,255,255,0.75)' : c2); g.restore(); }
   if (sh === 'dino') { P([[R * 0.5, R * 0.4], [R * 1.7, R * 0.2], [R * 0.6, -R * 0.1]], c1); for (let k = 0; k < 3 + sp.st; k++) P([[-R * 0.5 + k * R * 0.35, -R * 0.85], [-R * 0.35 + k * R * 0.35, -R * 1.25], [-R * 0.2 + k * R * 0.35, -R * 0.85]], c2); }
   if (sh === 'turtle') E(0, -R * 0.1, R * 1.1, R * 0.85, c2);
@@ -9789,6 +9823,7 @@ function drawMon(g, si, x, y, s, o) {
     }
   });
   if (sh === 'bear' || sh === 'mouse') for (const d of [-1, 1]) { E(d * R * (sh==='mouse'?.84:.65), -R * 0.75, R * (sh === 'mouse' ? 0.42 : 0.3), R * (sh === 'mouse' ? 0.42 : 0.3), c1); E(d * R * (sh==='mouse'?.84:.65), -R * 0.75, R * 0.15, R * 0.15, c2, false); }
+  if (sh === 'squirrel') for (const d of [-1, 1]) { g.save(); g.translate(d * R * 0.6, -R * 0.82); g.rotate(d * (0.25 + Math.sin(t * 3 + d) * 0.06)); E(0, -R * 0.28, R * 0.34, R * 0.4, c1); E(0, -R * 0.28, R * 0.17, R * 0.22, '#9be7ff', false); E(0, -R * 0.62, R * 0.1, R * 0.12, '#fff', false); g.restore(); }
   if (sh === 'bunny') for (const d of [-1, 1]) { g.save(); g.translate(d * R * 0.4, -R * 0.8); g.rotate(d * (0.2 + Math.sin(t * 2) * 0.05)); E(0, -R * 0.55, R * 0.25, R * 0.65, c1); E(0, -R * 0.55, R * 0.11, R * 0.45, c2, false); g.restore(); }
   if (sh === 'bug') for (const d of [-1, 1]) { g.beginPath(); g.moveTo(d * R * 0.25, -R * 0.85); g.quadraticCurveTo(d * R * 0.6, -R * 1.5, d * R * 0.75, -R * 1.45); g.stroke(); E(d * R * 0.75, -R * 1.45, R * 0.12, R * 0.12, c2); }
   // 배
@@ -9856,14 +9891,23 @@ function tmHabNow(water) { if (scene === 'village') return 'v'; if (scene === 'b
 function tmPick(hab) {
   const [lo, hi] = TM_SCENE_LV[hab]; const lv = lo + Math.floor(Math.random() * (hi - lo + 1));
   const pool = TM_SP.filter(sp => sp.hab.includes(hab) && (sp.st === 0 || (sp.st === 1 && lv >= 9) || (sp.st === 2 && lv >= 15 && !sp.legend) || (sp.legend && sp.hab.includes(hab))));
-  const w = sp => sp.legend ? 0.4 : tmSpawnW[sp.rar] * (sp.st === 0 ? 1 : sp.st === 1 ? 0.35 : 0.12);
+  const pt = TM_PERIOD_TY[tmPeriod()], w = sp => (sp.legend ? 0.4 : tmSpawnW[sp.rar] * (sp.st === 0 ? 1 : sp.st === 1 ? 0.35 : 0.12)) * (pt.includes(sp.ty) ? 2.2 : 1);
   let r = Math.random() * pool.reduce((a, sp) => a + w(sp), 0); for (const sp of pool) { r -= w(sp); if (r <= 0) return { s: sp.i, lv: sp.legend ? 25 : lv }; } return { s: pool[0].i, lv };
 }
 let tmWild = { sc: null, list: [] };
+// ----- 시간에 따라 바뀌는 나오는 자리: 15분마다 새 자리, 아침·낮·저녁·밤마다 잘 나오는 타입도 달라요 -----
+function tmPeriod(d = new Date()) { const h = d.getHours(); return h >= 5 && h < 11 ? 'morn' : h < 17 && h >= 11 ? 'day' : h >= 17 && h < 20 ? 'eve' : 'night'; }
+const TM_PERIOD_TY = { morn: ['grass', 'water', 'wind'], day: ['fire', 'elec', 'rock'], eve: ['fire', 'wind', 'light'], night: ['light', 'ice', 'elec'] };
+const TM_PERIOD_NAME = { morn: '아침', day: '낮', eve: '저녁', night: '밤' };
+function tmSlot(d = new Date()) { return d.getFullYear() * 400000 + (d.getMonth() * 31 + d.getDate()) * 100 + d.getHours() * 4 + Math.floor(d.getMinutes() / 15); }
+function tmSpots(M) { let sd = 0; const key = tmSlot() + '|' + scene; for (const ch of key) sd = (sd * 31 + ch.charCodeAt(0)) >>> 0; sd = sd % 2147483646 + 1;
+  const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, out = [];
+  for (let k = 0; k < 3; k++) out.push({ x: 120 + R() * (M.w - 240), y: 160 + R() * (M.h - 280), r: 160 + R() * 140 }); return out; }
 function tmSpawnOne(water) {
   const M = tmSceneSize(); if (!M) return null; const bl = sceneBlocked(); const sb = typeof seaBoat !== 'undefined' ? seaBoat : null;
   for (let k = 0; k < 60; k++) {
-    const x = 80 + Math.random() * (M.w - 160), y = 120 + Math.random() * (M.h - 200);
+    const sp0 = k < 45 ? tmSpots(M)[Math.floor(Math.random() * 3)] : null, a = Math.random() * Math.PI * 2, rr = sp0 ? Math.sqrt(Math.random()) * sp0.r : 0;
+    const x = sp0 ? Math.min(M.w - 80, Math.max(80, sp0.x + Math.cos(a) * rr)) : 80 + Math.random() * (M.w - 160), y = sp0 ? Math.min(M.h - 80, Math.max(120, sp0.y + Math.sin(a) * rr * 0.7)) : 120 + Math.random() * (M.h - 200);
     if (scene === 'sea') { seaBoat = water; const bad = blockedInSea(x, y) || (!water && !onIsland(x, y, -40)); seaBoat = sb; if (bad) continue; }
     else if (bl && bl(x, y)) continue;
     if (Math.hypot(x - tori.x, y - tori.y) < 260) continue;
@@ -9873,7 +9917,10 @@ function tmSpawnOne(water) {
   return null;
 }
 function tmWildTick(dt) {
-  if (tmWild.sc !== scene) { tmWild = { sc: scene, list: [] }; if (tmSceneSize()) { const n = scene === 'village' ? 9 : scene === 'sea' ? 10 : 6; for (let k = 0; k < n; k++) { const w = tmSpawnOne(scene === 'sea' ? k < 7 : false); if (w) tmWild.list.push(w); } } }
+  const slot = tmSlot();
+  if (tmWild.sc === scene && tmWild.slot !== slot) { const per = tmPeriod(), np = per !== tmWild.per; tmWild.slot = slot; tmWild.per = per;
+    tmWild.list.forEach((w, k) => { if (!w.gone) { w.gone = 0.5 + k * 0.4; w.poof = 0.5; } }); if (typeof toast === 'function') toast(np ? `🕒 ${TM_PERIOD_NAME[per]}이 됐어요! 토리몬들이 새로운 곳으로 옮겨 갔어요.` : '🕒 시간이 흘러 토리몬들이 다른 곳으로 옮겨 갔어요!'); }
+  if (tmWild.sc !== scene) { tmWild = { sc: scene, list: [], slot, per: tmPeriod() }; if (tmSceneSize()) { const n = scene === 'village' ? 9 : scene === 'sea' ? 10 : 6; for (let k = 0; k < n; k++) { const w = tmSpawnOne(scene === 'sea' ? k < 7 : false); if (w) tmWild.list.push(w); } } }
   const M = tmSceneSize(); if (!M) return;
   for (const w of tmWild.list) {
     if (w.gone) { w.gone -= dt; if (w.gone <= 0) { const n = tmSpawnOne(w.water); if (n) Object.assign(w, n, { gone: 0 }); else w.gone = 5; } continue; }
@@ -9914,26 +9961,26 @@ tmB.innerHTML = '<div class="panel" style="max-width:640px;width:min(640px,96vw)
 document.body.appendChild(tmB);
 const tmCv = document.getElementById('tmCv'), tmG = tmCv.getContext('2d');
 let B = null;
-function tmFighter(m) { const st = tmStats(m); return { m, sp: TM_SP[m.s], lv: m.lv, hp: st.max, ...st, guts: 0 }; }
+function tmFighter(m) { const st = tmStats(m); return { m, sp: TM_SP[m.s], lv: m.lv, hp: st.max, ...st, guts: 0, atkM: 1, defM: 1, dot: 0, stun: 0 }; }
 function tmStartBattle(kind, foes, src) {
   if (!TM.party.length) { toast('🔴 먼저 캡슐 버튼에서 첫 토리몬을 골라요!'); openCap(); return; }
   B = { kind, src, foes: foes.map(tmFighter), fi: 0, mine: TM.party.map(tmFighter), mi: Math.max(0, TM.party.indexOf(tmComp())), q: [], busy: false, t: 0, fx: [], parts: [], pop: [], ring: [], shake: 0, flash: 0, anim: null, cap: null, over: false, foeName: kind === 'pvp' ? src.name : kind === 'trainer' ? src.name : '' };
   const f = B.foes[0];
   if (kind === 'wild') { if (!TM.dex[f.m.s]) TM.dex[f.m.s] = 1; tmSave(); }
-  openUI('tmBattle'); startMusic && startMusic();
+  openUI('tmBattle'); startMusic && startMusic(); setTimeout(() => tmSnd('start'), 60);
   tmSay(kind === 'wild' ? `앗! 야생 ${f.sp.n}${TM.dex[f.m.s] === 2 ? '' : ' (처음 보는 토리몬!)'}이(가) 나타났다!` : `${B.foeName}이(가) 대전을 신청했다! ${B.foes.map(x => x.sp.n).join(', ')}`);
   tmSay(`가랏, ${B.mine[B.mi].sp.n}!`, () => tmMenu());
   cancelAnimationFrame(tmB.raf); const loop = () => { if (!B || !tmB.classList.contains('show')) return; B.t += 1 / 60; tmDraw(); tmB.raf = requestAnimationFrame(loop); }; loop();
 }
-function tmSay(text, then) { B.q.push([text, then]); if (!B.busy) tmNext(); }
+function tmSay(text, then, snd) { B.q.push([text, then, snd]); if (!B.busy) tmNext(); }
 function tmNext() {
-  const it = B.q.shift(); if (!it) { B.busy = false; return; } B.busy = true; if (it[0]) document.getElementById('tmMsg').textContent = it[0]; document.getElementById('tmBtns').innerHTML = '';
+  const it = B.q.shift(); if (!it) { B.busy = false; return; } B.busy = true; if (it[0]) document.getElementById('tmMsg').textContent = it[0]; if (it[2]) tmSnd(it[2]); document.getElementById('tmBtns').innerHTML = '';
   setTimeout(() => { if (!B) return; if (it[1]) { B.busy = false; it[1](); if (B && B.q.length && !B.busy) tmNext(); } else tmNext(); }, it[0] ? 950 : 30);
 }
 function tmBtn(label, fn, sub) { const b = document.createElement('button'); b.className = 'btn' + (sub ? '' : ' main'); b.style.cssText = 'padding:10px 6px;font-size:15px'; b.innerHTML = label; b.onclick = () => { if (B && !B.busy) fn(); }; document.getElementById('tmBtns').appendChild(b); }
 function tmMenu() {
   if (!B || B.over) return; const me = B.mine[B.mi]; document.getElementById('tmMsg').textContent = `${me.sp.n}은(는) 무엇을 할까?`; document.getElementById('tmBtns').innerHTML = '';
-  for (const mv of tmMoves(me.m)) { const ef = tmEff(mv.ty, B.foes[B.fi].sp.ty); tmBtn(`${mv.ty === 'normal' ? '👊' : TM_T[mv.ty].e} ${mv.n}<br><span style="font-size:11px;font-weight:normal">힘 ${mv.p}${ef > 1 ? ' · 💥잘 먹혀요' : ef < 1 ? ' · 💤잘 안 먹혀요' : ''}</span>`, () => tmTurn(mv)); }
+  for (const mv of tmMoves(me.m)) { const ef = tmEff(mv.ty, B.foes[B.fi].sp.ty); tmBtn(`${mv.sig ? '🌟' : mv.ty === 'normal' ? '👊' : TM_T[mv.ty].e} ${mv.n}<br><span style="font-size:11px;font-weight:normal">${tmMoveInfo(mv)}${mv.p && ef > 1 ? ' · 💥잘 먹혀요' : mv.p && ef < 1 ? ' · 💤잘 안 먹혀요' : ''}</span>`, () => tmTurn(mv)); }
   if (B.kind === 'wild') tmBtn(`🔴 캡슐 던지기 (${TM.caps}개)`, () => tmThrow(), true);
   if (B.mine.filter(f => f.hp > 0).length > 1) tmBtn('🔄 토리몬 바꾸기', () => tmSwitchMenu(), true);
   tmBtn(B.kind === 'wild' ? '🏃 도망가기' : '🏳️ 그만하기', () => { tmSay('무사히 빠져나왔다!', () => tmEnd(false, true)); }, true);
@@ -9943,58 +9990,151 @@ function tmSwitchMenu(forced) {
   B.mine.forEach((f, i) => { if (i === B.mi || f.hp <= 0) return; tmBtn(`${TM_T[f.sp.ty].e} ${f.sp.n} Lv${f.lv}<br><span style="font-size:11px;font-weight:normal">HP ${f.hp}/${f.max}</span>`, () => { B.mi = i; tmSay(`가랏, ${f.sp.n}!`, () => forced ? tmMenu() : tmFoeAct(() => tmMenu())); }); });
   if (!forced) tmBtn('↩️ 돌아가기', () => tmMenu(), true);
 }
-function tmDamage(a, d, mv) {
-  const ef = tmEff(mv.ty, d.sp.ty); let p = mv.p * (a.sp.tr.k === 'power' ? 1.2 : 1);
-  let dmg = ((2 * a.lv / 5 + 2) * p * a.atk / Math.max(1, d.def)) / 22 + 2; dmg *= ef * (0.85 + Math.random() * 0.15) * (mv.ty === a.sp.ty ? 1.2 : 1);
-  let crit = a.sp.tr.k === 'crit' && Math.random() < 0.25; if (crit) dmg *= 2; if (d.sp.tr.k === 'tough') dmg *= 0.8;
-  return { dmg: Math.max(1, Math.round(dmg)), ef, crit, miss: d.sp.tr.k === 'dodge' && Math.random() < 0.15 };
+function tmDamage(a, d, mv, scale = 1) {
+  const ef = tmEff(mv.ty, d.sp.ty); let p = mv.p * scale * (a.sp.tr.k === 'power' ? 1.2 : 1);
+  let dmg = ((2 * a.lv / 5 + 2) * p * a.atk * a.atkM / Math.max(1, d.def * d.defM)) / 22 + 2; dmg *= ef * (0.85 + Math.random() * 0.15) * (mv.ty === a.sp.ty ? 1.2 : 1);
+  let crit = (a.sp.tr.k === 'crit' && Math.random() < 0.25) || (mv.fx === 'crit' && Math.random() < 0.3); if (crit) dmg *= 2; if (d.sp.tr.k === 'tough') dmg *= 0.8;
+  return { dmg: Math.max(1, Math.round(dmg)), ef, crit, miss: (d.sp.tr.k === 'dodge' && Math.random() < 0.15) || (mv.acc && Math.random() > mv.acc) };
 }
+const tmWho = (who) => who === 'me' ? '' : (B.kind === 'wild' ? '야생 ' : '상대 ');
 function tmHit(a, d, mv, who, done) {
-  tmSay(`${who === 'me' ? '' : (B.kind === 'wild' ? '야생 ' : '상대 ')}${a.sp.n}의 ${mv.n}!`, () => {
-    const r = tmDamage(a, d, mv), tgt = who === 'me' ? 'foe' : 'me';
-    B.busy = true; B.anim = { who, ty: mv.ty, sig: !!mv.sig, t: 0, v: Math.floor(Math.random() * 5) }; tmSfx('go', mv.ty);
+  const tgt = who === 'me' ? 'foe' : 'me';
+  if (a.stun) { a.stun = 0; B.pop.push({ who, txt: '꼼짝!', c: '#ffd60a', t: 0 }); tmSnd('stun'); tmSay(`${tmWho(who)}${a.sp.n}은(는) 몸이 굳어서 움직일 수 없다!`, done); return; }
+  tmSay(`${tmWho(who)}${a.sp.n}의 ${mv.n}!`, () => {
+    const self = !mv.p, v = Math.floor(Math.random() * 5);
+    B.busy = true; B.anim = { who, ty: mv.ty, sig: !!mv.sig, t: 0, v, self, fx: mv.fx }; tmSnd('cast', mv.ty, v, mv.sig);
     setTimeout(() => { if (!B) return; B.busy = false; B.anim = null;
-      if (r.miss) { B.pop.push({ who: tgt, txt: '쏙!', c: '#adb5bd', t: 0 }); B.dodge = { who: tgt, t: 0 }; tmSay(`${d.sp.n}이(가) 요리조리 피했다!`, done); return; }
-      d.hp -= r.dmg; if (d.hp <= 0 && d.sp.tr.k === 'guts' && !d.guts) { d.guts = 1; d.hp = 1; tmSay(`${d.sp.n}이(가) 끈기로 버텼다!`); }
-      d.hp = Math.max(0, d.hp); B.fx.push({ who: tgt, t: 0, ty: mv.ty });
+      if (self) { // 나에게 쓰는 기술
+        B.ring.push({ who, t: 0, c: mv.ty === 'normal' ? '#fff' : TM_T[mv.ty].c }); tmBurst(who, mv.ty, 14);
+        if (mv.fx === 'heal') { const h = Math.min(a.max - a.hp, Math.round(a.max * 0.35)); a.hp += h; B.pop.push({ who, txt: '+' + h, c: '#57cc99', t: 0, big: true }); tmSnd('heal'); tmSay(h ? `${a.sp.n}의 체력이 ${h} 회복됐다!` : `${a.sp.n}은(는) 이미 쌩쌩해!`); }
+        else if (mv.fx === 'atkup') { a.atkM = Math.min(2, a.atkM * 1.3); B.pop.push({ who, txt: '힘↑', c: '#ff7b54', t: 0, big: true }); tmSnd('up'); tmSay(`${a.sp.n}의 힘이 쑥 올랐다!`); }
+        else if (mv.fx === 'defup') { a.defM = Math.min(2, a.defM * 1.3); B.pop.push({ who, txt: '방어↑', c: '#4cc9f0', t: 0, big: true }); tmSnd('up'); tmSay(`${a.sp.n}이(가) 단단해졌다!`); }
+        else if (mv.fx === 'defdown') { d.defM = Math.max(0.5, d.defM * 0.75); B.pop.push({ who: tgt, txt: '방어↓', c: '#adb5bd', t: 0, big: true }); tmSnd('down'); tmSay(`${d.sp.n}의 방어가 뚝 떨어졌다!`); }
+        tmSay('', done); return; }
+      const hits = mv.fx === 'multi' ? 2 + Math.floor(Math.random() * 3) : 1; let total = 0, r = null, k = 0;
+      for (; k < hits && d.hp > 0; k++) { r = tmDamage(a, d, mv); if (r.miss) break; d.hp -= r.dmg; total += r.dmg;
+        if (d.hp <= 0 && d.sp.tr.k === 'guts' && !d.guts) { d.guts = 1; d.hp = 1; tmSay(`${d.sp.n}이(가) 끈기로 버텼다!`); }
+        d.hp = Math.max(0, d.hp); B.pop.push({ who: tgt, txt: '-' + r.dmg, c: r.ef > 1 ? '#ff4d4d' : r.ef < 1 ? '#ced4da' : '#ffffff', big: r.crit || r.ef > 1 || mv.sig, t: -k * 0.22, dy: -k * 6 }); tmSnd(k ? 'hit' : (r.crit || mv.sig ? 'big' : 'hit'), mv.ty, k); }
+      if (!total) { B.pop.push({ who: tgt, txt: mv.acc ? '빗나감!' : '쏙!', c: '#adb5bd', t: 0 }); B.dodge = { who: tgt, t: 0 }; tmSnd('miss'); tmSay(mv.acc && !(d.sp.tr.k === 'dodge') ? `${a.sp.n}의 공격이 빗나갔다!` : `${d.sp.n}이(가) 요리조리 피했다!`, done); return; }
+      B.fx.push({ who: tgt, t: 0, ty: mv.ty });
       const big = r.crit || r.ef > 1 || mv.sig; tmBurst(tgt, mv.ty, big ? 36 : 20); B.shake = big ? 18 : 9; B.flash = r.crit || mv.sig ? 0.9 : r.ef > 1 ? 0.5 : 0; B.ring.push({ who: tgt, t: 0, c: mv.ty === 'normal' ? '#fff' : TM_T[mv.ty].c });
-      B.pop.push({ who: tgt, txt: '-' + r.dmg, c: r.ef > 1 ? '#ff4d4d' : r.ef < 1 ? '#ced4da' : '#ffffff', big, t: 0 });
       if (r.crit) B.pop.push({ who: tgt, txt: '급소!', c: '#ffd60a', t: -0.15, dy: -34 }); else if (r.ef > 1) B.pop.push({ who: tgt, txt: '효과 굉장!', c: '#ffd60a', t: -0.15, dy: -34 }); else if (r.ef < 1) B.pop.push({ who: tgt, txt: '별로…', c: '#ced4da', t: -0.15, dy: -34 });
-      tmSfx(big ? 'boom' : 'hit', mv.ty);
+      if (r.ef > 1) setTimeout(() => tmSnd('super'), 140); else if (r.ef < 1) tmSnd('weak');
+      if (hits > 1) tmSay(`${k}번 맞았다! (모두 ${total})`);
       if (r.crit) tmSay('급소에 맞았다! 두 배로 아파!'); if (r.ef > 1) tmSay('아주 잘 먹혔다! 💥'); else if (r.ef < 1) tmSay('별로 안 아파 보여…');
+      if (mv.fx === 'drain' && a.hp > 0) { const h = Math.min(a.max - a.hp, Math.max(1, Math.round(total / 2))); if (h) { a.hp += h; B.pop.push({ who, txt: '+' + h, c: '#57cc99', t: -0.3 }); tmSnd('heal'); tmSay(`${a.sp.n}이(가) 기운을 쪽쪽 빨아들였다! (+${h})`); } }
+      if (mv.fx === 'recoil') { const h = Math.max(1, Math.round(total / 4)); a.hp = Math.max(a.hp > 1 ? 1 : 0, a.hp - h); B.pop.push({ who, txt: '-' + h, c: '#ffadad', t: -0.35 }); tmSay(`${a.sp.n}도 반동으로 아프다! (-${h})`); }
+      if (d.hp > 0 && mv.fx === 'stun' && Math.random() < (mv.c || 0.3)) { d.stun = 1; tmSnd('stun'); tmSay(`${d.sp.n}의 몸이 굳었다! 다음 차례엔 못 움직여요.`); }
+      if (d.hp > 0 && mv.fx === 'dot' && Math.random() < (mv.c || 0.3) && !d.dot) { d.dot = 3; tmSnd('dot'); tmSay(`${d.sp.n}이(가) 따끔한 상처를 입었다! 🔥`); }
+      if (d.hp > 0 && mv.fx === 'defdown' && Math.random() < (mv.c || 1)) { d.defM = Math.max(0.5, d.defM * 0.8); B.pop.push({ who: tgt, txt: '방어↓', c: '#adb5bd', t: -0.4, dy: -60 }); tmSay(`${d.sp.n}의 방어가 떨어졌다!`); }
       if (d.sp.tr.k === 'thorn' && d.hp > 0) { const th = Math.max(1, Math.round(a.max * 0.06)); a.hp = Math.max(0, a.hp - th); B.pop.push({ who, txt: '-' + th, c: '#9ef01a', t: -0.4 }); tmSay(`${d.sp.n}의 가시에 ${a.sp.n}도 따끔!`); }
-      if (d.hp <= 0) tmSfx('faint');
+      if (d.hp <= 0) setTimeout(() => tmSnd('faint'), 300);
       tmSay('', done);
     }, 720);
   });
 }
-function tmSfx(k, ty) { try { const ac = music.ac; if (!ac) return; const t0 = ac.currentTime + 0.01;
-  if (k === 'go') { const base = { fire: 64, water: 72, grass: 69, elec: 81, rock: 52, ice: 84, wind: 76, light: 88, normal: 60 }[ty] || 60; pluck(base, t0, 0.08); pluck(base + 5, t0 + 0.08, 0.08); pluck(base + 12, t0 + 0.18, 0.12); }
-  else if (k === 'hit' || k === 'boom') { bassNote(k === 'boom' ? 31 : 38, t0); if (typeof shaker === 'function') { shaker(t0); shaker(t0 + 0.05); if (k === 'boom') shaker(t0 + 0.11); } }
-  else if (k === 'faint') { pluck(67, t0, 0.15); pluck(62, t0 + 0.16, 0.15); pluck(55, t0 + 0.32, 0.3); } } catch (e) {} }
+// ----- 대전 효과음 (음악과 따로, 맑게) -----
+function tmBus() { if (!music.ac) return null; if (!music.sfx) { const g = music.ac.createGain(); g.connect(music.ac.destination); music.sfx = g; } music.sfx.gain.value = music.on ? 0.5 : 0; return music.on ? music.sfx : null; }
+function sTone(t, f0, f1, dur, type = 'sine', vol = 0.3, att = 0.005) { const ac = music.ac, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(music.sfx); o.start(t); o.stop(t + dur + 0.02); }
+function sNoise(t, dur, ft, f0, f1, vol = 0.3, q = 1, att = 0.01) { const ac = music.ac, n = ac.createBufferSource(); n.buffer = music.noise; n.loop = true; const f = ac.createBiquadFilter(); f.type = ft; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur); const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  n.connect(f); f.connect(g); g.connect(music.sfx); n.start(t, Math.random() * music.noise.duration * 0.8); n.stop(t + dur + 0.02); }
+const TM_SND_CAST = {
+  normal: [t => { sNoise(t, 0.18, 'bandpass', 900, 300, 0.35, 1.5); }, t => { for (let k = 0; k < 3; k++) sNoise(t + k * 0.07, 0.06, 'highpass', 3000, 2000, 0.25); }, t => { sTone(t, 300, 600, 0.15, 'triangle', 0.15); sTone(t + 0.15, 300, 600, 0.15, 'triangle', 0.15); }, t => { sNoise(t, 0.4, 'lowpass', 300, 1500, 0.4); }, t => { for (let k = 0; k < 4; k++) sTone(t + k * 0.09, 220, 110, 0.08, 'square', 0.1); }],
+  fire: [t => { sNoise(t, 0.45, 'bandpass', 400, 2200, 0.45, 0.8); for (let k = 0; k < 5; k++) sNoise(t + 0.05 + Math.random() * 0.4, 0.03, 'highpass', 4000, 3000, 0.2); },
+    t => { sNoise(t, 0.7, 'lowpass', 600, 2500, 0.5, 0.5, 0.08); },
+    t => { sNoise(t, 0.6, 'lowpass', 150, 900, 0.55, 1, 0.05); sTone(t, 60, 120, 0.5, 'sawtooth', 0.12, 0.05); },
+    t => { for (let k = 0; k < 3; k++) sTone(t + k * 0.14, 1400, 250, 0.3, 'sine', 0.16); },
+    t => { sNoise(t, 0.55, 'bandpass', 800, 800, 0.4, 3); for (let k = 0; k < 6; k++) sNoise(t + k * 0.08, 0.05, 'highpass', 3000, 3000, 0.15); }],
+  water: [t => { for (let k = 0; k < 6; k++) sTone(t + k * 0.06, 500 + Math.random() * 300, 1400, 0.07, 'sine', 0.18); },
+    t => { sTone(t, 200, 900, 0.4, 'sine', 0.25); sNoise(t + 0.4, 0.15, 'highpass', 2000, 800, 0.3); },
+    t => { sNoise(t, 0.8, 'lowpass', 300, 2500, 0.55, 0.7, 0.2); },
+    t => { sNoise(t, 0.5, 'bandpass', 300, 3000, 0.45, 1.2, 0.05); },
+    t => { sNoise(t, 0.7, 'highpass', 4000, 6000, 0.25, 0.5, 0.15); for (let k = 0; k < 8; k++) sTone(t + 0.2 + k * 0.06, 1800, 1200, 0.03, 'sine', 0.08); }],
+  grass: [t => { sNoise(t, 0.4, 'highpass', 3000, 6000, 0.3, 0.7, 0.05); },
+    t => { sNoise(t, 0.12, 'bandpass', 600, 4000, 0.4, 2); sNoise(t + 0.2, 0.12, 'bandpass', 600, 4000, 0.4, 2); },
+    t => { for (let k = 0; k < 6; k++) sTone(t + k * 0.08, 900 + k * 120, 1400 + k * 150, 0.1, 'sine', 0.1); },
+    t => { for (let k = 0; k < 6; k++) sNoise(t + k * 0.06, 0.04, 'bandpass', 2500, 2500, 0.3, 4); },
+    t => { sTone(t, 120, 400, 0.35, 'triangle', 0.25); sNoise(t + 0.2, 0.2, 'lowpass', 800, 300, 0.35); }],
+  elec: [t => { sNoise(t + 0.3, 0.3, 'lowpass', 4000, 200, 0.6); sTone(t + 0.3, 1200, 80, 0.25, 'sawtooth', 0.2); },
+    t => { const ac = music.ac, o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain(); o.type = 'square'; o.frequency.value = 300; l.frequency.value = 30; lg.gain.value = 200; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); o.connect(g); g.connect(music.sfx); o.start(t); l.start(t); o.stop(t + 0.52); l.stop(t + 0.52); },
+    t => { for (let k = 0; k < 8; k++) sTone(t + k * 0.04, 2000 + Math.random() * 2000, 400, 0.04, 'sawtooth', 0.09); },
+    t => { sTone(t, 100, 1600, 0.4, 'sawtooth', 0.14); sNoise(t + 0.35, 0.2, 'highpass', 2000, 500, 0.3); },
+    t => { for (let k = 0; k < 4; k++) sTone(t + k * 0.1, 1500, 300, 0.09, 'square', 0.1); sNoise(t + 0.4, 0.2, 'lowpass', 3000, 300, 0.4); }],
+  rock: [t => { for (let k = 0; k < 3; k++) { sTone(t + 0.25 + k * 0.09, 140, 45, 0.15, 'sine', 0.35); sNoise(t + 0.25 + k * 0.09, 0.08, 'lowpass', 800, 200, 0.3); } },
+    t => { sNoise(t, 0.6, 'lowpass', 120, 400, 0.6, 1, 0.1); sTone(t, 50, 70, 0.6, 'triangle', 0.25, 0.1); },
+    t => { for (let k = 0; k < 5; k++) sNoise(t + 0.1 + k * 0.05, 0.1, 'bandpass', 500, 200, 0.35, 2); },
+    t => { sNoise(t, 0.6, 'bandpass', 1200, 400, 0.35, 0.8, 0.1); },
+    t => { sNoise(t, 0.35, 'bandpass', 300, 1200, 0.3, 1); sTone(t + 0.3, 120, 40, 0.2, 'sine', 0.4); }],
+  ice: [t => { for (let k = 0; k < 5; k++) sTone(t + k * 0.06, 2400 + k * 300, 3500, 0.12, 'triangle', 0.1); },
+    t => { sTone(t, 1800, 2600, 0.5, 'sine', 0.15, 0.05); sTone(t, 2700, 3900, 0.5, 'sine', 0.08, 0.05); sNoise(t, 0.5, 'highpass', 5000, 7000, 0.15); },
+    t => { for (let k = 0; k < 7; k++) sTone(t + k * 0.05, 3000 - k * 150, 2000, 0.08, 'square', 0.05); sNoise(t + 0.35, 0.1, 'highpass', 3000, 1500, 0.35); },
+    t => { sNoise(t, 0.8, 'bandpass', 2000, 5000, 0.35, 0.6, 0.15); },
+    t => { for (let k = 0; k < 4; k++) sTone(t + 0.1 + k * 0.1, 2600, 900, 0.2, 'sine', 0.12); }],
+  wind: [t => { sNoise(t, 0.5, 'bandpass', 500, 2500, 0.4, 2, 0.1); },
+    t => { for (let k = 0; k < 3; k++) sNoise(t + k * 0.12, 0.12, 'bandpass', 3000, 1000, 0.35, 3); },
+    t => { sNoise(t, 0.7, 'bandpass', 300, 1800, 0.45, 4, 0.15); },
+    t => { sNoise(t, 0.6, 'highpass', 800, 3000, 0.4, 0.5, 0.05); },
+    t => { for (let k = 0; k < 5; k++) sNoise(t + k * 0.08, 0.1, 'bandpass', 1500 + k * 300, 3000, 0.2, 2); }],
+  light: [t => { [72, 76, 79, 84].forEach((m, k) => sTone(t + k * 0.06, 440 * 2 ** ((m - 69) / 12), 440 * 2 ** ((m - 69) / 12), 0.35, 'sine', 0.12)); },
+    t => { for (let k = 0; k < 6; k++) sTone(t + k * 0.07, 2000 + Math.random() * 1500, 2500, 0.15, 'triangle', 0.08); },
+    t => { sTone(t, 400, 1600, 0.6, 'sine', 0.15, 0.1); sTone(t, 600, 2400, 0.6, 'sine', 0.08, 0.1); },
+    t => { [84, 79, 76, 72, 76, 79].forEach((m, k) => sTone(t + k * 0.06, 440 * 2 ** ((m - 69) / 12), 440 * 2 ** ((m - 69) / 12), 0.15, 'triangle', 0.1)); },
+    t => { [60, 64, 67, 71, 74, 79].forEach((m, k) => sTone(t + k * 0.05, 440 * 2 ** ((m - 69) / 12), 440 * 2 ** ((m - 69) / 12), 0.4, 'sine', 0.08)); }],
+};
+function tmSnd(k, ty, v = 0, sig) { try { if (!tmBus()) return; const t = music.ac.currentTime + 0.01, nt = m => 440 * 2 ** ((m - 69) / 12);
+  if (k === 'cast') { const L = TM_SND_CAST[ty] || TM_SND_CAST.normal; L[v % 5](t); if (sig) { sTone(t, 200, 800, 0.5, 'sawtooth', 0.06, 0.1); sNoise(t, 0.5, 'bandpass', 400, 3000, 0.2, 2, 0.2); } }
+  else if (k === 'hit') { const d = v * 0.12; sTone(t + d, 180, 50, 0.16, 'sine', 0.5); sNoise(t + d, 0.08, 'lowpass', 2500, 400, 0.4); }
+  else if (k === 'big') { sTone(t, 120, 30, 0.4, 'sine', 0.6); sNoise(t, 0.45, 'lowpass', 4000, 150, 0.55); sTone(t, 900, 200, 0.15, 'square', 0.08); }
+  else if (k === 'super') { sTone(t, nt(84), nt(84), 0.12, 'square', 0.08); sTone(t + 0.1, nt(91), nt(91), 0.22, 'square', 0.08); }
+  else if (k === 'weak') { sTone(t, 150, 90, 0.15, 'triangle', 0.2); }
+  else if (k === 'miss') { sNoise(t, 0.25, 'bandpass', 2500, 600, 0.3, 2); }
+  else if (k === 'heal') { [72, 76, 79, 84].forEach((m, i) => sTone(t + i * 0.08, nt(m), nt(m), 0.3, 'sine', 0.13)); }
+  else if (k === 'up') { sTone(t, 300, 1200, 0.35, 'square', 0.07); sTone(t + 0.05, 450, 1800, 0.3, 'triangle', 0.08); }
+  else if (k === 'down') { sTone(t, 1200, 250, 0.4, 'square', 0.07); }
+  else if (k === 'stun') { for (let i = 0; i < 5; i++) sTone(t + i * 0.06, 900, 500, 0.05, 'sawtooth', 0.08); }
+  else if (k === 'dot') { sNoise(t, 0.3, 'highpass', 3000, 5000, 0.25); }
+  else if (k === 'faint') { sTone(t, nt(67), nt(55), 0.6, 'triangle', 0.18); sTone(t + 0.25, nt(60), nt(48), 0.6, 'triangle', 0.14); }
+  else if (k === 'start') { [60, 64, 67, 72].forEach((m, i) => sTone(t + i * 0.07, nt(m), nt(m), 0.18, 'square', 0.07)); sNoise(t, 0.4, 'highpass', 600, 4000, 0.18, 0.7, 0.2); }
+  else if (k === 'throw') { sNoise(t, 0.45, 'bandpass', 600, 2400, 0.3, 2, 0.05); }
+  else if (k === 'shake') { sTone(t, 500, 380, 0.08, 'triangle', 0.18); sTone(t + 0.12, 420, 330, 0.08, 'triangle', 0.15); }
+  else if (k === 'catch') { sTone(t, 1800, 1800, 0.05, 'square', 0.1); [72, 76, 79, 84, 88].forEach((m, i) => sTone(t + 0.12 + i * 0.1, nt(m), nt(m), 0.3, 'square', 0.07)); }
+  else if (k === 'escape') { sTone(t, 300, 1500, 0.12, 'sine', 0.2); sNoise(t + 0.1, 0.15, 'highpass', 3000, 1000, 0.3); }
+  else if (k === 'lvl') { [67, 72, 76, 79].forEach((m, i) => sTone(t + i * 0.09, nt(m), nt(m), 0.25, 'triangle', 0.13)); }
+  else if (k === 'learn') { [76, 79, 84].forEach((m, i) => sTone(t + i * 0.1, nt(m), nt(m), 0.3, 'sine', 0.13)); }
+  else if (k === 'evo') { sTone(t, 200, 1600, 1.2, 'sine', 0.12, 0.3); [72, 76, 79, 84, 88, 91].forEach((m, i) => sTone(t + 0.8 + i * 0.08, nt(m), nt(m), 0.4, 'triangle', 0.08)); }
+} catch (e) {} }
 const TM_POS = { foe: { x: 440, y: 150, c: 104, s: 2.4 }, me: { x: 160, y: 292, c: 236, s: 2.9 } };
 function tmBurst(who, ty, n) { const P = TM_POS[who], col = ty === 'normal' ? ['#fff', '#ffd166'] : [TM_T[ty].c, '#fff', TM_T[ty].c];
   for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, v = 90 + Math.random() * 260;
     B.parts.push({ x: P.x, y: P.c, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, g: ty === 'fire' || ty === 'light' || ty === 'wind' ? -60 : 420, life: 0.5 + Math.random() * 0.5, t: 0, r: 3 + Math.random() * 5, c: col[k % col.length], ty }); } }
-function tmFoeMove() { const f = B.foes[B.fi], me = B.mine[B.mi]; const mv = tmMoves(f.m).map(m => [m, m.p * tmEff(m.ty, me.sp.ty) * (0.7 + Math.random() * 0.6)]).sort((a, b) => b[1] - a[1])[0][0]; return mv; }
+function tmFoeMove() { const f = B.foes[B.fi], me = B.mine[B.mi];
+  const score = m => { const r = 0.7 + Math.random() * 0.6; if (!m.p) { if (m.fx === 'heal') return f.hp < f.max * 0.45 ? 90 * r : 2; if (m.fx === 'atkup') return f.atkM < 1.3 ? 28 * r : 3; if (m.fx === 'defup') return f.defM < 1.3 ? 24 * r : 3; if (m.fx === 'defdown') return me.defM > 0.8 ? 24 * r : 3; return 5; }
+    return m.p * tmEff(m.ty, me.sp.ty) * (m.acc || 1) * (m.fx === 'multi' ? 2.8 : 1) * r; };
+  return tmMoves(f.m).map(m => [m, score(m)]).sort((a, b) => b[1] - a[1])[0][0]; }
 function tmTurn(mv) {
-  const me = B.mine[B.mi], f = B.foes[B.fi]; document.getElementById('tmBtns').innerHTML = '';
-  const meFirst = me.sp.tr.k === 'first' || (f.sp.tr.k !== 'first' && me.spd >= f.spd);
+  const me = B.mine[B.mi], f = B.foes[B.fi]; document.getElementById('tmBtns').innerHTML = ''; const fm = tmFoeMove();
+  const pr = (x, m) => (m.fx === 'quick' ? 2 : 0) + (x.sp.tr.k === 'first' ? 1 : 0);
+  const meFirst = pr(me, mv) !== pr(f, fm) ? pr(me, mv) > pr(f, fm) : me.spd >= f.spd;
   const after = () => tmEndOfTurn();
-  if (meFirst) tmHit(me, f, mv, 'me', () => { if (f.hp <= 0) return tmCheck(); tmHit(f, me, tmFoeMove(), 'foe', () => me.hp <= 0 ? tmCheck() : after()); });
-  else tmHit(f, me, tmFoeMove(), 'foe', () => { if (me.hp <= 0) return tmCheck(); tmHit(me, f, mv, 'me', () => f.hp <= 0 ? tmCheck() : after()); });
+  if (meFirst) tmHit(me, f, mv, 'me', () => { if (f.hp <= 0) return tmCheck(); if (me.hp <= 0) return tmCheck(); tmHit(f, me, fm, 'foe', () => me.hp <= 0 || f.hp <= 0 ? tmCheck() : after()); });
+  else tmHit(f, me, fm, 'foe', () => { if (me.hp <= 0) return tmCheck(); if (f.hp <= 0) return tmCheck(); tmHit(me, f, mv, 'me', () => f.hp <= 0 || me.hp <= 0 ? tmCheck() : after()); });
 }
 function tmFoeAct(done) { const me = B.mine[B.mi], f = B.foes[B.fi]; tmHit(f, me, tmFoeMove(), 'foe', () => me.hp <= 0 ? tmCheck() : done()); }
 function tmEndOfTurn() {
+  for (const [x, w] of [[B.mine[B.mi], 'me'], [B.foes[B.fi], 'foe']]) if (x.dot > 0 && x.hp > 1) { const h = Math.min(x.hp - 1, Math.max(1, Math.round(x.max * 0.07))); x.hp -= h; x.dot--; B.pop.push({ who: w, txt: '-' + h, c: '#ff9f1c', t: 0 }); tmSnd('dot'); tmSay(`${x.sp.n}이(가) 상처 때문에 따끔했다! (-${h})`); }
   for (const x of [B.mine[B.mi], B.foes[B.fi]]) if (x.sp.tr.k === 'heal' && x.hp > 0 && x.hp < x.max) { const h = Math.max(1, Math.round(x.max * 0.07)); x.hp = Math.min(x.max, x.hp + h); tmSay(`${x.sp.n}이(가) 쑥쑥 회복했다! (+${h})`); }
   const f = B.foes[B.fi]; if (B.kind === 'wild' && f.sp.tr.k === 'shy' && f.hp < f.max * 0.5 && Math.random() < 0.3) { tmSay(`야생 ${f.sp.n}이(가) 겁먹고 도망갔다!`, () => tmEnd(false, true)); return; }
   tmSay('', () => tmMenu());
 }
 function tmGainXp(f, xp) {
   const m = f.m; m.xp += xp; tmSay(`${f.sp.n}은(는) 경험치 ${xp}을(를) 얻었다!`);
-  while (m.xp >= tmNeed(m.lv) && m.lv < 50) { m.xp -= tmNeed(m.lv); m.lv++; tmSay(`🎉 ${f.sp.n}의 레벨이 ${m.lv}(으)로 올랐다!`); if (m.lv === 8 && f.sp.st === 0) tmSay(`✨ 필살기 '${f.sp.sig}'를 배웠다!`); tmEvolve(m); }
+  while (m.xp >= tmNeed(m.lv) && m.lv < 50) { m.xp -= tmNeed(m.lv); m.lv++; tmSay(`🎉 ${f.sp.n}의 레벨이 ${m.lv}(으)로 올랐다!`, null, 'lvl');
+    for (const [lv, mv] of tmLearnset(TM_SP[m.s])) if (lv === m.lv) tmSay(`✨ ${mv.sig ? '필살기' : '새 기술'} '${mv.n}'을(를) 배웠다! (${tmMoveInfo(mv)})`, null, 'learn');
+    tmEvolve(m); }
 }
-function tmEvolve(m) { const sp = TM_SP[m.s]; if (sp.last || sp.legend) return false; if (m.lv >= (sp.st === 0 ? 12 : 24)) { const nx = TM_SP[m.s + 1]; m.s++; TM.dex[m.s] = 2; tmSay(`🌟 어라? ${sp.n}의 모습이…! ${nx.n}(으)로 자랐다!`); try { jingle(); } catch (e) {} return true; } return false; }
+function tmEvolve(m) { const sp = TM_SP[m.s]; if (sp.last || sp.legend) return false; if (m.lv >= (sp.st === 0 ? 12 : 24)) { const nx = TM_SP[m.s + 1]; m.s++; TM.dex[m.s] = 2; tmSay(`🌟 어라? ${sp.n}의 모습이…! ${nx.n}(으)로 자랐다!`, null, 'evo'); return true; } return false; }
 function tmCheck() {
   const f = B.foes[B.fi], me = B.mine[B.mi];
   if (f.hp <= 0) {
@@ -10012,9 +10152,9 @@ function tmThrow() {
   const base = TM_CATCH[f.sp.rar] * (1 - f.sp.st * 0.12), ch = Math.max(0.03, Math.min(0.95, base * (1.5 - f.hp / f.max)));
   const ok = Math.random() < ch, shakes = ok ? 3 : Math.floor(Math.random() * 3);
   B.cap = { t: 0, shakes, ok };
-  tmSay('🔴 캡슐을 던졌다!'); for (let k = 0; k < shakes; k++) tmSay('흔들… 흔들…');
-  if (ok) tmSay(`🎉 잡았다! ${f.sp.n}을(를) 얻었어요!`, () => tmCatchDone(f));
-  else tmSay(`앗! ${f.sp.n}이(가) 캡슐에서 나와 버렸다!${f.hp > f.max * 0.6 ? ' (힘을 더 빼면 잘 잡혀요)' : ''}`, () => { B.cap = null; tmFoeAct(() => tmEndOfTurn()); });
+  tmSnd('throw'); tmSay('🔴 캡슐을 던졌다!'); for (let k = 0; k < shakes; k++) tmSay('흔들… 흔들…', null, 'shake');
+  if (ok) tmSay(`🎉 잡았다! ${f.sp.n}을(를) 얻었어요!`, () => tmCatchDone(f), 'catch');
+  else tmSay(`앗! ${f.sp.n}이(가) 캡슐에서 나와 버렸다!${f.hp > f.max * 0.6 ? ' (힘을 더 빼면 잘 잡혀요)' : ''}`, () => { B.cap = null; tmFoeAct(() => tmEndOfTurn()); }, 'escape');
 }
 function tmCatchDone(f) {
   const isNew = TM.dex[f.m.s] !== 2; TM.dex[f.m.s] = 2; const m = tmNewMon(f.m.s, f.m.lv);
@@ -10105,14 +10245,84 @@ function tmFx(g, A, S, T2, p, q, n, t) {
   }
   g.restore();
 }
+// ----- 대전 배경: 맵마다 3가지 모습 × 낮·저녁·밤 -----
+function tmBgKey(src) { if (scene === 'village') return 'village'; if (scene === 'beach') return 'beach'; if (scene === 'sea') return (src && src.water) || (typeof seaBoat !== 'undefined' && seaBoat && !(src && src.s !== undefined && !src.water)) ? 'sea' : 'island';
+  if (scene === 'summit') return 'snow'; if (scene === 'shelter') return Math.random() < 0.5 ? 'snow' : 'mount'; if (scene === 'mtbase') return 'mount'; if (scene === 'heaven') return 'heaven'; if (scene === 'tmshop') return 'center'; if (scene === 'islshop') return 'hut'; return 'room'; }
+const TM_SKY = { day: ['#7cc6f2', '#d8f1ff'], eve: ['#ff8c69', '#ffd6a5'], night: ['#14213d', '#3d5a80'] };
+function tmBgMake(key, time, lay, seed) {
+  const c = document.createElement('canvas'); c.width = 600; c.height = 330; const g = c.getContext('2d'); let sd = seed; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const HZ = 112, ink = '#3b2a1e', night = time === 'night';
+  const rect = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const tri = (pts, col) => { g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = col; g.fill(); };
+  const ell = (x, y, rx, ry, col) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = col; g.fill(); };
+  const grad = (y0, y1, a, b) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; };
+  const sky = (cols) => { g.fillStyle = grad(0, HZ + 20, cols[0], cols[1]); g.fillRect(0, 0, 600, HZ + 20);
+    if (time === 'day') { ell(520, 40, 26, 26, 'rgba(255,240,150,0.5)'); ell(520, 40, 18, 18, '#fff3b0'); }
+    if (time === 'eve') { ell(110, HZ - 8, 40, 40, 'rgba(255,200,120,0.5)'); ell(110, HZ - 8, 28, 28, '#ffb347'); }
+    if (night) { for (let k = 0; k < 40; k++) ell(R() * 600, R() * HZ * 0.9, 1 + R() * 1.2, 1 + R() * 1.2, 'rgba(255,255,255,0.8)'); ell(500, 38, 16, 16, '#fdf6d8'); ell(507, 33, 13, 13, TM_SKY.night[0]); } };
+  const tree = (x, y, s, col) => { rect(x - 3 * s, y - 14 * s, 6 * s, 14 * s, '#7f5539'); ell(x, y - 24 * s, 16 * s, 15 * s, col); ell(x - 7 * s, y - 28 * s, 5 * s, 4 * s, 'rgba(255,255,255,0.2)'); };
+  const pine = (x, y, s, col) => { rect(x - 2 * s, y - 8 * s, 4 * s, 8 * s, '#6b4a2b'); for (let k = 0; k < 3; k++) tri([[x - (16 - k * 4) * s, y - 6 * s - k * 11 * s], [x, y - 26 * s - k * 11 * s], [x + (16 - k * 4) * s, y - 6 * s - k * 11 * s]], col); };
+  const palm = (x, y, s) => { g.strokeStyle = '#9c6644'; g.lineWidth = 6 * s; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 10 * s, y - 30 * s, x + 4 * s, y - 60 * s); g.stroke(); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; g.strokeStyle = '#40916c'; g.lineWidth = 5 * s; g.beginPath(); g.moveTo(x + 4 * s, y - 60 * s); g.quadraticCurveTo(x + 4 * s + Math.cos(a) * 20 * s, y - 70 * s + Math.sin(a) * 6 * s, x + 4 * s + Math.cos(a) * 32 * s, y - 52 * s + Math.abs(Math.sin(a)) * 10 * s); g.stroke(); } };
+  const house = (x, y, w, h, wall, roof) => { rect(x, y - h, w, h, wall); tri([[x - 6, y - h], [x + w / 2, y - h - h * 0.6], [x + w + 6, y - h]], roof); rect(x + w * 0.4, y - h * 0.55, w * 0.2, h * 0.55, '#7f5539'); rect(x + w * 0.12, y - h * 0.8, w * 0.18, h * 0.22, night ? '#ffe08a' : '#bfe3ff'); rect(x + w * 0.7, y - h * 0.8, w * 0.18, h * 0.22, night ? '#ffe08a' : '#bfe3ff'); };
+  const mount = (base, peaks, col, snow) => { g.beginPath(); g.moveTo(0, base); peaks.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(600, base); g.closePath(); g.fillStyle = col; g.fill(); if (snow) peaks.forEach(([x, y]) => { if (y < base - 40) tri([[x - 18, y + 22], [x, y], [x + 18, y + 22]], '#ffffff'); }); };
+  const ground = (a, b) => { g.fillStyle = grad(HZ, 330, a, b); g.fillRect(0, HZ, 600, 330 - HZ); };
+  const waves = (y0, col) => { g.strokeStyle = col; g.lineWidth = 2; for (let k = 0; k < 14; k++) { const x = R() * 600, y = y0 + R() * (330 - y0); g.beginPath(); g.arc(x, y, 10, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); } };
+  if (key === 'village') { sky(TM_SKY[time]);
+    if (lay === 0) { for (let k = 0; k < 6; k++) house(20 + k * 100 + R() * 20, HZ + 4, 60 + R() * 20, 40 + R() * 16, ['#fff3e0', '#ffe5ec', '#e9f5db', '#fef9c3'][k % 4], ['#e76f51', '#457b9d', '#e9c46a', '#9d4edd'][k % 4]); ground('#a7d98a', '#74c69d'); }
+    else if (lay === 1) { for (let k = 0; k < 14; k++) tree(R() * 600, HZ + 6 + R() * 6, 0.9 + R() * 0.6, ['#52b788', '#40916c', '#74c69d'][k % 3]); ground('#95d5b2', '#52b788'); }
+    else { ground('#b7e4c7', '#80b918'); rect(0, HZ - 6, 600, 8, '#ddb892'); for (let k = 0; k < 24; k++) rect(k * 26, HZ - 18, 4, 18, '#ddb892'); g.fillStyle = '#e6ccb2'; g.beginPath(); g.moveTo(250, 330); g.quadraticCurveTo(300, 200, 330, HZ + 4); g.lineTo(350, HZ + 4); g.quadraticCurveTo(360, 200, 420, 330); g.fill(); }
+    for (let k = 0; k < 40; k++) ell(R() * 600, HZ + 20 + R() * 200, 2.5, 2.5, ['#ffafcc', '#fff', '#ffd166', '#cdb4db'][k % 4]); }
+  else if (key === 'beach') { sky(TM_SKY[time]); rect(0, HZ - 26, 600, 30, '#48cae4'); waves(HZ - 24, 'rgba(255,255,255,0.6)'); ground('#fbe7b5', '#f6d38a');
+    g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.moveTo(0, HZ + 4); for (let x = 0; x <= 600; x += 30) g.quadraticCurveTo(x + 15, HZ + 12, x + 30, HZ + 4); g.lineTo(600, HZ); g.lineTo(0, HZ); g.fill();
+    if (lay === 0) { palm(60, HZ + 30, 1); palm(560, HZ + 40, 1.1); } else if (lay === 1) { g.fillStyle = '#e63946'; g.beginPath(); g.arc(90, HZ + 10, 34, Math.PI, 0); g.fill(); rect(88, HZ + 10, 4, 40, '#fff'); ell(560, HZ + 40, 40, 10, '#4cc9f0'); } else { rect(500, HZ + 10, 60, 26, '#e9c46a'); rect(512, HZ - 6, 14, 16, '#e9c46a'); rect(536, HZ - 6, 14, 16, '#e9c46a'); tri([[510, HZ - 6], [519, HZ - 20], [528, HZ - 6]], '#e76f51'); palm(70, HZ + 30, 0.9); }
+    for (let k = 0; k < 6; k++) ell(R() * 600, HZ + 40 + R() * 180, 5, 3, '#ffffff'); }
+  else if (key === 'sea') { sky(TM_SKY[time]); ground('#48cae4', '#0077b6'); waves(HZ + 4, 'rgba(255,255,255,0.55)');
+    if (lay === 0) { ell(470, HZ, 70, 14, '#e9c46a'); palm(470, HZ - 2, 0.6); } else if (lay === 1) { rect(80, HZ - 50, 16, 50, '#fff'); for (let k = 0; k < 3; k++) rect(80, HZ - 44 + k * 16, 16, 6, '#e63946'); tri([[76, HZ - 50], [88, HZ - 64], [100, HZ - 50]], '#e63946'); if (night) { g.fillStyle = 'rgba(255,240,150,0.35)'; tri([[88, HZ - 56], [300, HZ - 90], [300, HZ - 30]], 'rgba(255,240,150,0.25)'); } } else { tri([[420, HZ], [460, HZ - 40], [500, HZ]], '#adb5bd'); tri([[100, HZ - 4], [112, HZ - 34], [112, HZ - 4]], '#fff'); rect(84, HZ - 4, 44, 8, '#9c6644'); } }
+  else if (key === 'island') { sky(TM_SKY[time]); rect(0, HZ - 22, 600, 26, '#00b4d8'); ground('#f6dfa8', '#e9c46a');
+    for (let k = 0; k < 5; k++) palm(30 + k * 140 + R() * 30, HZ + 10 + R() * 10, 0.8 + R() * 0.4);
+    if (lay === 1) { for (const x of [200, 380]) { rect(x, HZ - 20, 50, 26, '#b08968'); tri([[x - 10, HZ - 20], [x + 25, HZ - 50], [x + 60, HZ - 20]], '#ddb892'); } } else if (lay === 2) { for (let k = 0; k < 3; k++) { rect(260 + k * 40, HZ - 40, 16, 46, '#7f5539'); ell(268 + k * 40, HZ - 46, 12, 10, '#e76f51'); } }
+    if (night) for (let k = 0; k < 4; k++) { ell(120 + k * 120, HZ + 20, 8, 12, 'rgba(255,170,60,0.7)'); ell(120 + k * 120, HZ + 24, 3, 3, '#fff3b0'); } }
+  else if (key === 'mount') { sky(TM_SKY[time]); mount(HZ + 10, [[0, 70], [90, 30], [180, 80], [300, 20], [420, 75], [520, 40], [600, 70]], night ? '#4a5568' : '#8d99ae', true); mount(HZ + 10, [[0, 95], [140, 65], [260, 100], [380, 60], [500, 96], [600, 80]], night ? '#2f3e46' : '#6c757d', false); ground('#a3b18a', '#588157');
+    for (let k = 0; k < 9; k++) pine(R() * 600, HZ + 10 + R() * 6, 0.9 + R() * 0.5, '#2d6a4f');
+    if (lay === 1) { rect(270, HZ - 80, 18, 100, 'rgba(202,240,248,0.85)'); ell(279, HZ + 20, 30, 8, '#caf0f8'); } else if (lay === 2) { rect(470, HZ - 24, 60, 30, '#7f5539'); tri([[462, HZ - 24], [500, HZ - 48], [538, HZ - 24]], '#9d0208'); if (night) rect(490, HZ - 16, 14, 10, '#ffe08a'); }
+    for (let k = 0; k < 8; k++) ell(R() * 600, HZ + 40 + R() * 180, 8 + R() * 6, 5, '#adb5bd'); }
+  else if (key === 'snow') { sky(time === 'day' ? ['#a2d2ff', '#edf6f9'] : TM_SKY[time]); mount(HZ + 10, [[0, 60], [120, 20], [250, 70], [360, 10], [470, 66], [600, 40]], '#e0fbfc', false); ground('#ffffff', '#dbe9f5');
+    for (let k = 0; k < (lay === 1 ? 10 : 4); k++) pine(R() * 600, HZ + 10, 0.9, '#2d6a4f'); for (let k = 0; k < 4; k++) pine(R() * 600, HZ + 6, 0.9, 'rgba(255,255,255,0.9)');
+    if (lay === 2) { rect(285, HZ - 30, 4, 30, '#6b4a2b'); tri([[289, HZ - 30], [320, HZ - 22], [289, HZ - 14]], '#e63946'); } if (lay === 0) { ell(480, HZ + 30, 22, 18, '#fff'); ell(480, HZ + 4, 15, 13, '#fff'); ell(476, HZ + 1, 2, 2, ink); ell(485, HZ + 1, 2, 2, ink); tri([[480, HZ + 5], [492, HZ + 7], [480, HZ + 9]], '#f77f00'); } }
+  else if (key === 'heaven') { sky(night ? ['#3c096c', '#9d4edd'] : time === 'eve' ? ['#ffafcc', '#ffe5ec'] : ['#e0c3fc', '#fdf0ff']); ground('#ffffff', '#f3e8ff');
+    for (let k = 0; k < 10; k++) ell(R() * 600, HZ + R() * 20, 50 + R() * 40, 18, 'rgba(255,255,255,0.95)');
+    if (lay === 0) { for (const [x, w, h] of [[250, 100, 60], [230, 24, 90], [346, 24, 90]]) rect(x, HZ - h, w, h, '#fff8e1'); for (const x of [230, 346]) tri([[x - 4, HZ - 90], [x + 12, HZ - 116], [x + 28, HZ - 90]], '#ffd6a5'); rect(288, HZ - 34, 24, 34, '#cdb4db'); }
+    else if (lay === 1) { const cs = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93']; cs.forEach((c2, k) => { g.strokeStyle = c2; g.lineWidth = 8; g.beginPath(); g.arc(300, HZ + 30, 230 - k * 9, Math.PI, 0); g.stroke(); }); }
+    else { for (const x of [200, 400]) { rect(x - 8, HZ - 70, 16, 76, '#fff8e1'); ell(x, HZ - 72, 14, 8, '#ffd166'); } g.strokeStyle = '#ffd166'; g.lineWidth = 4; g.beginPath(); g.moveTo(208, HZ - 50); g.quadraticCurveTo(300, HZ - 80, 392, HZ - 50); g.stroke(); } }
+  else if (key === 'center' || key === 'room' || key === 'hut') {
+    const wall = key === 'center' ? ['#fff5f5', '#ffe3e3'] : key === 'hut' ? ['#f6dfa8', '#ddb892'] : [['#fff8e7', '#f3e1c0'], ['#e9f5db', '#cfe1b9'], ['#e7ecff', '#c9d6ff']][lay];
+    g.fillStyle = grad(0, HZ + 20, wall[0], wall[1]); g.fillRect(0, 0, 600, HZ + 20);
+    if (key === 'center') { rect(0, HZ - 10, 600, 20, '#e63946'); rect(0, HZ - 2, 600, 3, '#fff'); for (let k = 0; k < 5; k++) { const x = 60 + k * 120; g.fillStyle = '#e63946'; g.beginPath(); g.arc(x, 50, 18, Math.PI, 0); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, 50, 18, 0, Math.PI); g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.beginPath(); g.arc(x, 50, 18, 0, Math.PI * 2); g.stroke(); } }
+    else { for (const x of [100, 440]) { rect(x, 20, 70, 56, night ? '#1d3557' : '#bfe3ff'); g.strokeStyle = '#9c6644'; g.lineWidth = 5; g.strokeRect(x, 20, 70, 56); g.beginPath(); g.moveTo(x + 35, 20); g.lineTo(x + 35, 76); g.stroke(); } if (key === 'hut') for (let k = 0; k < 12; k++) tri([[k * 52, 0], [k * 52 + 26, 26], [k * 52 + 52, 0]], '#c9a46a'); }
+    g.fillStyle = grad(HZ + 10, 330, key === 'center' ? '#f1f3f5' : '#d4a373', key === 'center' ? '#dee2e6' : '#bc8a5f'); g.fillRect(0, HZ + 10, 600, 330); g.strokeStyle = 'rgba(0,0,0,0.08)'; g.lineWidth = 2; for (let y = HZ + 30; y < 330; y += 26) { g.beginPath(); g.moveTo(0, y); g.lineTo(600, y); g.stroke(); } }
+  if (key !== 'center' && key !== 'room' && key !== 'hut') { if (time === 'eve') { g.fillStyle = 'rgba(255,120,60,0.14)'; g.fillRect(0, 0, 600, 330); } if (night) { g.fillStyle = 'rgba(15,25,60,0.38)'; g.fillRect(0, HZ, 600, 330 - HZ); } }
+  return c;
+}
+const TM_PLAT = { village: ['#74c69d', '#b7e4c7'], beach: ['#e9c46a', '#fbe7b5'], sea: ['#0096c7', '#90e0ef'], island: ['#e9c46a', '#f6dfa8'], mount: ['#6c757d', '#adb5bd'], snow: ['#cfe1f2', '#ffffff'], heaven: ['#e0c3fc', '#ffffff'], center: ['#ced4da', '#ffffff'], room: ['#a47148', '#d4a373'], hut: ['#b08968', '#e6ccb2'] };
+function tmBgDraw(g, t) {
+  if (!B.bg) { const key = tmBgKey(B.src), inside = ['center', 'room', 'hut'].includes(key), time = inside ? 'day' : Math.random() < 0.8 ? { morn: 'day', day: 'day', eve: 'eve', night: 'night' }[tmPeriod()] : ['day', 'eve', 'night'][Math.floor(Math.random() * 3)];
+    B.bg = { key, time, lay: Math.floor(Math.random() * 3), img: null }; B.bg.img = tmBgMake(key, time, B.bg.lay, 1 + Math.floor(Math.random() * 1e6)); }
+  const bg = B.bg; g.drawImage(bg.img, -20, -20, 640, 370);
+  if (bg.time !== 'night' && !['center', 'room', 'hut'].includes(bg.key)) { g.fillStyle = 'rgba(255,255,255,0.75)'; for (let k = 0; k < 3; k++) { const cx = ((t * (8 + k * 5) + k * 230) % 760) - 80, cy = 22 + k * 22; g.beginPath(); g.ellipse(cx, cy, 34, 10, 0, 0, Math.PI * 2); g.ellipse(cx + 18, cy - 5, 20, 10, 0, 0, Math.PI * 2); g.fill(); } }
+  if (bg.time === 'night' && bg.key !== 'room') for (let k = 0; k < 8; k++) { const x = (k * 83 + Math.sin(t * 0.7 + k) * 30) % 600, y = 140 + (k * 47) % 170 + Math.cos(t + k) * 10; g.fillStyle = `rgba(255,240,120,${0.4 + 0.4 * Math.sin(t * 3 + k)})`; g.beginPath(); g.arc(x, y, 2.5, 0, Math.PI * 2); g.fill(); }
+  if (bg.key === 'sea' || bg.key === 'beach' || bg.key === 'island') { g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 2; const y0 = bg.key === 'sea' ? 160 : 96; for (let k = 0; k < 6; k++) { const x = ((k * 110 + t * 25) % 700) - 50, y = y0 + (k * 31) % (bg.key === 'sea' ? 160 : 14); g.beginPath(); g.arc(x, y, 12, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); } }
+  if (bg.key === 'snow') { g.fillStyle = 'rgba(255,255,255,0.9)'; for (let k = 0; k < 40; k++) { const x = (k * 37 + t * 20 + Math.sin(t + k) * 10) % 620, y = (k * 53 + t * 40) % 340; g.beginPath(); g.arc(x, y, 1.5 + (k % 3), 0, Math.PI * 2); g.fill(); } }
+  if (bg.key === 'heaven') for (let k = 0; k < 6; k++) { g.fillStyle = `rgba(255,255,255,${0.5 + 0.5 * Math.sin(t * 2 + k)})`; g.font = '14px sans-serif'; g.fillText('✦', (k * 97) % 600, 30 + (k * 41) % 80); }
+  const pc = TM_PLAT[bg.key] || TM_PLAT.village;
+  const plat = (x, y, rx, ry) => { g.fillStyle = 'rgba(0,0,0,0.15)'; g.beginPath(); g.ellipse(x, y + 7, rx, ry, 0, 0, Math.PI * 2); g.fill(); const gr = g.createRadialGradient(x - rx * 0.3, y - ry * 0.4, 4, x, y, rx); gr.addColorStop(0, pc[1]); gr.addColorStop(1, pc[0]); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 3; g.stroke();
+    if (bg.key === 'sea') { g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, rx * (0.8 + 0.1 * Math.sin(t * 3)), ry * 0.8, 0, 0, Math.PI * 2); g.stroke(); } };
+  plat(440, 150, 110, 26); plat(160, 292, 130, 30);
+}
 function tmDraw() {
-  const g = tmG, W = 600, H = 330, t = B.t, dt = 1 / 60; const bg = TM_BG[scene] || (isMt() ? ['#dee2e6', '#adb5bd'] : TM_BG.village);
+  const g = tmG, W = 600, H = 330, t = B.t, dt = 1 / 60;
   B.parts = B.parts || []; B.pop = B.pop || []; B.ring = B.ring || [];
   g.save(); B.shake = (B.shake || 0) * 0.86; if (B.shake > 0.3) g.translate((Math.random() - 0.5) * B.shake, (Math.random() - 0.5) * B.shake);
-  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, bg[0]); gr.addColorStop(1, bg[1]); g.fillStyle = gr; g.fillRect(-20, -20, W + 40, H + 40);
-  g.fillStyle = 'rgba(255,255,255,0.55)'; for (let k = 0; k < 3; k++) { const cx = ((t * (8 + k * 5) + k * 230) % 760) - 80, cy = 30 + k * 28; g.beginPath(); g.ellipse(cx, cy, 40, 12, 0, 0, Math.PI * 2); g.ellipse(cx + 22, cy - 6, 24, 12, 0, 0, Math.PI * 2); g.fill(); }
-  const plat = (x, y, rx, ry) => { g.fillStyle = 'rgba(0,0,0,0.12)'; g.beginPath(); g.ellipse(x, y + 6, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 3; g.stroke(); };
-  plat(440, 150, 110, 26); plat(160, 292, 130, 30);
+  tmBgDraw(g, t);
   const f = B.foes[B.fi], me = B.mine[B.mi], A = B.anim;
   if (A) A.t += dt;
   // 필살기: 화면이 어두워지고 집중선
@@ -10122,7 +10332,7 @@ function tmDraw() {
   // 몸 움직임: 등장, 돌진, 맞고 밀리기, 피하기, 쓰러지기
   const pose = (who, F) => { const P = TM_POS[who], dir = who === 'me' ? 1 : -1; let x = P.x, y = P.y, al = 1;
     const ent = Math.min(1, t / 0.55); x += (1 - ent) * (1 - ent) * 300 * (who === 'me' ? -1 : 1);
-    if (A && A.who === who) { const p = A.t / 0.72; let k = p < 0.3 ? -p / 0.3 * 0.18 : p < 0.55 ? -0.18 + (p - 0.3) / 0.25 * 1.18 : Math.max(0, 1 - (p - 0.55) / 0.45); if (A.ty !== 'normal' && !A.sig) k *= 0.45; x += dir * 150 * k; y -= dir * 75 * k; if (p < 0.3) y += Math.sin(p / 0.3 * Math.PI) * -10; }
+    if (A && A.who === who && A.self) { const p = A.t / 0.72; y -= Math.sin(Math.min(1, p) * Math.PI) * 22; } else if (A && A.who === who) { const p = A.t / 0.72; let k = p < 0.3 ? -p / 0.3 * 0.18 : p < 0.55 ? -0.18 + (p - 0.3) / 0.25 * 1.18 : Math.max(0, 1 - (p - 0.55) / 0.45); if (A.ty !== 'normal' && !A.sig) k *= 0.45; x += dir * 150 * k; y -= dir * 75 * k; if (p < 0.3) y += Math.sin(p / 0.3 * Math.PI) * -10; }
     const hit = B.fx.find(e => e.who === who); if (hit && hit.t < 0.35) { const k = 1 - hit.t / 0.35; x -= dir * 26 * k + Math.sin(hit.t * 80) * 6 * k; }
     if (B.dodge && B.dodge.who === who && B.dodge.t < 0.5) { x += Math.sin(B.dodge.t / 0.5 * Math.PI) * 60 * (who === 'me' ? -1 : 1); }
     F.ft = F.hp <= 0 ? (F.ft || 0) + dt : 0; if (F.ft) { y += Math.min(1, F.ft / 0.8) * 50; al = Math.max(0, 1 - F.ft / 0.9); }
@@ -10135,7 +10345,9 @@ function tmDraw() {
   // 기술 효과 (타입마다 달라요)
   if (A) { const S = TM_POS[A.who], T2 = TM_POS[A.who === 'me' ? 'foe' : 'me'], p = A.t / 0.72, q = Math.max(0, Math.min(1, (p - 0.3) / 0.6)), lx = S.x + (T2.x - S.x) * q, ly = S.c + (T2.c - S.c) * q - Math.sin(q * Math.PI) * 40, n = A.sig ? 2 : 1;
     const dot = (x, y, r, c) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = c; g.fill(); };
-    if (p > 0.25) tmFx(g, A, S, T2, p, q, n, t); }
+    if (A.self) { const P = A.fx === 'defdown' ? T2 : S, col = A.ty === 'normal' ? '#fff' : TM_T[A.ty].c; g.save(); g.globalAlpha = 0.6 * Math.sin(Math.min(1, p) * Math.PI); g.strokeStyle = col; g.lineWidth = 5; for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(P.x, P.y - 4 - k * 18 - p * 30, 55 - k * 10, 14 - k * 3, 0, 0, Math.PI * 2); g.stroke(); } g.restore();
+      if (Math.random() < 0.7) B.parts.push({ x: P.x + (Math.random() - 0.5) * 80, y: P.y - Math.random() * 30, vx: 0, vy: A.fx === 'defdown' ? 60 : -120, g: 0, life: 0.6, t: 0, r: 4, c: A.fx === 'heal' ? '#b7efc5' : col, ty: A.fx === 'heal' ? 'light' : 'normal' }); }
+    else if (p > 0.25) tmFx(g, A, S, T2, p, q, n, t); }
   // 맞는 순간: 퍼지는 고리, 튀는 조각, 숫자
   for (const r2 of B.ring) { r2.t += dt; const P = TM_POS[r2.who]; g.strokeStyle = r2.c; g.globalAlpha = Math.max(0, 1 - r2.t / 0.4); g.lineWidth = 8 * (1 - r2.t / 0.4) + 1; g.beginPath(); g.arc(P.x, P.c, 20 + r2.t * 220, 0, Math.PI * 2); g.stroke();
     g.fillStyle = '#fff'; if (r2.t < 0.12) { g.beginPath(); for (let k = 0; k < 16; k++) { const an = k / 16 * Math.PI * 2, rr = k % 2 ? 18 : 48; g.lineTo(P.x + Math.cos(an) * rr, P.c + Math.sin(an) * rr); } g.closePath(); g.fill(); } g.globalAlpha = 1; }
@@ -10189,7 +10401,7 @@ function openCap() {
   TM.party.forEach((m, i) => { const sp = TM_SP[m.s], st = tmStats(m), comp = TM.comp === i;
     const d = document.createElement('div'); d.style.cssText = `border:3px solid ${comp ? '#f4a261' : '#e6d3b0'};border-radius:14px;background:${comp ? '#fff3e0' : '#fff'};padding:8px;text-align:center;font:bold 14px "Malgun Gothic",sans-serif;color:#4a3423`;
     d.appendChild(monCanvas(m.s, 150, 110, 2.1, m.acc));
-    d.insertAdjacentHTML('beforeend', `${TM_T[sp.ty].e} ${sp.n} <span style="color:#e76f51">Lv${m.lv}</span><br><span style="font-weight:normal;font-size:12px">${TM_T[sp.ty].n} 타입 · 특기 ${sp.tr.n}<br>체력 ${st.max} · 힘 ${st.atk} · 방어 ${st.def} · 빠르기 ${st.spd}<br>필살기: ${m.lv >= 8 || sp.st > 0 ? sp.sig : '(Lv8에 배워요)'}</span>
+    d.insertAdjacentHTML('beforeend', `${TM_T[sp.ty].e} ${sp.n} <span style="color:#e76f51">Lv${m.lv}</span><br><span style="font-weight:normal;font-size:12px">${TM_T[sp.ty].n} 타입 · 특기 ${sp.tr.n}<br>체력 ${st.max} · 힘 ${st.atk} · 방어 ${st.def} · 빠르기 ${st.spd}<br>기술: ${tmMoves(m).map(x => x.n).join(', ')}</span>
       <div style="background:#eee;border-radius:4px;height:6px;margin:4px 0"><div style="background:#4cc9f0;height:6px;border-radius:4px;width:${Math.round(Math.min(1, m.xp / tmNeed(m.lv)) * 100)}%"></div></div>`);
     const b = document.createElement('button'); b.className = 'btn' + (comp ? '' : ' main'); b.textContent = comp ? '⭐ 같이 다니는 중' : '⭐ 같이 다니기'; b.onclick = () => { TM.comp = i; tmSave(); sendPresence(true); openCap(); }; d.appendChild(b); list.appendChild(d); });
   openUI('tmCap');
@@ -10204,7 +10416,7 @@ function openTmDex() {
     d.appendChild(monCanvas(sp.i, 70, 62, 1.25, '', st === 0)); d.insertAdjacentHTML('beforeend', `<div>${String(sp.i + 1).padStart(3, '0')} ${st ? sp.n : '???'}</div>`);
     d.onclick = () => { info.innerHTML = st ? `<b>${String(sp.i + 1).padStart(3, '0')} ${sp.n}</b> · ${TM_T[sp.ty].e}${TM_T[sp.ty].n} 타입 · 잡기 ${'★'.repeat(sp.rar)}${st === 2 ? '' : ' (본 적만 있어요)'}<br>${tmDesc(sp)} 필살기: ${sp.sig}${sp.st < 2 && !sp.legend ? ` · Lv${sp.st === 0 ? 12 : 24}에 ${TM_SP[sp.i + 1].n}(으)로 자라요` : ''}` : `??? · ${TM_HAB[sp.hab[0]]} 어딘가에 산대요. 잡기 ${'★'.repeat(sp.rar)}`; };
     list.appendChild(d); }
-  document.getElementById('tmDexSum').textContent = `잡은 토리몬 ${tmCaught()} / 100 · 본 토리몬 ${Object.keys(TM.dex).length}${tmCaught() >= 200 ? ' 🏆 토리몬 박사!' : ''}`;
+  document.getElementById('tmDexSum').textContent = `잡은 토리몬 ${tmCaught()} / ${TM_SP.length} · 본 토리몬 ${Object.keys(TM.dex).length}${tmCaught() >= TM_SP.length ? ' 🏆 토리몬 박사!' : ''}`;
   openUI('tmDex');
 }
 // 캡슐 버튼 (달리기 버튼 옆)
