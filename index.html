@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.1100';
+window.TORI_BUILD = '2026-12-30.1140';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -10149,6 +10149,14 @@ const tmB = document.createElement('div'); tmB.id = 'tmBattle'; tmB.className = 
 tmB.innerHTML = '<div class="panel" style="max-width:640px;width:min(640px,96vw);padding:10px"><canvas id="tmCv" width="600" height="330" style="width:100%;border-radius:14px;display:block"></canvas>' +
   '<div id="tmMsg" class="msg" style="min-height:44px;margin:8px 0;font-size:16px"></div><div id="tmBtns" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div></div>';
 document.body.appendChild(tmB);
+{ // 언제든 바로 나가는 버튼
+  const pn = tmB.querySelector('.panel'); pn.style.position = 'relative';
+  const xb = document.createElement('button'); xb.id = 'tmExit'; xb.className = 'btn'; xb.innerHTML = '🏳️ 포기하고 나가기'; xb.setAttribute('aria-label', '포기하고 나가기');
+  xb.style.cssText = 'display:block;margin:6px 0 0 auto;padding:7px 14px;font-size:14px;background:#fff;border:3px solid #e63946;color:#e63946;border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,.2)';
+  xb.onclick = e => { e.stopPropagation(); if (!B) { closeAllUI(); return; }
+    if (B.kind === 'pvpg') { if (tmLive) { tmLive.out = { k: 'quit', to: tmLive.pk }; sendPresence(true); } tmGuestEnd(null, true); return; }
+    B.q.length = 0; B.busy = false; B.anim = null; B.cap = null; tmEnd(false, true); toast(B ? '' : '🏳️ 대전을 포기하고 나왔어요'); };
+  pn.insertBefore(xb, document.getElementById('tmMsg')); }
 const tmCv = document.getElementById('tmCv'), tmG = tmCv.getContext('2d');
 let B = null;
 function tmFighter(m) { const st = tmStats(m); return { m, sp: TM_SP[m.s], lv: m.lv, hp: st.max, ...st, guts: 0, atkM: 1, defM: 1, dot: 0, stun: 0 }; }
@@ -10175,7 +10183,7 @@ function tmMenu() {
   if (B.kind === 'wild') tmBtn(`🔴 캡슐 던지기 (${TM.caps}개)`, () => tmThrow(), true);
   if (tmBagList().length) tmBtn(`🎒 가방 (${tmBagList().reduce((a, k) => a + tmItN(k), 0)})`, () => tmBagMenu(), true);
   if (B.mine.filter(f => f.hp > 0).length > 1 && !B.live) tmBtn('🔄 토리몬 바꾸기', () => tmSwitchMenu(), true);
-  tmBtn(B.kind === 'wild' ? '🏃 도망가기' : '🏳️ 그만하기', () => { tmSay('무사히 빠져나왔다!', () => tmEnd(false, true)); }, true);
+  tmBtn(B.kind === 'wild' ? '🏃 도망가기' : '🏳️ 포기하기', () => { tmSay('무사히 빠져나왔다!', () => tmEnd(false, true)); }, true);
 }
 function tmBagList() { return Object.keys(TM_ITEMS).filter(k => tmItN(k) > 0 && (TM_ITEMS[k].cat === 'bt' || (TM_ITEMS[k].cat === 'cap' && k !== 'cap' && B && B.kind === 'wild'))); }
 function tmBagMenu() {
