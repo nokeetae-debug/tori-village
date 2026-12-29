@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.0730';
+window.TORI_BUILD = '2026-12-30.0800';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -4901,6 +4901,7 @@ function shootHoop() {
 
 // ----- 매 프레임 -----
 function schoolTick(dt) {
+  if (scene === 'tmshop' && !uiOpen && !talk && !B && tori.moving && tori.y >= ROOM.maxY - 3 && Math.abs(tori.x - 500) < 75) { exitTmShop(); return; } // 아래로 걸어 나가도 밖으로
   if (scene === 'village' && tori.x < 40 && Math.abs(tori.y - ROAD.B) < 80 && !uiOpen) { enterSchool(); return; }
   if (scene !== 'school') return;
   if (tori.x > SCHOOL.w - 36 && Math.abs(tori.y - SROAD) < 80 && !uiOpen) { exitSchool(); return; }
@@ -10747,9 +10748,10 @@ const tmsTargets = [
   { kind: 'furn', name: '강화 기계', x: 140, y: 380, range: 85, promptH: 140, label: '💪 Space 토리몬 강화하기', action: () => openTmShop('up'), hit: (x, y) => x > 60 && x < 230 && y > 150 && y < 340 },
   { kind: 'furn', name: '꾸미기 거울', x: 860, y: 380, range: 85, promptH: 140, label: '🎀 Space 토리몬 꾸미기', action: () => openTmShop('deco'), hit: (x, y) => x > 770 && x < 940 && y > 150 && y < 340 },
   { kind: 'furn', name: '보관함 컴퓨터', x: 640, y: 360, range: 75, promptH: 100, label: '📦 Space 보관함 (캡슐 가방 바꾸기)', action: () => openTmShop('box'), hit: (x, y) => x > 590 && x < 700 && y > 180 && y < 330 },
-  { kind: 'furn', name: '대전 연습', x: 500, y: 560, range: 80, promptH: 50, label: '⚔️ Space 몽이 센터장과 연습 대전', action: () => tmTrainer() },
+  { kind: 'furn', name: '대전 연습', x: 500, y: 545, range: 55, promptH: 50, label: '⚔️ Space 몽이 센터장과 연습 대전', action: () => tmTrainer() },
   { kind: 'furn', name: '도감 게시판', x: 360, y: 360, range: 70, promptH: 120, label: '📘 Space 토리몬 도감', action: () => openTmDex(), hit: (x, y) => x > 300 && x < 420 && y > 160 && y < 300 },
-  { kind: 'door', name: '문', x: 500, y: 612, range: 60, promptH: 50, label: '🚪 Space 나가기', action: () => exitTmShop() },
+  { kind: 'door', name: '문', x: 500, y: 612, range: 45, promptH: 50, label: '🚪 Space 나가기', action: () => exitTmShop(), hit: (x, y) => Math.abs(x - 500) < 70 && y > 595 },
+  { kind: 'door', name: '나가는 문', x: 745, y: 345, range: 75, promptH: 150, label: '🚪 Space 밖으로 나가기', action: () => exitTmShop(), hit: (x, y) => x > 705 && x < 785 && y > 170 && y < 370 },
 ];
 function tmTrainer() {
   if (!TM.party.length) { toast('🔴 먼저 캡슐 버튼에서 첫 토리몬을 골라요!'); openCap(); return; }
@@ -10791,7 +10793,15 @@ function renderTmShop() {
     ctx.font = 'bold 11px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#e63946'; ctx.textAlign = 'center'; ctx.fillText('캡슐 10P', 384, 470); } });
   objs.push({ y: TMS_KEEPER.y - 30, draw: () => { blinkTick(TMS_KEEPER, 1 / 60); TMS_KEEPER.idleT += 1 / 60; drawTori(TMS_KEEPER); drawMon(ctx, 3, 560, 420, 0.9, { t }); } });
   for (const [x, y] of [[40, 600], [960, 600]]) objs.push({ y, draw: () => { ctx.font = '40px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🪴', x, y); } });
-  objs.push({ y: 640, draw: () => { ctx.fillStyle = '#5c4033'; ctx.fillRect(460, 626, 80, 14); } });
+  { // 뒷벽 문 (보관함과 거울 사이)
+    ctx.beginPath(); ctx.roundRect(712, 186, 66, 114, [30, 30, 4, 4]); ctx.fillStyle = '#e63946'; ctx.fill(); ink(2.5); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(720, 196, 50, 104, [24, 24, 2, 2]); ctx.fillStyle = '#ffb3b8'; ctx.fill(); ink(1.5); ctx.stroke();
+    ctx.beginPath(); ctx.arc(760, 252, 4, 0, Math.PI * 2); ctx.fillStyle = '#ffd166'; ctx.fill(); ink(1.2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(745, 222, 12, 0, Math.PI * 2); ctx.fillStyle = '#caf0f8'; ctx.fill(); ink(1.5); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(708, 160, 74, 22, 8); ctx.fillStyle = '#fff'; ctx.fill(); ink(1.8); ctx.stroke();
+    ctx.fillStyle = '#e63946'; ctx.font = 'bold 13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🚪 나가기', 745, 176);
+    ctx.fillStyle = 'rgba(230,57,70,0.25)'; ctx.beginPath(); ctx.ellipse(745, 318, 40, 12, 0, 0, Math.PI * 2); ctx.fill(); }
+  objs.push({ y: 640, draw: () => { ctx.fillStyle = '#5c4033'; ctx.fillRect(445, 622, 110, 18); ctx.fillStyle = '#fff'; ctx.font = 'bold 12px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('▼ 나가기', 500, 635); } });
   objs.push({ y: tori.y, draw: () => drawTori(tori) }, { y: npcs[0].y, draw: () => drawRito(npcs[0]) });
   pushOthers(objs); objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
   if (!talk && tori.sayT <= 0) { const tg = nearestTarget(); if (tg) drawPrompt(tg); }
