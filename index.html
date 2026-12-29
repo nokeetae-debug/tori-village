@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.0500';
+window.TORI_BUILD = '2026-12-30.0600';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -3622,7 +3622,7 @@ const vehTargets = Object.entries(VEH).map(([k, v]) => {
   const t = { kind: 'door', name: v.name, x: v.x, y: v.y, label: `${v.icon} Space ${v.name} 타기`, promptH: 70, action: () => mountVeh(k) };
   v.target = t; doors.push(t); return t;
 });
-let vehLastX = 0, vehLastY = 0;
+let vehLastX = 0, vehLastY = 0, vehTrail = [];
 function syncVehTargets() {
   for (const [k, v] of Object.entries(VEH)) {
     const riding = tori.veh === k;
@@ -3649,11 +3649,14 @@ function dismountVeh(x, y) {
 }
 function vehTick() {
   if (!tori.veh) return;
-  if (scene !== 'village') {   // 건물이나 학교로 들어가면 마지막 자리에 세워 둬요
-    dismountVeh(vehLastX, vehLastY);
+  if (scene !== 'village') {   // 건물이나 다른 맵으로 가면, 넘어가는 곳에서 조금 뒤에 세워 둬요 (돌아와서 다시 탈 수 있게)
+    let px = vehLastX, py = vehLastY;
+    for (let i = vehTrail.length - 1; i >= 0; i--) { const q = vehTrail[i]; px = q.x; py = q.y; if (Math.hypot(q.x - vehLastX, q.y - vehLastY) >= 130) break; }
+    dismountVeh(px, py); vehTrail = [];
     return;
   }
   vehLastX = tori.x; vehLastY = tori.y;
+  { const q = vehTrail[vehTrail.length - 1]; if (!q || Math.hypot(q.x - tori.x, q.y - tori.y) > 8) { vehTrail.push({ x: tori.x, y: tori.y }); if (vehTrail.length > 60) vehTrail.shift(); } }
   if (tori.dir === 'left') tori.face = -1; else if (tori.dir === 'right') tori.face = 1;
   const rito = npcs[0];
   if (tori.veh === 'bike') { rito.x = tori.x - tori.face * 36; rito.y = tori.y - 1; rito.moving = false; rito.face = tori.face; }
@@ -9078,7 +9081,7 @@ function drawSeaFish(g, f, x, y, sc, t) {
 }
 // ----- 배 낚시 놀이 -----
 let seaFishZone = 0;
-PLAY_GAMES.seafish = { name: '배 낚시', icon: '🎣', need: 1, inside: true, place: '넓은 바다', where: '낚시 포인트' };
+PLAY_GAMES.seafish = { name: '배 낚시', icon: '🎣', need: 1, inside: true, place: '넓은 바다', where: '배 위 🎣 버튼' };
 APT.seafish = {
   get intro() { const Z = SEA_ZONES[seaFishZone]; return `${Z.n}에서 낚시! ${Z.d}. 바다를 톡 눌러 던지고, 찌가 쏙 들어가면 톡! 큰 물고기가 걸리면 빨리빨리 톡톡톡 눌러서 끌어올려요. 90초 동안 몇 점?`; },
   introDraw: () => {
@@ -9211,7 +9214,6 @@ let islDance = 0;
 function onIsland(x, y, pad = 0) { return ((x - ISL.x) / (ISL.rx + pad)) ** 2 + ((y - ISL.y) / (ISL.ry + pad * 0.7)) ** 2 < 1; }
 function seaTargetsNow() {
   if (seaBoat) return [
-    ...SEA_SPOTS.map(s => ({ kind: 'furn', name: '낚시 포인트', x: s.x, y: s.y, range: 120, promptH: 70, label: `🎣 Space 낚시하기 (${SEA_ZONES[s.z].n})`, action: () => { seaFishZone = s.z; openPlay('seafish'); } })),
     { kind: 'door', name: '코코섬 부두', x: ISL_DOCK.x, y: ISL_DOCK.y + 60, range: 130, promptH: 70, label: '🏝️ Space 코코섬에 내리기', action: () => seaLand(true) },
     { kind: 'door', name: '바닷가 부두', x: SEA_HOME.x, y: SEA_HOME.y, range: 150, promptH: 70, label: '🏖️ Space 바닷가로 돌아가기', action: () => exitSea() },
     { kind: 'furn', name: '물고기 도감', x: SEA_HOME.x + 220, y: SEA_HOME.y - 20, range: 120, promptH: 110, label: '📘 Space 물고기 도감 보기', action: () => openDex() },
@@ -9250,7 +9252,7 @@ function seaLand(land) {
   else { tori.x = ISL_DOCK.x; tori.y = ISL_DOCK.y + 90; tori.dir = 'down'; goalEl.textContent = SEA_GOAL; }
   const rito = npcs[0]; rito.x = tori.x - 50; rito.y = tori.y + 10;
 }
-const SEA_GOAL = '⛵ 넓은 바다: 거품이 보글보글한 곳에서 낚시하고, 가운데 코코섬에도 가 보자!';
+const SEA_GOAL = '⛵ 넓은 바다: 🎣 버튼(F 키)으로 배에서 바로 낚싯줄을 던져요! 보글보글한 곳엔 물고기가 많아요';
 let seaSaved = '';
 function enterSea() {
   if (scene !== 'beach') return;
@@ -9286,7 +9288,90 @@ function drawBoat(x, y, f, s, rider) {
   ctx.fillStyle = '#4cc9f0'; ctx.beginPath(); ctx.moveTo(12, -96); ctx.lineTo(-10, -90); ctx.lineTo(12, -84); ctx.fill();
   ctx.restore();
 }
+// ----- 배 위에서 바로 낚시: 🎣 버튼(또는 F 키)으로 줄을 던져요 -----
+const SF = { st: 'idle', bob: null, t: 0, f: null, reel: null, card: null, z: 0, spot: false, msg: '' };
+function sfSnd(k) { try { if (!music.ac || !tmBus()) return; const t = music.ac.currentTime + 0.01;
+  if (k === 'cast') { sNoise(t, 0.35, 'bandpass', 2500, 700, 0.3, 2); sTone(t + 0.3, 700, 300, 0.12, 'sine', 0.15); }
+  else if (k === 'plop') { sTone(t, 300, 900, 0.12, 'sine', 0.25); sNoise(t + 0.05, 0.2, 'lowpass', 2000, 400, 0.25); }
+  else if (k === 'bite') { [88, 91, 88].forEach((m, i) => sTone(t + i * 0.08, 440 * 2 ** ((m - 69) / 12), 440 * 2 ** ((m - 69) / 12), 0.1, 'square', 0.08)); }
+  else if (k === 'reel') { sTone(t, 900, 1300, 0.05, 'triangle', 0.08); }
+  else if (k === 'heavy') { sTone(t, 180, 90, 0.3, 'sawtooth', 0.12); }
+  else if (k === 'got') { [72, 76, 79, 84].forEach((m, i) => sTone(t + i * 0.08, 440 * 2 ** ((m - 69) / 12), 440 * 2 ** ((m - 69) / 12), 0.22, 'triangle', 0.13)); }
+  else if (k === 'big') { [72, 76, 79, 84, 88, 91].forEach((m, i) => sTone(t + i * 0.09, 440 * 2 ** ((m - 69) / 12), 440 * 2 ** ((m - 69) / 12), 0.3, 'square', 0.07)); }
+  else if (k === 'miss') { sTone(t, 500, 200, 0.35, 'triangle', 0.15); }
+} catch (e) {} }
+function sfReset(msg) { SF.st = 'idle'; SF.bob = null; SF.reel = null; if (msg) { SF.msg = msg; SF.msgT = 2.2; } sfBtn(); }
+function sfCan() { return scene === 'sea' && seaBoat && !uiOpen && !talk; }
+function sfPress() {
+  if (!sfCan()) return; startMusic && startMusic();
+  if (SF.card) { if (SF.card.t > 0.4) SF.card = null; return; }
+  if (SF.st === 'idle') { const f = tori.bf || 1; let tx = tori.x + f * 170, ty = tori.y + 40;
+    tx = Math.max(60, Math.min(SEA.w - 60, tx)); if (blockedInSea(tx, ty)) { tx = tori.x + f * 90; if (blockedInSea(tx, ty)) { SF.msg = '여기는 너무 얕아요! 조금 더 바다 쪽으로 가요'; SF.msgT = 2; return; } }
+    const sp = SEA_SPOTS.find(q => Math.hypot(q.x - tx, (q.y - ty) * 1.3) < 170); SF.spot = !!sp; SF.z = sp ? sp.z : seaZone(tx, ty);
+    SF.bob = { x: tx, y: ty, sx: tori.x + f * 34, sy: tori.y - 70, fly: 0 }; SF.st = 'cast'; SF.ct = 0; moveTo = null; SF.msg = '휙~!'; SF.msgT = 1; sfSnd('cast'); }
+  else if (SF.st === 'cast' || SF.st === 'wait') { sfReset('앗, 너무 빨라요! 물고기가 도망갔어요 💨'); }
+  else if (SF.st === 'bite') { const f = pickSeaFish(SF.z);
+    if (f.pow > 0) { SF.st = 'reel'; SF.reel = { f, p: 0.35, pull: 0.12 + f.pow * 0.1, tap: 0.09 - f.pow * 0.012, T: 0 }; SF.msg = '우와! 엄청 무거워! 🎣 버튼을 빨리빨리 눌러요!'; SF.msgT = 3; sfSnd('heavy'); }
+    else sfLand(f); }
+  else if (SF.st === 'reel') { SF.reel.p += SF.reel.tap; sfSnd('reel'); }
+  sfBtn();
+}
+function sfLand(f) {
+  const size = f.s[1] ? Math.round(f.s[0] + Math.random() * (f.s[1] - f.s[0])) : 0;
+  if (f.n !== '낡은 장화' && !f.n.includes('놓아줬')) { const bag = POINTS.bag(); bag[f.n] = (bag[f.n] || 0) + 1; POINTS.setBag(bag); }
+  const dex = seaDex(), isNew = !(f.n in dex); dex[f.n] = Math.max(dex[f.n] || 0, size || 1); try { localStorage.setItem('tori-seadex', JSON.stringify(dex)); } catch (e) {}
+  if (size) { try { const b = Number(localStorage.getItem('tori-best-fish')) || 0; if (size > b) localStorage.setItem('tori-best-fish', size); } catch (e) {} }
+  SF.card = { f, size, t: 0, isNew };
+  sfReset(f.n === '낡은 장화' ? '에이~ 장화잖아! 😅' : `${f.n}를 낚았다! 🧺 바구니에 넣었어요`); sfSnd(f.p >= 40 || isNew ? 'big' : 'got');
+  tori.say = f.n === '낡은 장화' ? '장화… 😅' : (f.p >= 40 ? '월척이다!! 🎉' : '잡았다! 🐟'); tori.sayT = 2;
+}
+function sfTick(dt) {
+  if (SF.msgT > 0) SF.msgT -= dt;
+  if (SF.card) { SF.card.t += dt; if (SF.card.t > 2.8) SF.card = null; }
+  if (!(scene === 'sea' && seaBoat)) { if (SF.st !== 'idle') sfReset(); return; }
+  if (SF.st !== 'idle' && tori.moving) { sfReset(SF.st === 'reel' ? '배가 움직여서 줄이 끊어졌어요 😭' : '배를 움직여서 줄을 감았어요'); return; }
+  const b = SF.bob;
+  SF.ct = (SF.ct || 0) + dt;
+  if (SF.st === 'cast') { if (SF.ct > 0.32) b.fly += dt * 2.2; if (b.fly >= 1) { b.fly = 1; SF.st = 'wait'; SF.t = (1.2 + Math.random() * 2.6 + SF.z * 0.4) * (SF.spot ? 0.6 : 1); SF.msg = '두근두근… 찌가 쏙 들어가면 눌러요'; SF.msgT = 9; sfSnd('plop'); sfBtn(); } }
+  else if (SF.st === 'wait') { SF.t -= dt; if (SF.t <= 0) { SF.st = 'bite'; SF.t = 1.0 - SF.z * 0.08 + (document.body.classList.contains('touch') ? 0.25 : 0); SF.msg = '지금이야! 🎣 눌러요!'; SF.msgT = 2; sfSnd('bite'); sfBtn(); } }
+  else if (SF.st === 'bite') { SF.t -= dt; if (SF.t <= 0) sfReset('놓쳤어요… 다시 던져 봐요!'); }
+  else if (SF.st === 'reel') { const R = SF.reel; R.T += dt; R.p -= R.pull * dt * (1 + Math.sin(R.T * 3) * 0.6);
+    if (R.p >= 1) sfLand(R.f); else if (R.p <= 0 || R.T > 12) { sfSnd('miss'); sfReset('아앗! 줄이 끊어졌어요… 큰 물고기가 도망갔어요 😭'); } }
+}
+function sfDraw(objs, t, f, bob) {
+  const ang = sfRodAng(t), hx = tori.x + f * 14, hy = tori.y - 44 + bob, tipX = hx + f * Math.sin(ang) * 58, tipY = hy - Math.cos(ang) * 58;
+  objs.push({ y: tori.y + 2, draw: () => { // 낚싯대
+    ctx.save(); ctx.strokeStyle = '#6d4c41'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(hx + f * Math.sin(ang) * 34, hy - Math.cos(ang) * 34 + (SF.st === 'reel' || SF.st === 'bite' ? 10 : 0), tipX, tipY); ctx.stroke();
+    if (SF.st === 'cast' && SF.ct < 0.45) { ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2; for (let k = 1; k < 4; k++) { const a2 = ang - k * 0.25 * (SF.ct > 0.25 ? 1 : -1); ctx.beginPath(); ctx.arc(hx, hy, 50 + k * 4, -Math.PI / 2 + (f > 0 ? a2 - 0.1 : -a2 - 0.1), -Math.PI / 2 + (f > 0 ? a2 + 0.1 : -a2 + 0.1)); ctx.stroke(); } }
+    if (SF.bob && !(SF.st === 'cast' && SF.ct <= 0.32)) { const b = SF.bob, k = b.fly, bx = tipX + (b.x - tipX) * k, by = tipY + (b.y - tipY) * k - Math.sin(k * Math.PI) * 120, dip = SF.st === 'bite' ? 8 + Math.sin(t * 30) * 4 : SF.st === 'reel' ? 6 : Math.sin(t * 3) * 2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.quadraticCurveTo((tipX + bx) / 2, Math.max(tipY, by) + (SF.st === 'reel' ? -10 : 30), bx, by + (k >= 1 ? dip : 0)); ctx.stroke(); }
+    ctx.restore(); } });
+  if (SF.bob && SF.bob.fly >= 1) { const b = SF.bob; objs.push({ y: b.y, draw: () => { const dip = SF.st === 'bite' ? 8 + Math.sin(t * 30) * 4 : SF.st === 'reel' ? 6 : Math.sin(t * 3) * 2;
+    for (let r = 0; r < 2; r++) { const ph = (t * 0.8 + r / 2) % 1; ctx.beginPath(); ctx.ellipse(b.x, b.y + 4, 8 + ph * (SF.st === 'bite' ? 40 : 22), 3 + ph * 8, 0, 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${0.8 * (1 - ph)})`; ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.save(); ctx.translate(b.x, b.y + dip); ctx.beginPath(); ctx.arc(0, -4, 7, Math.PI, 0); ctx.fillStyle = '#e63946'; ctx.fill(); ctx.beginPath(); ctx.arc(0, -4, 7, 0, Math.PI); ctx.fillStyle = '#fff'; ctx.fill(); ink(1.6); ctx.beginPath(); ctx.arc(0, -4, 7, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    if (SF.st === 'bite') { ctx.fillStyle = '#ffd60a'; ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', tori.x, tori.y - 150 + Math.sin(t * 20) * 3); } } }); }
+  objs.push({ y: 1e9, draw: () => { // 힘겨루기 막대, 잡은 물고기 카드, 말
+    if (SF.st === 'reel') { const R = SF.reel, x = tori.x - 70, y = tori.y - 175; ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(x - 4, y - 4, 148, 26, 13); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(x, y, 140, 18, 9); ctx.fill();
+      ctx.fillStyle = R.p > 0.7 ? '#57cc99' : R.p > 0.3 ? '#ffd166' : '#ff6b6b'; ctx.beginPath(); ctx.roundRect(x, y, 140 * Math.max(0.04, Math.min(1, R.p)), 18, 9); ctx.fill(); ctx.fillStyle = '#3b2a1e'; ctx.font = 'bold 12px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🎣 영차영차!', tori.x, y + 13); }
+    if (SF.card) { const C = SF.card, k = Math.min(1, C.t / 0.3), x = tori.x, y = tori.y - 200 - k * 20; ctx.save(); ctx.globalAlpha = Math.min(1, (2.8 - C.t) * 3); ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = '#3b2a1e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x - 95, y - 60, 190, 110, 16); ctx.fill(); ctx.stroke();
+      drawSeaFish(ctx, C.f, x, y - 14, 0.55 * k + 0.01, t); ctx.fillStyle = '#3b2a1e'; ctx.font = 'bold 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(C.f.n + (C.size ? ` ${C.size}cm` : ''), x, y + 30);
+      ctx.font = 'bold 12px "Malgun Gothic", sans-serif'; ctx.fillStyle = C.isNew ? '#e63946' : '#6c757d'; ctx.fillText(C.isNew ? '✨ 새로 찾았다! 도감 등록' : `${C.f.p}점 짜리 물고기`, x, y + 45); ctx.restore(); }
+    if (SF.msgT > 0 && SF.msg) { ctx.save(); ctx.globalAlpha = Math.min(1, SF.msgT * 2); ctx.font = 'bold 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; const w = ctx.measureText(SF.msg).width + 26, y = tori.y + 52; ctx.fillStyle = 'rgba(255,250,240,0.95)'; ctx.beginPath(); ctx.roundRect(tori.x - w / 2, y - 18, w, 28, 14); ctx.fill(); ctx.fillStyle = '#023e8a'; ctx.fillText(SF.msg, tori.x, y + 2); ctx.restore(); } } });
+}
+function sfRodAng(t) { // 낚싯대 각도 (0 = 위, + = 앞쪽)
+  if (SF.st === 'cast') { const c = SF.ct || 0; if (c < 0.22) return 0.7 - (c / 0.22) * 1.6; if (c < 0.38) return -0.9 + ((c - 0.22) / 0.16) * 2.3; return 1.4 - Math.min(1, (c - 0.38) / 0.3) * 0.5; }
+  if (SF.st === 'bite') return 0.95 + Math.sin(t * 30) * 0.12; if (SF.st === 'reel') return 0.35 + Math.sin(t * 14) * 0.12; return SF.bob ? 0.9 : 0.7; }
+function sfLean() { if (SF.st !== 'cast') return SF.st === 'reel' ? -0.08 + Math.sin(performance.now() / 70) * 0.03 : 0; const c = SF.ct || 0; return c < 0.22 ? -0.14 * c / 0.22 : c < 0.42 ? -0.14 + (c - 0.22) / 0.2 * 0.3 : 0.16 * Math.max(0, 1 - (c - 0.42) / 0.25); }
+function sfBtn() { const el = document.getElementById('btnCast'); if (!el) return; const on = sfCan(); el.style.display = on ? 'block' : 'none'; if (!on) return;
+  el.innerHTML = SF.st === 'idle' ? '🎣<br><span>줄 던지기</span>' : SF.st === 'bite' ? '❗<br><span>지금 당겨!</span>' : SF.st === 'reel' ? '💪<br><span>톡톡 감기</span>' : '⏳<br><span>기다려요</span>';
+  el.classList.toggle('hot', SF.st === 'bite' || SF.st === 'reel'); }
+{ const st = document.createElement('style'); st.textContent = '#btnCast{position:fixed;z-index:5;display:none;left:14px;bottom:140px;width:84px;height:84px;border-radius:50%;border:3px solid #3b2a1e;background:#48cae4;color:#fff;font:bold 30px/1 "Malgun Gothic",sans-serif;box-shadow:0 5px 0 #0077b6;cursor:pointer;padding:0}#btnCast span{font-size:12px;background:#023e8a;border-radius:8px;padding:1px 5px}' +
+  '#btnCast.hot{background:#ff6b6b;box-shadow:0 5px 0 #c92a2a;animation:sfPulse .35s infinite alternate}@keyframes sfPulse{to{transform:scale(1.1)}}#btnCast:active{transform:translateY(3px)}body.touch #btnCast{left:auto;right:36px;bottom:222px}'; document.head.appendChild(st);
+  const b = document.createElement('button'); b.id = 'btnCast'; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); sfPress(); }); b.addEventListener('click', e => e.stopPropagation()); document.body.appendChild(b);
+  addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat && document.activeElement.tagName !== 'INPUT' && sfCan()) { e.preventDefault(); sfPress(); } });
+  setInterval(sfBtn, 250); }
 function seaTick(dt) {
+  sfTick(dt);
   if (scene !== 'sea') return;
   if (islDance > 0) islDance -= dt;
   for (const k of islFolk) {
@@ -9386,8 +9471,9 @@ function renderSea() {
   if (!seaBoat) objs.push({ y: ISL_DOCK.y + 60, draw: () => drawBoat(ISL_DOCK.x + 70, ISL_DOCK.y + 60 + Math.sin(t * 1.6) * 3, 1, 1) });
   if (seaBoat) { const f = tori.bf || 1, bob = Math.sin(t * 2) * 3;
     objs.push({ y: tori.y, draw: () => { if (tori.moving) for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.ellipse(tori.x - f * (60 + i * 26), tori.y + 8, 10 + i * 6, 4 + i * 2, 0, 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${0.6 - i * 0.12})`; ctx.lineWidth = 3; ctx.stroke(); }
-      drawBoat(tori.x, tori.y + 4 + bob, f, 1); ctx.save(); ctx.translate(0, bob - 8); drawRito({ ...npcs[0], x: tori.x - f * 34, y: tori.y, moving: false }); drawTori({ ...tori, moving: false, dir: f > 0 ? 'right' : 'left' }); ctx.restore();
+      drawBoat(tori.x, tori.y + 4 + bob, f, 1); ctx.save(); ctx.translate(0, bob - 8); drawRito({ ...npcs[0], x: tori.x - f * 34, y: tori.y, moving: false }); { const ln = sfLean() * f; ctx.translate(tori.x, tori.y); ctx.rotate(ln); ctx.translate(-tori.x, -tori.y); } drawTori({ ...tori, moving: false, dir: f > 0 ? 'right' : 'left' }); ctx.restore();
       ctx.save(); ctx.translate(tori.x, tori.y + 4 + bob); ctx.scale(f, 1); ctx.beginPath(); ctx.moveTo(-58, -14); ctx.lineTo(62, -14); ctx.quadraticCurveTo(58, 8, 36, 14); ctx.lineTo(-46, 14); ctx.quadraticCurveTo(-60, 4, -58, -14); ctx.closePath(); ctx.fillStyle = '#9c6644'; ctx.fill(); ink(2.4); ctx.stroke(); ctx.fillStyle = '#e63946'; ctx.fillRect(-56, -10, 116, 6); ctx.restore(); } });
+    sfDraw(objs, t, f, bob);
   } else objs.push({ y: tori.y, draw: () => drawTori(tori) }, { y: npcs[0].y, draw: () => drawRito(npcs[0]) });
   pushOthers(objs);
   objs.sort((a, b) => a.y - b.y).forEach(o => o.draw());
