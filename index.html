@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-29.1600';
+window.TORI_BUILD = '2026-12-29.1800';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -3522,6 +3522,70 @@ function openProfiles() {
   bar.insertBefore(bt, document.getElementById('charBtn').nextSibling); bt.onclick = e => { e.currentTarget.blur(); if (!uiOpen && !talk) openProfiles(); };
   const tools = document.querySelector('#charUI .tools'), b2 = document.createElement('button'); b2.className = 'btn'; b2.id = 'charProf'; b2.textContent = '🗂️ 저장한 캐릭터';
   tools.appendChild(b2); b2.onclick = () => { afterChar = null; closeAllUI(); openProfiles(); }; }
+// ----- ☁️ 캐릭터 열쇠 코드: 어느 기기에서든 같은 캐릭터로 이어서 놀아요 -----
+const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const fmtCode = c => c ? c.replace(/(.{4})(.{4})(.{2})/, '$1-$2-$3') : '';
+const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/[O0]/g, 'Q').replace(/[I1]/g, 'J').slice(0, 10);
+function newCode() { const a = new Uint32Array(10); crypto.getRandomValues(a); return [...a].map(v => CODE_ABC[v % 32]).join(''); }
+let cloudState = 'wait', cloudLastJson = '', cloudBusy = false;
+function cloudDoc(code) { return db && typeof db.doc === 'function' ? db.doc('saves/' + code) : null; }
+function profCur() { const s = profStore(); return [s, s.list.find(p => p.id === s.cur)]; }
+async function cloudUpload(force) {
+  if (cloudBusy || !myChar) return; const [s, p] = profCur(); if (!p) return;
+  const d = profLive(), js = JSON.stringify(d); if (!force && js === cloudLastJson) return;
+  if (!p.code) { p.code = newCode(); profSave(s); }
+  const ref = cloudDoc(p.code); if (!ref) return;
+  cloudBusy = true; const at = Date.now();
+  try { await ref.set({ n: myChar.n, d, at }); cloudLastJson = js; const [s2, p2] = profCur(); if (p2 && p2.id === p.id) { p2.code = p.code; p2.sync = at; p2.data = d; p2.at = at; profSave(s2); } cloudState = 'ok'; }
+  catch (e) { cloudState = 'off'; }
+  cloudBusy = false; cloudBadge();
+}
+async function cloudCheck() {   // 다른 기기에서 더 새로 놀았으면 그걸로 이어서
+  const [s, p] = profCur(); if (!p || !p.code) { cloudState = 'ok'; cloudUpload(); return; }
+  const ref = cloudDoc(p.code); if (!ref) return;
+  try {
+    const got = await ref.get(); const v = got.exists ? got.data() : null;
+    cloudState = 'ok';
+    if (v && v.d && Number(v.at) > (Number(p.sync) || 0) + 1000) {
+      let done = null; try { done = sessionStorage.getItem('tori-cloud-pull'); } catch (e) {}
+      if (done !== String(v.at)) { try { sessionStorage.setItem('tori-cloud-pull', String(v.at)); } catch (e) {}
+        p.data = v.d; p.sync = Number(v.at); p.at = Number(v.at); profApply(v.d); profSave(s); toast('☁️ 다른 기기에서 놀던 내용을 불러왔어요!'); setTimeout(() => location.reload(), 600); return; }
+    }
+    cloudLastJson = v && v.d ? JSON.stringify(v.d) : ''; cloudUpload();
+  } catch (e) { cloudState = 'off'; }
+  cloudBadge();
+}
+async function cloudImport(raw) {
+  const code = normCode(raw); const msg = document.getElementById('profCodeMsg');
+  if (code.length !== 10) { msg.textContent = '열쇠 코드는 10글자예요 (예: ABCD-EFGH-JK)'; return; }
+  const s = profStore(); const have = s.list.find(p => p.code === code); if (have) { profSwitch(have.id); return; }
+  const ref = cloudDoc(code); if (!ref) { msg.textContent = '아직 인터넷에 연결되지 않았어요. 잠시 뒤에 다시 해 봐요.'; return; }
+  msg.textContent = '☁️ 찾는 중…';
+  try { const got = await ref.get(); const v = got.exists ? got.data() : null;
+    if (!v || !v.d) { msg.textContent = '그 코드의 캐릭터가 없어요. 글자를 다시 확인해 봐요!'; return; }
+    if (s.list.length >= PROF_MAX) { msg.textContent = `캐릭터가 ${PROF_MAX}명이라 꽉 찼어요. 하나를 지우고 불러와요.`; return; }
+    profSnap(s); const id = 'p' + Date.now().toString(36); s.list.push({ id, data: v.d, code, sync: Number(v.at) || Date.now(), at: Date.now() }); s.cur = id; profApply(v.d); profSave(s);
+    try { sessionStorage.setItem('tori-cloud-pull', String(v.at)); } catch (e) {}
+    toast(`☁️ '${cleanName(v.n) || '캐릭터'}'를 불러왔어요!`); setTimeout(() => location.reload(), 500);
+  } catch (e) { msg.textContent = '불러오지 못했어요. 클라우드 저장이 아직 준비 안 됐을 수 있어요.'; }
+}
+function cloudBadge() {
+  const el = document.getElementById('profCloud'); if (!el) return; const [, p] = profCur();
+  el.innerHTML = cloudState === 'ok' && p && p.code ? `☁️ 지금 캐릭터의 <b>열쇠 코드</b>: <b style="font-size:17px;letter-spacing:1px;color:#e76f51">${fmtCode(p.code)}</b> <button class="btn" id="profCopy" style="padding:2px 8px;font-size:12px">복사</button><br><span style="font-weight:normal;font-size:12px">다른 휴대폰이나 컴퓨터에서 이 코드를 넣으면 포인트와 옷이 그대로 이어져요. 코드는 비밀번호처럼 나만 알고 있어요! 놀 때마다 자동으로 저장돼요.</span>`
+    : cloudState === 'off' ? '☁️ 클라우드 저장에 연결하지 못했어요. 지금은 이 기기에만 저장돼요.' : '☁️ 클라우드에 연결하는 중…';
+  const cp = document.getElementById('profCopy'); if (cp && p) cp.onclick = async () => { try { await navigator.clipboard.writeText(fmtCode(p.code)); cp.textContent = '✅ 복사됨'; } catch (e) { prompt('열쇠 코드', fmtCode(p.code)); } };
+}
+{ const panel = profUI.querySelector('.panel'), tools = panel.querySelector('.tools');
+  const box = document.createElement('div'); box.style.cssText = 'margin:0 0 10px;padding:8px;border:2px dashed #e6d3b0;border-radius:12px;font:bold 13px "Malgun Gothic",sans-serif;color:#4a3423;text-align:center';
+  box.innerHTML = '<div id="profCloud"></div><div style="margin-top:8px">🔑 다른 기기에서 놀던 캐릭터 불러오기: <input id="profCode" maxlength="14" placeholder="ABCD-EFGH-JK" autocomplete="off" style="width:130px;font:bold 14px monospace;padding:4px;border:2px solid #e6d3b0;border-radius:8px;text-transform:uppercase"> <button class="btn main" id="profLoad" style="padding:4px 10px;font-size:13px">불러오기</button><div id="profCodeMsg" style="font-weight:normal;font-size:12px;margin-top:4px;color:#e63946"></div></div>';
+  panel.insertBefore(box, tools);
+  document.getElementById('profLoad').onclick = () => cloudImport(document.getElementById('profCode').value);
+  document.getElementById('profCode').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') cloudImport(e.target.value); }); }
+{ const _o = openProfiles; openProfiles = function () { _o(); document.getElementById('profCodeMsg').textContent = ''; cloudBadge(); if (cloudState !== 'off') cloudUpload(); }; }
+{ let tries = 0; const t = setInterval(() => { tries++; if (typeof db !== 'undefined' && db && myChar) { clearInterval(t); cloudCheck(); setInterval(() => cloudUpload(), 15000); } else if (tries > 40) { clearInterval(t); cloudState = 'off'; cloudBadge(); } }, 500); }
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') cloudUpload(); });
+{ const wait = () => Promise.race([cloudUpload(true), new Promise(r => setTimeout(r, 1500))]); const _sw = profSwitch, _nw = profNew;
+  profSwitch = async function (id) { const [s] = profCur(); if (id !== s.cur) await wait(); _sw(id); }; profNew = async function () { if (profStore().list.length < PROF_MAX) await wait(); _nw(); }; }
 
 // ----- 토리네 집 옷장 -----
 const homeBuilding = buildings.find(b => b.name === '토리네 집');
