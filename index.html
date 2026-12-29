@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.1140';
+window.TORI_BUILD = '2026-12-30.1200';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -8920,6 +8920,7 @@ const FISHES = [
   ['🐠', '열대어', 15, 0.2, 16, [10, 18]], ['🐡', '복어', 20, 0.3, 12, [15, 30]], ['🦑', '오징어', 25, 0.4, 10, [30, 50]], ['🐙', '문어', 30, 0.5, 8, [40, 70]],
   ['🦞', '바닷가재', 40, 0.6, 5, [30, 45]], ['🦈', '상어', 60, 0.75, 3, [120, 200]], ['💎', '보물 상자', 80, 0.8, 2, [0, 0]],
 ];
+for (const f of FISHES) f[2] = Math.max(1, Math.round(f[2] * 0.5));   // 포인트 균형: 바닷가 낚시 한 마리 평균 약 3~10P
 function pickFish(d) {
   const pool = FISHES.filter(f => d >= f[3]), tot = pool.reduce((s, f) => s + f[4] * (1 + f[3] * 2), 0);
   let r = Math.random() * tot; for (const f of pool) { r -= f[4] * (1 + f[3] * 2); if (r <= 0) return f; } return pool[0];
@@ -9050,7 +9051,8 @@ const SEA_FISH = [
   ['🦑', '대왕오징어', 250, 3, 5, [600, 1200], 'emoji', 0, 0, 3], ['🦈', '고래상어', 400, 3, 3, [800, 1500], 'emoji', 0, 0, 3], ['💎', '보물 상자', 200, 3, 4, [0, 0], 'emoji'],
   ['🐟', '전설의 황금 물고기', 500, 3, 1.2, [150, 200], 'fish', '#ffd60a', '#fff3b0', 3, 2],
 ];
-const sfI = f => ({ e: f[0], n: f[1], p: f[2], z: f[3], w: f[4], s: f[5], k: f[6], c1: f[7], c2: f[8], pow: f[9] || 0, st: f[10] || 0 });
+const SEA_PMUL = [0.6, 0.32, 0.25, 0.15];   // 포인트 균형: 한 마리 평균 약 4 · 8 · 13 · 20P
+const sfI = f => ({ e: f[0], n: f[1], p: Math.max(1, Math.round(f[2] * SEA_PMUL[f[3]])), z: f[3], w: f[4], s: f[5], k: f[6], c1: f[7], c2: f[8], pow: f[9] || 0, st: f[10] || 0 });
 const SEA_F = SEA_FISH.map(sfI);
 function pickSeaFish(z) {
   const pool = SEA_F.filter(f => f.z === z || (f.z === z - 1 && f.p >= 20) || (z === 0 && f.z === 0)), tot = pool.reduce((s, f) => s + f.w, 0);
@@ -9877,7 +9879,7 @@ const TM_ITEMS = {
   berry: { n: '회복 열매', e: '🍓', p: 15, d: '대전 중 체력 40% 회복', cat: 'bt' }, honey: { n: '꿀 물약', e: '🍯', p: 35, d: '대전 중 체력 모두 회복', cat: 'bt' },
   candy: { n: '힘 사탕', e: '🍭', p: 20, d: '대전 중 힘이 쑥 (×1.3)', cat: 'bt' }, cookie: { n: '단단 쿠키', e: '🍪', p: 20, d: '대전 중 방어가 쑥 (×1.3)', cat: 'bt' },
   wake: { n: '깨우기 별', e: '🌟', p: 40, d: '쓰러진 토리몬을 반만큼 깨워요', cat: 'bt' },
-  book: { n: '경험치 책', e: '📗', p: 30, d: '경험치 +60', cat: 'grow', xp: 60 }, bigbook: { n: '두꺼운 경험치 책', e: '📚', p: 80, d: '경험치 +200', cat: 'grow', xp: 200 },
+  book: { n: '경험치 책', e: '📗', p: 20, d: '경험치 +60', cat: 'grow', xp: 60 }, bigbook: { n: '두꺼운 경험치 책', e: '📚', p: 60, d: '경험치 +200', cat: 'grow', xp: 200 },
 };
 function tmItN(k) { return k === 'cap' ? TM.caps : (TM.it && TM.it[k]) || 0; }
 function tmItAdd(k, n) { if (k === 'cap') TM.caps += n; else { TM.it = TM.it || {}; TM.it[k] = Math.max(0, (TM.it[k] || 0) + n); } }
@@ -10433,7 +10435,7 @@ function tmThrow(ck = 'cap') {
 function tmCatchDone(f) {
   const isNew = TM.dex[f.m.s] !== 2; TM.dex[f.m.s] = 2; const m = tmNewMon(f.m.s, f.m.lv);
   if (TM.party.length < 3) { TM.party.push(m); tmSay(`${f.sp.n}이(가) 캡슐 가방에 들어갔어요!`); } else { TM.box.push(m); tmSay(`캡슐 가방이 꽉 차서 토리몬 센터 보관함으로 보냈어요 📦`); }
-  if (isNew) { POINTS.pt = POINTS.pt + 10 + f.sp.rar * 5; tmSay(`📘 새 토리몬 등록! 토리포인트 +${10 + f.sp.rar * 5}P`); }
+  if (isNew) { POINTS.pt = POINTS.pt + 15 + f.sp.rar * 10; tmSay(`📘 새 토리몬 등록! 토리포인트 +${15 + f.sp.rar * 10}P`); }
   tmGainXp(B.mine[B.mi], Math.round(f.lv * 4)); tmSay('', () => tmEnd(true, false, true));
 }
 function tmEnd(win, fled, caught) {
@@ -10441,9 +10443,9 @@ function tmEnd(win, fled, caught) {
   for (const f of B.mine) { const i = TM.party.indexOf(f.m); if (i < 0) continue; }
   if (kind === 'wild' && src && (win || caught)) { src.gone = 12; }
   let msg = '';
-  if (win && !caught && kind !== 'wild') { const p = (kind === 'pvp' ? 20 : 15) * (B.mine[B.mi].sp.tr.k === 'lucky' ? 2 : 1); POINTS.pt = POINTS.pt + p; msg = `🏆 대전 승리! 토리포인트 +${p}P`; }
-  else if (win && kind === 'wild' && !caught) { const p = (1 + Math.floor(B.foes[0].lv / 3)) * (B.mine[B.mi].sp.tr.k === 'lucky' ? 2 : 1); POINTS.pt = POINTS.pt + p; msg = `토리포인트 +${p}P`; }
-  else if (!win && !fled && kind === 'pvp') { POINTS.pt = POINTS.pt + 5; msg = '열심히 싸웠어요! 토리포인트 +5P'; }
+  if (win && !caught && kind !== 'wild') { const avg = B.foes.reduce((a, f) => a + f.lv, 0) / B.foes.length; const p = Math.round(kind === 'pvp' ? 40 : 15 + avg * 1.5) * (B.mine[B.mi].sp.tr.k === 'lucky' ? 2 : 1); POINTS.pt = POINTS.pt + p; msg = `🏆 대전 승리! 토리포인트 +${p}P`; }
+  else if (win && kind === 'wild' && !caught) { const p = Math.round((6 + B.foes[0].lv * 1.5) * (src && src.strong > 1 ? 2.5 : src && src.strong ? 1.5 : 1)) * (B.mine[B.mi].sp.tr.k === 'lucky' ? 2 : 1); POINTS.pt = POINTS.pt + p; msg = `토리포인트 +${p}P`; }
+  else if (!win && !fled && kind === 'pvp') { POINTS.pt = POINTS.pt + 12; msg = '열심히 싸웠어요! 토리포인트 +12P'; }
   if (kind === 'pvp' && !fled && !B.live) { tmVs = [src.name, win ? 1 : 0, Date.now()]; setTimeout(() => { tmVs = null; }, 15000); sendPresence(true); }
   if (kind === 'trainer' && win) { tori.say = '몽이 센터장님을 이겼다! 🏆'; tori.sayT = 3; }
   if (win) tmSnd('win'); tmSave(); B = null; closeAllUI(); if (msg) toast('⚔️ ' + msg + ' · 토리몬은 모두 기운을 되찾았어요'); sendPresence(true);
@@ -10541,8 +10543,8 @@ function tmGuestMenu() {
 function tmGuestEnd(win, quit) {
   if (!B) return; const nm = B.foeName; let msg;
   if (quit) msg = '대전을 그만뒀어요'; else if (win === null) msg = `${nm}이(가) 대전을 그만뒀어요`;
-  else if (win) { const p = 20; POINTS.pt = POINTS.pt + p; msg = `🏆 ${nm}을(를) 이겼어요! 토리포인트 +${p}P`; tmSnd('win'); }
-  else { POINTS.pt = POINTS.pt + 5; msg = `${nm}이(가) 이겼어요. 열심히 싸웠어요! 토리포인트 +5P`; }
+  else if (win) { const p = 40; POINTS.pt = POINTS.pt + p; msg = `🏆 ${nm}을(를) 이겼어요! 토리포인트 +${p}P`; tmSnd('win'); }
+  else { POINTS.pt = POINTS.pt + 12; msg = `${nm}이(가) 이겼어요. 열심히 싸웠어요! 토리포인트 +12P`; }
   B = null; closeAllUI(); toast('⚔️ ' + msg); const pk = tmLive && tmLive.pk; setTimeout(() => { if (tmLive && tmLive.pk === pk && !B) { tmLive = null; sendPresence(true); } }, quit ? 3000 : 0);
 }
 { const _tm = tmMenu; tmMenu = function () { if (B && B.live && !B.over) { B.live.n++; B.live.gm = null; B.live.pick = true; } return _tm(); }; }
