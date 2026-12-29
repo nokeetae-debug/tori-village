@@ -66,7 +66,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-30.1430';
+window.TORI_BUILD = '2026-12-30.1500';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -262,12 +262,17 @@ window.TORI_BUILD = '2026-12-30.1430';
   .hudBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #a88350; }
   @media (max-width: 1150px) { #goal { top: 64px; font-size: 14px; } }
   @media (max-width: 599px) {
+    #ptBadge { padding: 5px 6px; font-size: 12px; }
     #onlineBar { left: 6px; top: 8px; gap: 4px; right: 54px; flex-wrap: nowrap; --claude-height: 32px; --claude-radius: 12px; }
     #onlineBar > * { flex-shrink: 0; }
     .hudBtn { font-size: 13px; padding: 5px 8px; white-space: nowrap; border-width: 2px; }
     #musicBtn { right: 6px; top: 8px; padding: 5px 8px; font-size: 14px; border-width: 2px; }
     #goal { top: 52px; font-size: 13px; padding: 5px 12px; max-width: 92vw; }
     #friendsPanel { top: 50px; }
+  }
+  @media (max-width: 352px) {
+    #ptBadge { position: fixed; top: 44px; right: 6px; }
+    #goal { top: 80px; }
   }
   #friendsPanel { position: fixed; left: 14px; top: 62px; z-index: 6; display: none; min-width: 200px; max-width: 70vw; max-height: 60vh; overflow: auto;
     background: #fffaf0; border: 3px solid #c9a46a; border-radius: 16px; padding: 10px 14px; color: #4a3423; font-size: 14px; line-height: 1.7; box-shadow: 0 3px 0 #a88350; }
@@ -355,7 +360,7 @@ window.TORI_BUILD = '2026-12-30.1430';
 <canvas id="game"></canvas>
 <div id="help"><span class="pcHelp">이동: 마우스 클릭 · WASD / 방향키 · 달리기: Shift · 말 걸기: Space 또는 클릭 · 음악: M</span><span class="tHelp">가고 싶은 곳을 톡 누르거나 꾹 누르고 끌어요 · 친구나 건물을 누르면 말 걸기</span></div>
 <button id="musicBtn">🔊 음악</button>
-<div id="onlineBar"><button id="friendsBtn" class="hudBtn">👥 혼자 놀기</button><button id="chatBtn" class="hudBtn">💬 인사</button><button id="charBtn" class="hudBtn" style="display:none">✏️ 내 캐릭터</button><claude-share></claude-share></div>
+<div id="onlineBar"><button id="friendsBtn" class="hudBtn">👥 혼자 놀기</button><button id="chatBtn" class="hudBtn">💬 인사</button><button id="charBtn" class="hudBtn" style="display:none">✏️ 내 캐릭터</button><claude-share></claude-share><span id="ptBadge" class="hudBtn" title="내 토리포인트" style="cursor:default;background:#fff3c4;border-color:#e9b949;color:#8a5a00">💰 0P</span></div>
 <div id="friendsPanel"></div>
 <div id="chatBar"></div>
 <div id="joy"><div id="knob"></div></div>
@@ -2339,6 +2344,7 @@ function setMusic(on) {
   if (silentTag) { if (on) silentTag.play().catch(() => {}); else silentTag.pause(); }
 }
 document.getElementById('musicBtn').textContent = (music.on ? '🔊' : '🔇') + (innerWidth < 600 ? '' : ' 음악');
+setInterval(() => { const e = document.getElementById('ptBadge'); if (!e) return; const v = POINTS.pt, nar = innerWidth < 400, t = (nar ? '💰' : '💰 ') + (v >= 10000 && innerWidth < 600 ? (v / 1000).toFixed(1) + 'k' : v) + (nar ? '' : 'P'); if (e.textContent !== t) { const up = e.dataset.v && v > Number(e.dataset.v); e.textContent = t; e.dataset.v = v; if (up) { e.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 350 }); } } }, 300);   // 친구 초대 옆 내 포인트
 { const fitBar = () => { const c = document.getElementById('chatBtn'); if (c) c.textContent = innerWidth < 400 ? '💬' : '💬 인사'; const m = document.getElementById('musicBtn'); if (m) m.textContent = (music.on ? '🔊' : '🔇') + (innerWidth < 600 ? '' : ' 음악'); };
   fitBar(); addEventListener('resize', fitBar); }
 document.getElementById('musicBtn').addEventListener('click', e => { startMusic(); setMusic(!music.on); e.currentTarget.blur(); });
