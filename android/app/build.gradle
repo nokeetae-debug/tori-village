@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+def vc = (project.findProperty('verCode') ?: '1') as int
+android {
+    namespace 'io.github.torivillage'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.torivillage'
+        minSdk 24
+        targetSdk 34
+        versionCode vc
+        versionName "1.${vc}"
+    }
+    signingConfigs {
+        tori {   // 열쇠는 저장소에 넣지 않아요. GitHub에서 앱을 만들 때만 넣어 줘요.
+            storeFile file(System.getenv('TORI_KS') ?: '../tori.keystore')
+            storePassword System.getenv('TORI_KS_PASS') ?: 'android'
+            keyAlias 'tori'
+            keyPassword System.getenv('TORI_KS_PASS') ?: 'android'
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.tori }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.11.0' }

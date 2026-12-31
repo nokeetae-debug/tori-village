@@ -52,3 +52,10 @@ Firebase → Realtime Database → 데이터 탭에서 `admins` 아래에 그 �
 ## 고치고 싶을 때
 Claude Code에게 이 저장소를 열어 달라고 하고 원하는 걸 말하면, 고쳐서 `main`에 올려 줘요.
 GitHub Pages가 1~2분 안에 자동으로 새 버전을 보여 줘요.
+
+## 📲 안드로이드 앱
+
+- 내려받기: https://github.com/nokeetae-debug/tori-village/releases/latest/download/tori-village.apk
+- 앱은 웹 게임(https://nokeetae-debug.github.io/tori-village/)을 화면 가득 열어요. 그래서 웹 게임을 고치면 앱에도 바로 반영돼요.
+- `android/` 폴더를 바꿨을 때만 GitHub가 새 APK를 만들어 올려요.
+- 휴대폰 브라우저에서도 메뉴의 "홈 화면에 추가"로 앱처럼 쓸 수 있어요.

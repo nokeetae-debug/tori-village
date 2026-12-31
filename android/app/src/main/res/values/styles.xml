@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Tori" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/tori_bg</item>
+        <item name="android:statusBarColor">@color/tori_bg</item>
+        <item name="android:navigationBarColor">@color/tori_bg</item>
+    </style>
+    <color name="tori_bg">#A8D88A</color>
+</resources>
