@@ -70,7 +70,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-31.1000';
+window.TORI_BUILD = '2026-12-31.1100';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -111,7 +111,8 @@ window.TORI_BUILD = '2026-12-31.1000';
   #tmBattle.big #tmMsg { font-size: 18px !important; }
   #tmAsk, #tmRel { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 9999; background: #fff; border: 4px solid #e63946; border-radius: 20px; padding: 18px 16px; width: min(360px, 92vw); text-align: center; font: bold 17px 'Malgun Gothic', sans-serif; color: #3b2a1e; box-shadow: 0 8px 30px rgba(0,0,0,.3); display: none; }
   #tmAsk .btn, #tmRel .btn { padding: 14px 18px; font-size: 17px; margin: 10px 4px 0; }
-  #goal { pointer-events: none;
+  #goal.goalHide { opacity: 0 !important; transform: translateX(-50%) translateY(-8px); }
+  #goal { pointer-events: none; transition: opacity .6s, transform .6s;
     position: fixed; left: 50%; top: 14px; transform: translateX(-50%);
     background: #f2a541; color: #fff; font-weight: bold; font-size: 15px;
     border: 3px solid #fffaf0; border-radius: 16px; padding: 6px 16px; box-shadow: 0 3px 0 #c9842c;
@@ -2450,6 +2451,11 @@ const doors = [{ kind: 'door', name: '미술학원', x: artBuilding.x, y: artBui
 const ROOM = { w: 1000, h: 640, floorY: 300, minX: 40, maxX: 960, minY: 335, maxY: 615 };
 const TABLE = { x1: 360, x2: 840, y1: 450, y2: 515 }; // 책상이 차지하는 바닥
 const goalEl = document.getElementById('goal');
+// 목표 안내: 나오고 5초 뒤에 살며시 사라져요. 목표가 바뀌면 다시 5초 동안 보여요.
+{ let gT = 0, last = '';
+  const goalShow = () => { const t = goalEl.textContent; if (t === last) return; last = t;
+    goalEl.classList.remove('goalHide'); clearTimeout(gT); gT = setTimeout(() => goalEl.classList.add('goalHide'), 5000); };
+  new MutationObserver(goalShow).observe(goalEl, { childList: true, characterData: true, subtree: true }); setTimeout(goalShow, 0); }
 let savedGoal = '', artVisited = false;
 
 // 토리 작품 (교실 벽에 걸려요)
