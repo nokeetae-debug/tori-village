@@ -70,7 +70,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-31.1100';
+window.TORI_BUILD = '2026-12-31.1130';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -12873,11 +12873,11 @@ body.racing #joy,body.racing #btnA,body.racing #btnRun,body.racing #help,body.ra
 #kartPad button{position:fixed;z-index:9;border:3px solid #3b2a1e;border-radius:22px;background:rgba(255,248,231,.85);font:bold 22px sans-serif;color:#3b2a1e;touch-action:none;user-select:none;-webkit-user-select:none}
 #kartPad button.on{background:#ffd166}
 #kartPad [data-k=L]{left:16px;bottom:22px;width:84px;height:84px;font-size:34px}#kartPad [data-k=R]{left:112px;bottom:22px;width:84px;height:84px;font-size:34px}
-#kartPad [data-k=B]{right:126px;bottom:22px;width:84px;height:84px;font-size:15px}#kartPad [data-k=I]{right:16px;bottom:22px;width:100px;height:100px;font-size:17px;background:#ffe5ec}
-#kartPad [data-k=S]{right:126px;bottom:118px;width:84px;height:72px;font-size:14px;background:#e0f2ff}#kartPad [data-k=S].cool{opacity:.45}
+#kartPad [data-k=B]{display:none!important}#kartPad [data-k=I]{right:16px;bottom:22px;width:100px;height:100px;font-size:17px;background:#ffe5ec}
+#kartPad [data-k=S]{right:136px;bottom:22px;width:88px;height:88px;font-size:15px;background:#e0f2ff}#kartPad [data-k=S].cool{opacity:.45}
 #kartPad [data-k=Q]{right:14px;top:14px;padding:6px 12px;font-size:14px;border-radius:14px}
 body:not(.touch) #kartPad [data-k=L],body:not(.touch) #kartPad [data-k=R],body:not(.touch) #kartPad [data-k=B]{display:none}
-body:not(.touch) #kartPad [data-k=S]{right:126px;bottom:22px}`;
+body:not(.touch) #kartPad [data-k=S]{right:136px;bottom:22px}`;
 document.head.appendChild(kst);
 const kIn = { L: false, R: false, B: false };
 for (const b of kartPad.querySelectorAll('button')) {
