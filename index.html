@@ -70,7 +70,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2027-01-02.1000';
+window.TORI_BUILD = '2027-01-02.1100';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -5389,7 +5389,7 @@ function pushPlayground(objs) {
 
 // ================= 놀이터 옆 가위바위보 게임기 =================
 // 10P를 넣고 가위·바위·보! 이기면 숫자판 불빛이 돌다가 멈춘 숫자만큼 곱해서 받아요.
-const RPS = { x: 2600, y: 1890, bet: 10, daily: 30 };
+const RPS = { x: 2600, y: 1890, bet: 10, daily: 60 };
 const RPS_WHEEL = [4, 1, 2, 7, 1, 2, 20, 1, 2, 4, 1, 7];
 const RPS_W = { 1: 50, 2: 28, 4: 14, 7: 6, 20: 2 };   // 이겼을 때 숫자가 나올 확률 (%)
 const RPS_HAND = ['✌️', '✊', '🖐️'], RPS_NAME = ['가위', '바위', '보'];
@@ -5443,29 +5443,53 @@ function openRps() {
   rpsMsg.textContent = `🪙 ${RPS.bet}P를 넣고 가위·바위·보 중 하나를 골라요! 이기면 숫자판이 돌아가요.`; rpsInfo(); requestAnimationFrame(rpsDraw);
 }
 document.getElementById('rpsClose').onclick = () => closeAllUI();
-function rpsTick(hi) { try { if (music.ac) pluck(hi ? 91 : 84, music.ac.currentTime + 0.01, 0.07); } catch (e) {} }
+// ----- 게임기 소리: 오락실 기계처럼 삑삑 소리와 목소리 -----
+let rpsAC = null;
+function rpsAudio() { try { if (!rpsAC) rpsAC = new (window.AudioContext || window.webkitAudioContext)(); if (rpsAC.state !== 'running') rpsAC.resume().catch(() => {}); } catch (e) {} return rpsAC; }
+function rpsBeep(freq, at, dur, vol, type) {
+  const ac = rpsAudio(); if (!ac) return; const t = ac.currentTime + (at || 0);
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'square'; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.08, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02); return o;
+}
+function rpsSay(text, pitch) {
+  try { if (typeof canSpeak === 'function' && !canSpeak()) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 1.15; u.pitch = pitch || 1.6;
+    const ko = speechSynthesis.getVoices().find(v => /ko/i.test(v.lang)); if (ko) u.voice = ko; speechSynthesis.speak(u); } catch (e) {}
+}
+function rpsSndStart() { rpsSay('가위, 바위, 보!'); for (let i = 0; i < 3; i++) rpsBeep(660, i * 0.32, 0.12, 0.06); rpsBeep(990, 0.96, 0.2, 0.08); }
+function rpsSndWin() {   // 빰빠밤~ 빰!
+  [[523, 0], [659, 0.1], [784, 0.2], [1047, 0.3], [784, 0.45], [1047, 0.55]].forEach(([f, t]) => rpsBeep(f, t, t >= 0.55 ? 0.45 : 0.12, 0.09));
+  setTimeout(() => rpsSay('이겼다!', 1.8), 150);
+}
+function rpsSndLose() {   // 뿌우우웅…
+  const ac = rpsAudio(); if (ac) { const o = rpsBeep(392, 0, 0.9, 0.08, 'sawtooth'); if (o) o.frequency.exponentialRampToValueAtTime(110, ac.currentTime + 0.9); }
+  rpsBeep(330, 0, 0.15, 0.05); rpsBeep(262, 0.18, 0.15, 0.05);
+  setTimeout(() => rpsSay('졌다!', 1.2), 150);
+}
+function rpsSndBig(n) { for (let i = 0; i < (n >= 20 ? 16 : 8); i++) rpsBeep([1047, 1319, 1568, 2093][i % 4], 0.6 + i * 0.07, 0.08, 0.07); setTimeout(() => rpsSay(n >= 20 ? '대박! 이십 배!' : '대박! 칠 배!', 1.7), 450); }
+function rpsTick(hi) { rpsBeep(hi ? 1568 : 1175, 0, hi ? 0.3 : 0.04, hi ? 0.08 : 0.05); }
 document.querySelectorAll('.rpsB').forEach(b => b.onclick = () => {
   const R = window.rpsState; if (!R || (R.phase !== 'idle' && R.phase !== 'done')) return;
   const h = Number(b.dataset.h), v = rpsToday();
   if (v.n >= RPS.daily) { rpsMsg.textContent = `🌙 오늘은 ${RPS.daily}판을 다 했어요. 내일 또 해요!`; return; }
   if (POINTS.pt < RPS.bet) { rpsMsg.textContent = `💰 ${RPS.bet - POINTS.pt}P가 모자라요! 낚시나 놀이로 모아 와요.`; return; }
   POINTS.pt = POINTS.pt - RPS.bet; v.n++; rpsSaveDay(v); rpsInfo();
-  Object.assign(R, { phase: 'shake', me: h, res: null, lit: -1, t0: performance.now() });
+  Object.assign(R, { phase: 'shake', me: h, res: null, lit: -1, t0: performance.now() }); rpsSndStart();
   rpsMsg.textContent = `가위… 바위… 보! (${RPS_HAND[h]} ${RPS_NAME[h]})`;
   setTimeout(() => {
     const win = Math.random() < 0.5; R.cpu = win ? (h + 2) % 3 : (h + 1) % 3; R.res = win ? 'win' : 'lose';
-    if (!win) { R.phase = 'done'; rpsMsg.textContent = `😢 졌다… 게임기는 ${RPS_HAND[R.cpu]} ${RPS_NAME[R.cpu]}! 다시 해 봐요.`; return; }
+    if (!win) { R.phase = 'done'; rpsSndLose(); rpsMsg.textContent = `😢 졌다… 게임기는 ${RPS_HAND[R.cpu]} ${RPS_NAME[R.cpu]}! 다시 해 봐요.`; return; }
     // 이겼어요! 숫자판 돌리기
     let roll = Math.random() * 100, n = 1; for (const k of [1, 2, 4, 7, 20]) { if (roll < RPS_W[k]) { n = k; break; } roll -= RPS_W[k]; }
     const slots = RPS_WHEEL.map((v, i) => v === n ? i : -1).filter(i => i >= 0), target = slots[Math.floor(Math.random() * slots.length)];
-    R.phase = 'spin'; R.n = n; R.lit = 0; rpsMsg.textContent = `🎉 이겼다! 게임기는 ${RPS_HAND[R.cpu]} ${RPS_NAME[R.cpu]}. 숫자판이 돌아가요…`;
-    const steps = 24 + target; let k = 0;
-    const step = () => { if (window.rpsState !== R) return; R.lit = k % 12; rpsTick(k >= steps); if (k >= steps) {
+    R.phase = 'spin'; R.n = n; R.lit = 0; rpsSndWin(); rpsMsg.textContent = `🎉 이겼다! 게임기는 ${RPS_HAND[R.cpu]} ${RPS_NAME[R.cpu]}. 숫자판이 돌아가요…`;
+    const steps = 24 + target; let k = 0, first = true;
+    const step = () => { if (window.rpsState !== R) return; R.lit = k % 12; if (!first) rpsTick(k >= steps); first = false; if (k >= steps) {
         const gain = RPS.bet * n; POINTS.pt = POINTS.pt + gain; R.phase = 'done'; rpsInfo();
-        rpsMsg.textContent = `✨ ×${n}! 토리포인트 +${gain}P 받았어요!` + (n >= 7 ? ' 🎊 대박!' : ''); if (n >= 7) try { jingle(); } catch (e) {} return; }
+        rpsMsg.textContent = `✨ ×${n}! 토리포인트 +${gain}P 받았어요!` + (n >= 7 ? ' 🎊 대박!' : ''); if (n >= 7) rpsSndBig(n); return; }
       k++; setTimeout(step, 45 + Math.pow(Math.max(0, k - steps + 12), 2) * 2.2); };
-    step();
-  }, 1100);
+    setTimeout(step, 900);
+  }, 1300);
 });
 function rpsDraw() {
   const R = window.rpsState; if (!R || !rpsEl.classList.contains('show')) { if (!rpsEl.classList.contains('show')) window.rpsState = null; return; }
