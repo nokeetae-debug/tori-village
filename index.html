@@ -70,7 +70,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2026-12-31.1300';
+window.TORI_BUILD = '2027-01-02.1000';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -5384,6 +5384,113 @@ function pushPlayground(objs) {
   objs.push({ y: PLAY_GAMES.solo.y, draw: drawSlide });
   objs.push({ y: PLAY_GAMES.duo.y, draw: drawSeesaw });
   objs.push({ y: PLAY_GAMES.trio.y, draw: drawChairCircle });
+  objs.push({ y: RPS.y, draw: drawRpsMachine });
+}
+
+// ================= 놀이터 옆 가위바위보 게임기 =================
+// 10P를 넣고 가위·바위·보! 이기면 숫자판 불빛이 돌다가 멈춘 숫자만큼 곱해서 받아요.
+const RPS = { x: 2600, y: 1890, bet: 10, daily: 30 };
+const RPS_WHEEL = [4, 1, 2, 7, 1, 2, 20, 1, 2, 4, 1, 7];
+const RPS_W = { 1: 50, 2: 28, 4: 14, 7: 6, 20: 2 };   // 이겼을 때 숫자가 나올 확률 (%)
+const RPS_HAND = ['✌️', '✊', '🖐️'], RPS_NAME = ['가위', '바위', '보'];
+for (let i = trees.length - 1; i >= 0; i--) if (Math.hypot(trees[i].x - RPS.x, trees[i].y - RPS.y) < 90) trees.splice(i, 1);
+doors.push({ kind: 'rps', name: '가위바위보 게임기', x: RPS.x, y: RPS.y + 20, label: '✊ Space 가위바위보 게임', promptH: 130,
+  hit: (px, py) => Math.abs(px - RPS.x) < 42 && py > RPS.y - 112 && py < RPS.y + 14, action: () => openRps() });
+function drawRpsMachine() {
+  const { x, y } = RPS, t = performance.now() / 1000, rn = window.rpsState;
+  ellipse(x, y + 4, 44, 10, 'rgba(0,0,0,0.18)');
+  // 아래 몸통과 받침 그릇
+  ctx.beginPath(); ctx.roundRect(x - 34, y - 46, 68, 48, 4); ctx.fillStyle = '#2b2b33'; ctx.fill(); ink(2.2); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(x - 14, y - 16, 28, 10, 3); ctx.fillStyle = '#c9ced6'; ctx.fill(); ink(1.6); ctx.stroke();
+  // 버튼 판
+  ctx.beginPath(); ctx.rect(x - 36, y - 56, 72, 12); ctx.fillStyle = '#1d1d24'; ctx.fill(); ink(2); ctx.stroke();
+  for (const [bx, c] of [[-16, '#fff'], [0, '#333'], [16, '#fff']]) ellipse(x + bx, y - 50, 5, 3, c);
+  // 파란 얼굴판
+  ctx.beginPath(); ctx.roundRect(x - 36, y - 118, 72, 62, 4); ctx.fillStyle = '#2f6fd6'; ctx.fill(); ink(2.4); ctx.stroke();
+  ctx.fillStyle = '#ffe14d'; ctx.font = 'bold 10px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('가위바위보', x, y - 108);
+  // 숫자 바퀴 (불빛이 빙글빙글)
+  const cx = x, cy = y - 80, lit = rn && rn.lit >= 0 ? rn.lit : Math.floor(t * 4) % 12;
+  for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i * Math.PI / 6; ellipse(cx + Math.cos(a) * 19, cy + Math.sin(a) * 19, 4, 4, i === lit ? '#ffd166' : i % 2 ? '#2f9e5b' : '#ffffff'); }
+  ellipse(cx, cy, 12, 12, '#1f5f3a');
+  ctx.font = '12px ' + (typeof EMOJI_FONT !== 'undefined' ? EMOJI_FONT : 'sans-serif'); ctx.textBaseline = 'middle'; ctx.fillText(RPS_HAND[Math.floor(t * 2) % 3], cx, cy + 1); ctx.textBaseline = 'alphabetic';
+  // 이름표
+  ctx.font = 'bold 13px "Malgun Gothic", sans-serif';
+  const label = '✊ 가위바위보'; const lw = ctx.measureText(label).width + 18;
+  roundRect(x - lw / 2, y + 12, lw, 20, 10, 'rgba(255,248,231,0.95)'); ctx.fillStyle = '#2f6fd6'; ctx.fillText(label, x, y + 27);
+}
+function rpsToday() { const d = new Date().toLocaleDateString('sv'); let v = null; try { v = JSON.parse(localStorage.getItem('tori-rps') || 'null'); } catch (e) {} return v && v.d === d ? v : { d, n: 0 }; }
+function rpsSaveDay(v) { try { localStorage.setItem('tori-rps', JSON.stringify(v)); } catch (e) {} }
+if (typeof PROF_KEYS !== 'undefined' && !PROF_KEYS.includes('tori-rps')) PROF_KEYS.push('tori-rps');
+const rpsEl = document.createElement('div'); rpsEl.id = 'rpsUI'; rpsEl.className = 'overlay';
+rpsEl.innerHTML = `<style>@media (max-height: 520px) { #rpsUI .panel { max-width: 760px !important; display: grid; grid-template-columns: auto 1fr; gap: 0 14px; align-items: center; padding: 8px 12px !important; }
+  #rpsUI h2 { grid-column: 1 / 3; font-size: 18px; } #rpsUI canvas { grid-row: 2 / 6; height: calc(100vh - 80px); width: auto !important; max-width: none !important; } }</style>
+  <div class="panel" style="max-width:420px;width:94vw;text-align:center;padding:12px">
+  <h2 style="margin:4px 0">✊ 가위바위보 게임기</h2>
+  <canvas id="rpsCv" width="720" height="600" style="width:100%;max-width:360px;aspect-ratio:6/5;border-radius:14px;touch-action:none"></canvas>
+  <div id="rpsMsg" class="msg" style="min-height:2.6em;margin:6px 0"></div>
+  <div style="display:flex;gap:10px;justify-content:center;margin:6px 0 10px">
+    <button class="btn main rpsB" data-h="0" style="font-size:20px;padding:10px 0;width:30%">✌️<br>가위</button>
+    <button class="btn main rpsB" data-h="1" style="font-size:20px;padding:10px 0;width:30%">✊<br>바위</button>
+    <button class="btn main rpsB" data-h="2" style="font-size:20px;padding:10px 0;width:30%">🖐️<br>보</button></div>
+  <div id="rpsInfo" style="font-size:13px;color:#6b4a2b;margin-bottom:8px"></div>
+  <button class="btn" id="rpsClose">닫기</button></div>`;
+document.body.appendChild(rpsEl);
+const rpsCv = document.getElementById('rpsCv'), rpsG = rpsCv.getContext('2d'), rpsMsg = document.getElementById('rpsMsg');
+window.rpsState = null;
+function rpsInfo() { const v = rpsToday(); document.getElementById('rpsInfo').textContent = `한 판 ${RPS.bet}P · 내 포인트 ${POINTS.pt}P · 오늘 남은 판 ${Math.max(0, RPS.daily - v.n)}/${RPS.daily}`; }
+function openRps() {
+  openUI('rpsUI'); window.rpsState = { phase: 'idle', cpu: 1, lit: -1, res: null, n: 0 };
+  rpsMsg.textContent = `🪙 ${RPS.bet}P를 넣고 가위·바위·보 중 하나를 골라요! 이기면 숫자판이 돌아가요.`; rpsInfo(); requestAnimationFrame(rpsDraw);
+}
+document.getElementById('rpsClose').onclick = () => closeAllUI();
+function rpsTick(hi) { try { if (music.ac) pluck(hi ? 91 : 84, music.ac.currentTime + 0.01, 0.07); } catch (e) {} }
+document.querySelectorAll('.rpsB').forEach(b => b.onclick = () => {
+  const R = window.rpsState; if (!R || (R.phase !== 'idle' && R.phase !== 'done')) return;
+  const h = Number(b.dataset.h), v = rpsToday();
+  if (v.n >= RPS.daily) { rpsMsg.textContent = `🌙 오늘은 ${RPS.daily}판을 다 했어요. 내일 또 해요!`; return; }
+  if (POINTS.pt < RPS.bet) { rpsMsg.textContent = `💰 ${RPS.bet - POINTS.pt}P가 모자라요! 낚시나 놀이로 모아 와요.`; return; }
+  POINTS.pt = POINTS.pt - RPS.bet; v.n++; rpsSaveDay(v); rpsInfo();
+  Object.assign(R, { phase: 'shake', me: h, res: null, lit: -1, t0: performance.now() });
+  rpsMsg.textContent = `가위… 바위… 보! (${RPS_HAND[h]} ${RPS_NAME[h]})`;
+  setTimeout(() => {
+    const win = Math.random() < 0.5; R.cpu = win ? (h + 2) % 3 : (h + 1) % 3; R.res = win ? 'win' : 'lose';
+    if (!win) { R.phase = 'done'; rpsMsg.textContent = `😢 졌다… 게임기는 ${RPS_HAND[R.cpu]} ${RPS_NAME[R.cpu]}! 다시 해 봐요.`; return; }
+    // 이겼어요! 숫자판 돌리기
+    let roll = Math.random() * 100, n = 1; for (const k of [1, 2, 4, 7, 20]) { if (roll < RPS_W[k]) { n = k; break; } roll -= RPS_W[k]; }
+    const slots = RPS_WHEEL.map((v, i) => v === n ? i : -1).filter(i => i >= 0), target = slots[Math.floor(Math.random() * slots.length)];
+    R.phase = 'spin'; R.n = n; R.lit = 0; rpsMsg.textContent = `🎉 이겼다! 게임기는 ${RPS_HAND[R.cpu]} ${RPS_NAME[R.cpu]}. 숫자판이 돌아가요…`;
+    const steps = 24 + target; let k = 0;
+    const step = () => { if (window.rpsState !== R) return; R.lit = k % 12; rpsTick(k >= steps); if (k >= steps) {
+        const gain = RPS.bet * n; POINTS.pt = POINTS.pt + gain; R.phase = 'done'; rpsInfo();
+        rpsMsg.textContent = `✨ ×${n}! 토리포인트 +${gain}P 받았어요!` + (n >= 7 ? ' 🎊 대박!' : ''); if (n >= 7) try { jingle(); } catch (e) {} return; }
+      k++; setTimeout(step, 45 + Math.pow(Math.max(0, k - steps + 12), 2) * 2.2); };
+    step();
+  }, 1100);
+});
+function rpsDraw() {
+  const R = window.rpsState; if (!R || !rpsEl.classList.contains('show')) { if (!rpsEl.classList.contains('show')) window.rpsState = null; return; }
+  const g = rpsG, W = 720, H = 600, t = performance.now() / 1000;
+  g.clearRect(0, 0, W, H); g.fillStyle = '#2f6fd6'; g.beginPath(); g.roundRect(0, 0, W, H, 28); g.fill();
+  g.fillStyle = '#ffe14d'; g.font = 'bold 44px "Malgun Gothic", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('토리 가위바위보', W / 2, 46);
+  const cx = W / 2, cy = 330, r = 205;
+  // 이겼다 / 졌다 불빛
+  for (const [lx, txt, on, col] of [[86, '이겼다', R.res === 'win', '#e63946'], [W - 86, '졌다', R.res === 'lose', '#ffd166']]) {
+    g.globalAlpha = on ? (0.7 + Math.sin(t * 10) * 0.3) : 0.35; g.fillStyle = col; g.beginPath(); g.roundRect(lx - 62, 120, 124, 64, 18); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = on ? '#fff' : 'rgba(255,255,255,0.7)'; g.font = 'bold 30px "Malgun Gothic", sans-serif'; g.fillText(txt, lx, 153); }
+  // 숫자 바퀴
+  g.fillStyle = '#ffe14d'; g.beginPath(); g.arc(cx, cy, r + 14, 0, Math.PI * 2); g.fill();
+  for (let i = 0; i < 12; i++) {
+    const a0 = -Math.PI / 2 + (i - 0.5) * Math.PI / 6, a1 = a0 + Math.PI / 6, on = R.lit === i || (R.phase === 'idle' && Math.floor(t * 3) % 12 === i);
+    g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r, a0, a1); g.closePath(); g.fillStyle = on ? '#ffd166' : i % 2 ? '#2f9e5b' : '#ffffff'; g.fill(); g.strokeStyle = '#1d1d24'; g.lineWidth = 3; g.stroke();
+    const am = (a0 + a1) / 2; g.fillStyle = on ? '#c1121f' : i % 2 ? '#fff' : '#e63946'; g.font = `bold ${RPS_WHEEL[i] >= 10 ? 38 : 44}px sans-serif`; g.fillText(String(RPS_WHEEL[i]), cx + Math.cos(am) * (r - 44), cy + Math.sin(am) * (r - 44));
+  }
+  g.fillStyle = '#1f5f3a'; g.beginPath(); g.arc(cx, cy, r - 88, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#1d1d24'; g.lineWidth = 4; g.stroke();
+  // 가운데: 게임기 손
+  const hand = R.phase === 'shake' ? RPS_HAND[Math.floor(t * 12) % 3] : RPS_HAND[R.cpu];
+  g.font = `110px ${typeof EMOJI_FONT !== 'undefined' ? EMOJI_FONT : 'sans-serif'}`; g.fillText(hand, cx, cy + 6 + (R.phase === 'shake' ? Math.sin(t * 30) * 6 : 0));
+  if (R.me != null && R.phase !== 'idle') { g.font = 'bold 26px "Malgun Gothic", sans-serif'; g.fillStyle = '#fff'; g.fillText(`나: ${RPS_HAND[R.me]} ${RPS_NAME[R.me]}`, cx, H - 22); }
+  if (R.phase === 'done' && R.res === 'win') { g.fillStyle = '#fff'; g.font = 'bold 40px "Malgun Gothic", sans-serif'; g.strokeStyle = '#c1121f'; g.lineWidth = 8; g.strokeText(`×${R.n}`, cx, cy - 62); g.fillText(`×${R.n}`, cx, cy - 62); }
+  requestAnimationFrame(rpsDraw);
 }
 
 // ----- 친구 게임 정보 (presence 의 g) -----
