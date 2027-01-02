@@ -70,7 +70,7 @@
 </script>
 <script>
 // 새 버전 확인: 예전 화면(브라우저·카카오톡에 저장된 것)이면 새 버전으로 바꿔요
-window.TORI_BUILD = '2027-01-02.1100';
+window.TORI_BUILD = '2027-01-02.1200';
 (function () {
   const url = () => location.pathname + '?t=' + Date.now();
   async function latest() {
@@ -5452,22 +5452,39 @@ function rpsBeep(freq, at, dur, vol, type) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.08, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02); return o;
 }
-function rpsSay(text, pitch) {
-  try { if (typeof canSpeak === 'function' && !canSpeak()) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 1.15; u.pitch = pitch || 1.6;
-    const ko = speechSynthesis.getVoices().find(v => /ko/i.test(v.lang)); if (ko) u.voice = ko; speechSynthesis.speak(u); } catch (e) {}
+function rpsNote(freq, at, dur, vol, type) {   // 맑고 부드러운 음 (살짝 울림)
+  const ac = rpsAudio(); if (!ac) return; const t = ac.currentTime + (at || 0);
+  for (const [mul, v] of [[1, 1], [2, 0.25]]) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(freq * mul, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((vol || 0.12) * v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02); }
 }
-function rpsSndStart() { rpsSay('가위, 바위, 보!'); for (let i = 0; i < 3; i++) rpsBeep(660, i * 0.32, 0.12, 0.06); rpsBeep(990, 0.96, 0.2, 0.08); }
-function rpsSndWin() {   // 빰빠밤~ 빰!
-  [[523, 0], [659, 0.1], [784, 0.2], [1047, 0.3], [784, 0.45], [1047, 0.55]].forEach(([f, t]) => rpsBeep(f, t, t >= 0.55 ? 0.45 : 0.12, 0.09));
-  setTimeout(() => rpsSay('이겼다!', 1.8), 150);
+function rpsClick(at, vol) {   // 딸깍
+  const ac = rpsAudio(); if (!ac) return; const t = ac.currentTime + (at || 0);
+  const len = Math.floor(ac.sampleRate * 0.03), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 2; g.gain.value = vol || 0.35;
+  src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t);
 }
-function rpsSndLose() {   // 뿌우우웅…
-  const ac = rpsAudio(); if (ac) { const o = rpsBeep(392, 0, 0.9, 0.08, 'sawtooth'); if (o) o.frequency.exponentialRampToValueAtTime(110, ac.currentTime + 0.9); }
-  rpsBeep(330, 0, 0.15, 0.05); rpsBeep(262, 0.18, 0.15, 0.05);
-  setTimeout(() => rpsSay('졌다!', 1.2), 150);
+function rpsSndStart() {   // 짤랑 (동전) + 딸깍딸깍 (손 바뀜)
+  rpsNote(1319, 0, 0.25, 0.1); rpsNote(1760, 0.07, 0.35, 0.1);
+  for (let i = 0; i < 10; i++) rpsClick(0.3 + i * 0.09, 0.22 + (i % 2) * 0.1);
 }
-function rpsSndBig(n) { for (let i = 0; i < (n >= 20 ? 16 : 8); i++) rpsBeep([1047, 1319, 1568, 2093][i % 4], 0.6 + i * 0.07, 0.08, 0.07); setTimeout(() => rpsSay(n >= 20 ? '대박! 이십 배!' : '대박! 칠 배!', 1.7), 450); }
-function rpsTick(hi) { rpsBeep(hi ? 1568 : 1175, 0, hi ? 0.3 : 0.04, hi ? 0.08 : 0.05); }
+function rpsSndWin() {   // 띠링띠링~
+  [[784, 0], [988, 0.09], [1175, 0.18], [1568, 0.27]].forEach(([f, t]) => rpsNote(f, t, 0.5, 0.11, 'triangle'));
+  rpsNote(2093, 0.4, 0.9, 0.07);
+}
+function rpsSndLose() {   // 뽀잉~
+  const ac = rpsAudio(); if (!ac) return; const t = ac.currentTime;
+  for (const [st, f0, f1] of [[0, 520, 300], [0.22, 420, 180]]) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t + st); o.frequency.exponentialRampToValueAtTime(f1, t + st + 0.3);
+    g.gain.setValueAtTime(0.0001, t + st); g.gain.exponentialRampToValueAtTime(0.14, t + st + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + st + 0.35);
+    o.connect(g); g.connect(ac.destination); o.start(t + st); o.stop(t + st + 0.4); }
+}
+function rpsSndBig(n) {   // 반짝반짝 쏟아지는 소리
+  const k = n >= 20 ? 14 : 8; for (let i = 0; i < k; i++) rpsNote([1319, 1568, 1760, 2093, 2349][i % 5], 0.1 + i * 0.08, 0.5, 0.07, 'triangle');
+}
+function rpsTick(hi) { if (hi) { rpsNote(1568, 0, 0.5, 0.1, 'triangle'); rpsNote(2093, 0.08, 0.6, 0.07); } else rpsNote(1175, 0, 0.08, 0.06); }
 document.querySelectorAll('.rpsB').forEach(b => b.onclick = () => {
   const R = window.rpsState; if (!R || (R.phase !== 'idle' && R.phase !== 'done')) return;
   const h = Number(b.dataset.h), v = rpsToday();
